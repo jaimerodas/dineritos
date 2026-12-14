@@ -4,9 +4,9 @@ module Frijolero
   module Beancount
     # Beancount string literals: `"..."` with backslash escapes.
     #
-    # Converters::Default does not escape what it writes, so a description
-    # containing a quote is already malformed on disk; `Header.parse` rejects
-    # those rather than guessing. Everything written back from here is escaped.
+    # Converters::Default did not escape what it wrote, so an older statement
+    # with a quote in a description can be malformed on disk; `Header.parse`
+    # rejects those rather than guessing. Everything written from here is escaped.
     module Quoting
       STRING_RE = /\A"((?:[^"\\]|\\.)*)"\s*/
 
