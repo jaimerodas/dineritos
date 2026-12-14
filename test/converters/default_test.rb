@@ -85,6 +85,32 @@ class DefaultConverterTest < Minitest::Test
     end
   end
 
+  def test_escapes_quotes_and_backslashes
+    with_temp_dir do |dir|
+      rows = [
+        { 'date' => '2026-11-03', 'description' => 'AMAZON MONITOR 27" LG', 'amount' => -4599.0 },
+        { 'date' => '2026-11-04', 'description' => 'ABARROTES "EL GUERO" C\\V', 'amount' => -120.5,
+          'payee' => 'Abarrotes "El Güero"', 'narration' => 'Despensa' }
+      ]
+      json_path = File.join(dir, 'test.json')
+      File.write(json_path, JSON.generate('transactions' => rows))
+      output_path = File.join(dir, 'output.beancount')
+
+      Frijolero::Converters::Default.convert(input: json_path, account: 'Liabilities:Amex', output: output_path)
+
+      content = File.read(output_path)
+      assert_includes content, '2026-11-03 * "AMAZON MONITOR 27\" LG"'
+      assert_includes content, '2026-11-04 * "Abarrotes \"El Güero\"" "Despensa"'
+      assert_includes content, 'source_desc: "ABARROTES \"EL GUERO\" C\\\\V"'
+
+      blocks = Frijolero::Beancount::Parser.parse(output_path).select { |block| block[:type] == :transaction }
+      first, second = blocks.map { |block| Frijolero::Beancount::Transaction.new(block) }
+      assert_equal 'AMAZON MONITOR 27" LG', first.narration
+      assert_equal ['Abarrotes "El Güero"', 'Despensa', 'ABARROTES "EL GUERO" C\\V'],
+                   [second.payee, second.narration, second.description]
+    end
+  end
+
   def test_raises_without_account
     assert_raises ArgumentError do
       Frijolero::Converters::Default.new(input: 'test.json', account: nil)

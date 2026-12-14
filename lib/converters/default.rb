@@ -31,7 +31,7 @@ module Frijolero
         expense = transaction['expense_account'] || DEFAULT_EXPENSE_ACCOUNT
 
         lines = [header_line(date, transaction['payee'], narration_provided || description)]
-        lines << %(  source_desc: "#{description}") if narration_provided
+        lines << %(  source_desc: #{quoted(description)}) if narration_provided
         source = @sources[transaction['account']] || @account
         lines << "  #{source}  #{money(amount)} #{currency}"
         lines << "  #{expense}"
@@ -40,10 +40,14 @@ module Frijolero
       end
 
       def header_line(date, payee, narration)
-        return %(#{date} * "#{payee}" "#{narration}") if payee
+        return %(#{date} * #{quoted(payee)} #{quoted(narration)}) if payee
 
-        %(#{date} * "#{narration}")
+        %(#{date} * #{quoted(narration)})
       end
+
+      # A bank's description, a model's answer or a rule can hold a `"` or a `\`
+      # (`MONITOR 27"`), which would end the string early and break the ledger.
+      def quoted(text) = %("#{Beancount::Quoting.escape(text.to_s)}")
     end
   end
 end

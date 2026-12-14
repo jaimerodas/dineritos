@@ -64,4 +64,4 @@ So the line is an expression, each term written out, with the PDF's number first
 
 ## Converters (`lib/converters/`)
 
-Every amount goes through `BigDecimal`, because a float residue such as `-5.55e-17` breaks Beancount. `Amounts` writes thousands with commas (`-15,596.89 MXN`). Beancount accepts them, and `Beancount::Transaction` removes them when it reads an amount back. `BeancountMerger` adds an `include` line, relative to the directory of the main file.
+Every amount goes through `BigDecimal`, because a float residue such as `-5.55e-17` breaks Beancount. `Amounts` writes thousands with commas (`-15,596.89 MXN`). Beancount accepts them, and `Beancount::Transaction` removes them when it reads an amount back. `Default` writes the payee, the narration and `source_desc` through `Beancount::Quoting.escape`: a description such as `MONITOR 27"` would otherwise end its string early and break the ledger. `BeancountMerger` adds an `include` line, relative to the directory of the main file.
