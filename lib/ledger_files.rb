@@ -18,32 +18,50 @@ module Frijolero
       end
     end
 
-    # Any blank but a newline: rledger 0.24 takes a tab, a form feed or a CR between the
-    # words of a directive, and no newline (measured).
-    BLANK = '[^\S\n]'
-    # The directives that make rledger read a path or load code. rledger follows them at the
-    # start of a line or indented (measured). It lists the files under a `documents` root,
-    # and it checks that the file of a `document` exists.
+    # The directives that make rledger read a path or load code. rledger's parser recovers from
+    # an error by skipping what it does not know, so `include ! "x"` is an include, and so is an
+    # indented one, one after a CR, and one whose path starts with a newline. So these match any
+    # text between the words, and more than rledger does: a line that only looks like one of
+    # these has its path checked too. It lists the files under a `documents` root, and it checks
+    # that the file of a `document` exists. (Measured with random lines on rledger 0.24 and 0.25.)
+    START = '^[^\S\n]*'
+    ANY = '[^"\n]*'
+    # The lookahead keeps a match inside its line: a decoy (`include ; "`) must not swallow the
+    # directive on the next one. No pattern tries a long line twice (4 MB of one line: < 0.5 s).
     DIRECTIVES = {
-      'include' => /^[ \t]*include#{BLANK}*"([^"\n]*)"/,
-      'plugin' => /^[ \t]*plugin#{BLANK}*"([^"\n]*)"/,
-      'documents' => /^[ \t]*option#{BLANK}*"documents"#{BLANK}*"([^"\n]*)"/,
-      'document' => /^[ \t]*\S+#{BLANK}+document#{BLANK}+\S+#{BLANK}*"([^"\n]*)"/
+      'include' => /#{START}include(?=#{ANY}"([^"]*)")/,
+      'plugin' => /#{START}plugin(?=#{ANY}"([^"]*)")/,
+      # The name of an option can hide behind a `\`, which rledger drops: "docum\ents".
+      'documents' => /#{START}option(?=#{ANY}"(?:documents|[^"\\]*\\[^"]*)"#{ANY}"([^"]*)")/,
+      # After a date, so not the metadata `document: "x.pdf"`.
+      'document' => /^[^";\d\n]*\d(?>[^";\n]*document)(?=#{ANY}"([^"]*)")/
     }.freeze
     # rledger's test for a glob, which only an include can be.
     GLOB = /[*?\[]/
     # rledger unescapes a `\`, and its glob crate has no braces and reads brackets its own way,
     # so with these Dir.glob could match other files than rledger does.
-    ODD_GLOB = /[\[\]{}\\]/
-    # The built-in plugins of rledger 0.24 (rustledger-plugin, src/native/mod.rs). rledger
-    # finds one by the last dotted segment, so beancount.plugins.auto_accounts is one too.
-    # Not document_discovery: its config names the directories that it lists.
-    PLUGINS = %w[auto_accounts auto_tag box_accrual check_average_cost check_closing check_commodity check_drained
-                 close_tree coherent_cost commodity_attr currency_accounts effective_date forecast gain_loss
-                 generate_base_ccy_prices implicit_prices leafonly long_short noduplicates nounused onecommodity
-                 pedantic rename_accounts rx_txn_plugin sellgains split_expenses unique_prices unrealized valuation
-                 zerosum].freeze
-    PLUGIN = /\A(?:\w+\.)*(?:#{PLUGINS.join('|')})\z/
+    ODD_GLOB = /[\[\]{}\\\0]/
+    # A path of Ruby cannot hold a NUL.
+    ODD_PATH = /[\\\0]/
+    # The names of the built-in plugins of rledger 0.25 (rustledger-plugin, src/native/mod.rs),
+    # each one whole. Any other name with a dot is a Python file to rledger 0.25: it downloads a
+    # Python runtime and runs the file. Not document_discovery: its config names the directories
+    # that it lists.
+    BEANCOUNT_PLUGINS = %w[auto auto_accounts check_average_cost check_closing check_commodity check_drained close_tree
+                           coherent_cost commodity_attr currency_accounts implicit_prices leafonly noduplicates nounused
+                           onecommodity pedantic sellgains unique_prices].freeze
+    PLUGINS = (
+      BEANCOUNT_PLUGINS + BEANCOUNT_PLUGINS.map { |name| "beancount.plugins.#{name}" } +
+      %w[auto_tag box_accrual check_option_assignment check_option_expiry effective_date forecast gain_loss
+         generate_base_ccy_prices long_short rename_accounts rx_txn_plugin split_expenses unrealized valuation zerosum
+         beancount_reds_plugins.zerosum.zerosum beancount_reds_plugins.effective_date.effective_date
+         beancount_reds_plugins.rename_accounts.rename_accounts beancount_reds_plugins.box_accrual.box_accrual
+         beancount_reds_plugins.capital_gains_classifier.long_short
+         beancount_reds_plugins.capital_gains_classifier.gain_loss beancount_ln_plugins.ln.long_short
+         beanahead.plugins.rx_txn_plugin tariochbctools.plugins.generate_base_ccy_prices
+         beancount_lazy_plugins.generate_base_ccy_prices beancount_lazy_plugins.valuation
+         beancount_options.check_option_expiry beancount_options.check_option_assignment]
+    ).freeze
     # The text that rledger may read. It needs about 23 MB of memory for each MB of text,
     # on top of 10 MB (measured with rledger 0.24 on 0.75 and 3 MB ledgers; the user's is
     # 0.74 MB), and Puma and its children share 256 MiB, of which Puma holds about 100.
@@ -120,7 +138,7 @@ module Frijolero
       end
 
       def plugin!(name, where)
-        raise Unsafe.new(*where, %(plugin "#{name}" no es un plugin de rledger)) unless name.match?(PLUGIN)
+        raise Unsafe.new(*where, %(plugin "#{name}" no es un plugin de rledger)) unless PLUGINS.include?(name)
 
         []
       end
@@ -140,7 +158,7 @@ module Frijolero
       end
 
       def odd!(path, where, glob)
-        return unless path.match?(glob ? ODD_GLOB : /\\/)
+        return unless path.match?(glob ? ODD_GLOB : ODD_PATH)
 
         raise Unsafe.new(*where, %("#{path}" usa [ ] { } o \\, que Frijolero no revisa))
       end

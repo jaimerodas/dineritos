@@ -127,6 +127,47 @@ class LedgerFilesTest < Minitest::Test
     with_main(%(2020-01-01 open Assets:A\n  include\t"/etc/hosts"\n)) { assert_refused 'main.beancount:2:' }
   end
 
+  # rledger skips what it does not know, so it followed each of these (measured: the first two
+  # and the option on 0.24, the CR on 0.25, the newline on both). The first one read another ledger.
+  def test_a_directive_with_junk_around_its_words_is_checked
+    ['include ! "../x"', 'include|"../x"', "\rinclude \"../x\"",
+     'option ! "documents" "../x"', 'option "docum\\ents" "../x"',
+     '2020-01-02 document ! Assets:A "../x"', "\r2020-01-02 document Assets:A \"../x\""].each do |line|
+      with_main("2020-01-01 open Assets:A\n#{line}\n") do
+        assert_refused 'main.beancount:2: "../x" está fuera del ledger'
+      end
+    end
+    with_main(%(plugin ! "x.py"\n)) { assert_refused 'plugin "x.py" no es un plugin de rledger' }
+  end
+
+  # A string may span lines, so the open quote of a decoy could swallow the next directive.
+  def test_a_decoy_line_does_not_hide_the_next_one
+    with_main(%(include ; "\ninclude "../x"\n)) { assert_refused 'main.beancount:2: "../x" está fuera del ledger' }
+  end
+
+  def test_an_include_whose_name_starts_with_a_newline_is_checked
+    with_main(%(include "\nprices"\n)) do |dir|
+      File.symlink(File.join(other_ledger(dir), 'main.beancount'), File.join(dir, "\nprices"))
+
+      assert_refused 'está fuera del ledger'
+    end
+  end
+
+  def test_a_path_with_a_nul_is_refused
+    with_main(%(include "a\0b"\n2020-01-02 document Assets:A "a\0b"\n)) { assert_refused 'Frijolero no revisa' }
+  end
+
+  # A payee, a comment and a metadata line are not directives.
+  def test_the_words_of_a_directive_inside_a_transaction_pass
+    with_main(<<~BEANCOUNT) { |dir| assert_equal [File.join(dir, 'main.beancount')], LedgerFiles.all }
+      ; document "/etc/hosts", include "/etc/hosts"
+      2020-01-01 * "include" "plugin document /etc/hosts"
+        document: "/etc/hosts"
+        Assets:A  1 MXN ; plugin "x"
+        Assets:B
+    BEANCOUNT
+  end
+
   def test_a_glob_that_leaves_the_ledger_is_refused
     with_main(%(include "../../*/repo/main.beancount"\n)) do |dir|
       other_ledger(dir)
@@ -154,6 +195,14 @@ class LedgerFilesTest < Minitest::Test
   def test_built_in_plugins_pass_by_name_or_by_module_path
     with_main(%(plugin "auto_accounts"\nplugin "beancount.plugins.implicit_prices" "{}"\n)) do |dir|
       assert_equal [File.join(dir, 'main.beancount')], LedgerFiles.all
+    end
+  end
+
+  # rledger 0.25 reads any other name with a dot as a Python file, and runs it. 0.24 looked at
+  # the last segment only, so this one was built in.
+  def test_a_plugin_with_the_name_of_a_built_in_at_its_end_is_refused
+    ['x.zerosum', 'beancount.plugins.zerosum', "zerosum\n"].each do |name|
+      with_main(%(plugin "#{name}"\n)) { assert_refused 'no es un plugin de rledger' }
     end
   end
 
