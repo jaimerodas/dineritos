@@ -48,6 +48,25 @@ class ReportsTest < Minitest::Test
     assert_equal({ 'Assets:BBVA' => { 'MXN' => BigDecimal('1.50') } }, rows)
   end
 
+  def test_query_reads_the_inventories_of_rledger_0_25
+    json = { rows: [['Assets:BBVA', { positions: [{ cost: nil, units: { currency: 'MXN', number: '1.50' } },
+                                                  { cost: nil, units: { currency: 'USD', number: '2' } }] }]] }.to_json
+    rows = with_rledger("echo '#{json}'") { Reports.query('SELECT account') }
+
+    assert_equal({ 'Assets:BBVA' => { 'MXN' => BigDecimal('1.50'), 'USD' => BigDecimal('2') } }, rows)
+  end
+
+  # Without a conversion, rledger lists each lot of a commodity on its own.
+  def test_query_adds_the_lots_of_one_commodity
+    bare = %w[0 7 3].map { |number| { currency: 'ACME', number: number } }
+    [bare, bare.map { |units| { cost: { currency: 'MXN', number: '20' }, units: units } }].each do |positions|
+      json = { rows: [['Assets:Stock', { positions: positions }]] }.to_json
+      rows = with_rledger("echo '#{json}'") { Reports.query('SELECT account') }
+
+      assert_equal({ 'Assets:Stock' => { 'ACME' => BigDecimal('10') } }, rows)
+    end
+  end
+
   def test_a_missing_rledger_names_the_install_command
     with_env('RLEDGER' => '/nonexistent/rledger') do
       with_ledger_dir do

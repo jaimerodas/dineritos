@@ -148,7 +148,8 @@ module Frijolero
         cfdi: cfdi, file: ledger_file(file), line: line, account: account, amount: amount(amount_value) }
     end
 
-    # {currency => BigDecimal} from a position ({units: ...}) or a CONVERT amount.
+    # {currency => BigDecimal} from a position ({units: ...}), a CONVERT amount, or an entry of an
+    # inventory: bare in rledger 0.24, {cost:, units:} since 0.25.
     def amount(value)
       units = value['units'] || value
       { units['currency'] => BigDecimal(units['number']) }
@@ -221,10 +222,9 @@ module Frijolero
       cost ? 'SUM(COST(position))' : "VALUE(SUM(position), #{at.iso8601})"
     end
 
+    # {account => {currency => BigDecimal}}. Without a conversion, a commodity has one entry per lot.
     def query(bql)
-      table(bql).to_h do |account, total|
-        [account, total['positions'].to_h { |p| [p['currency'], BigDecimal(p['number'])] }]
-      end
+      table(bql).to_h { |account, sum| [account, total(sum['positions'].map { |position| amount(position) })] }
     end
 
     # The `--` keeps a query that starts with `-` from being an option: `-o<path>` would

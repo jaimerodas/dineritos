@@ -24,7 +24,7 @@ paths:
 
 # Reports (`app/reports.rb`, `lib/reports.rb`, `lib/period.rb`)
 
-`Reports` runs `rledger query --no-cache -q -f json` on the main file, so the options, opens, balances and prices are all in. It accepts both row shapes: rledger 0.22 prints objects and 0.24 prints arrays (`Reports.table`). One query takes 0.07 s and 21 MB on the real ledger, so there is no cache. rustledger warns when an account closes with a balance that is not zero, and `-q` keeps that warning off stderr.
+`Reports` runs `rledger query --no-cache -q -f json` on the main file, so the options, opens, balances and prices are all in. It accepts both row shapes: rledger 0.22 prints objects and 0.24 prints arrays (`Reports.table`). It also accepts both shapes of an inventory's entry: bare in 0.24, which production has, and `{cost, units}` in 0.25, which Homebrew installs (`Reports.amount`). One query takes 0.07 s and 21 MB on the real ledger, so there is no cache. rustledger warns when an account closes with a balance that is not zero, and `-q` keeps that warning off stderr.
 
 Each ledger is the data of its owner, so rledger runs only after `LedgerFiles.all` (`lib/ledger_files.rb`) passes the ledger:
 
