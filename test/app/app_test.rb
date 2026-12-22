@@ -125,6 +125,19 @@ class AppTest < Minitest::Test
     assert_equal 200, last_response.status
   end
 
+  def test_the_icons_of_the_login_page_need_no_session
+    get '/login'
+    icons = last_response.body.scan(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/).flatten
+    assert_equal %w[/favicon.ico /icon.svg /apple-touch-icon.png], icons
+
+    types = icons.map do |path|
+      get path
+      assert_equal 200, last_response.status, path
+      last_response.media_type
+    end
+    assert_equal %w[image/vnd.microsoft.icon image/svg+xml image/png], types
+  end
+
   # Login serves the static files, so its setting is the one that counts. Without it,
   # a browser keeps an old style.css after a deploy.
   def test_static_files_are_revalidated_on_each_request

@@ -48,7 +48,7 @@ This repo:
 ```
 config.ru     runs the migration, then starts App behind Login, Admin, Ledgers and LedgerScope
 app/          the Sinatra process: App, its route files, Dashboard, Jobs, views/
-public/       style.css, reports.js, editor.js, charts.js, poll.js, and the vendored d3 files
+public/       style.css, reports.js, editor.js, charts.js, poll.js, passkeys.js, the app icon (icon.svg, favicon.ico, apple-touch-icon.png), and the vendored d3 files
 lib/          the pipeline, with no Sinatra; lib/frijolero.rb requires the rest
 prompts/      one directory per prompt type: spec.json, instructions.txt, schema.json
 db/           the SQLite schema, one <n>_*.sql per version
