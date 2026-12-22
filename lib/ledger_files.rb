@@ -62,8 +62,8 @@ module Frijolero
          beancount_lazy_plugins.generate_base_ccy_prices beancount_lazy_plugins.valuation
          beancount_options.check_option_expiry beancount_options.check_option_assignment]
     ).freeze
-    # The text that rledger may read. It needs about 23 MB of memory for each MB of text,
-    # on top of 10 MB (measured with rledger 0.24 on 0.75 and 3 MB ledgers; the user's is
+    # The text that rledger may read. It needs about 11 MB of memory for each MB of text,
+    # on top of 10 MB (measured with rledger 0.25 on 0.75 and 4 MB ledgers; the user's is
     # 0.74 MB), and Puma and its children share 256 MiB, of which Puma holds about 100.
     MAX_BYTES = 4 * 1024 * 1024
 

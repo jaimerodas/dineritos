@@ -33,7 +33,7 @@ paths:
 
 The trust boundary: the arguments come from a model, which reads statement text that other people wrote (a payee, a narration).
 
-- `consulta` runs only a query that starts with `SELECT`. rledger 0.24 has no statement that reads or writes a file, and no join (measured: `CREATE TABLE … USING`, `INTO OUTFILE`, `JOIN` and `FROM a, b` do not parse). It does have `CREATE TABLE` in memory, which the `SELECT` rule keeps out.
+- `consulta` runs only a query that starts with `SELECT`. rledger 0.25 has no statement that reads or writes a file, and no join (measured: `CREATE TABLE … USING`, `INTO OUTFILE`, `JOIN` and `FROM a, b` do not parse). It does have `CREATE TABLE` in memory, which the `SELECT` rule keeps out.
 - The `--` of `Reports.run` keeps a query from being an option (see `reports.md`).
 - An account must match `LedgerTools::ACCOUNT`, the same rule as `/journal?account=`. A date becomes a `Date` before it goes into a query. `texto` goes through `Reports.bql_text`.
 - `LedgerTools.call` sends only a name of `TOOLS`, so no other method of the module answers.

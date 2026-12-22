@@ -2,7 +2,7 @@
 
 # Production image for Kamal. Ruby version pinned to .ruby-version.
 ARG RUBY_VERSION=4.0.10
-ARG RUSTLEDGER_VERSION=0.24.0
+ARG RUSTLEDGER_VERSION=0.25.0
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 WORKDIR /app
@@ -34,7 +34,7 @@ RUN bundle install && \
 
 # rustledger: the reports run `rledger query` on the ledger. One static musl binary.
 ARG RUSTLEDGER_VERSION
-ADD --checksum=sha256:4ed3117f96202149277111fe8a9c7e2032f57cbde342a9fbd020f9b4776db744 \
+ADD --checksum=sha256:d384c60a1718fcae84b57eb8cbf7140f19076e67e37e3c5bc902d935e551ade5 \
     https://github.com/rustledger/rustledger/releases/download/v${RUSTLEDGER_VERSION}/rustledger-v${RUSTLEDGER_VERSION}-x86_64-unknown-linux-musl.tar.gz \
     /tmp/rustledger.tar.gz
 RUN tar -xzf /tmp/rustledger.tar.gz -C /usr/local/bin rledger && rm /tmp/rustledger.tar.gz

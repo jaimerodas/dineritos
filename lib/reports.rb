@@ -17,7 +17,7 @@ module Frijolero
     CONVERSIONS = 'Equity:Conversiones'
     # Rows the balance sheet makes up. They are not accounts, so no journal.
     SYNTHETIC = [EARNINGS, UNREALIZED, CONVERSIONS].freeze
-    # rledger 0.24's messages of a posting to an account that was never opened (E1001), and to one
+    # rledger 0.25's messages of a posting to an account that was never opened (E1001), and to one
     # that closed before it (E1003).
     NEVER_OPENED = /\AAccount (\S+) was never opened/
     INACTIVE = /\APosting to inactive account (\S+) on \S+ \(closed on (\S+)\)/

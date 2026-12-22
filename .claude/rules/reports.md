@@ -24,7 +24,7 @@ paths:
 
 # Reports (`app/reports.rb`, `lib/reports.rb`, `lib/period.rb`)
 
-`Reports` runs `rledger query --no-cache -q -f json` on the main file, so the options, opens, balances and prices are all in. It accepts both row shapes: rledger 0.22 prints objects and 0.24 prints arrays (`Reports.table`). It also accepts both shapes of an inventory's entry: bare in 0.24, which production has, and `{cost, units}` in 0.25, which Homebrew installs (`Reports.amount`). One query takes 0.07 s and 21 MB on the real ledger, so there is no cache. rustledger warns when an account closes with a balance that is not zero, and `-q` keeps that warning off stderr.
+`Reports` runs `rledger query --no-cache -q -f json` on the main file, so the options, opens, balances and prices are all in. It accepts both row shapes: rledger 0.22 prints objects and 0.24 prints arrays (`Reports.table`). It also accepts both shapes of an inventory's entry: bare in 0.24, and `{cost, units}` in 0.25, which production has (`Reports.amount`). One query takes 0.01 s and 18 MB on the real ledger, so there is no cache. rustledger warns when an account closes with a balance that is not zero, and `-q` keeps that warning off stderr.
 
 Each ledger is the data of its owner, so rledger runs only after `LedgerFiles.all` (`lib/ledger_files.rb`) passes the ledger:
 
@@ -33,10 +33,10 @@ Each ledger is the data of its owner, so rledger runs only after `LedgerFiles.al
 - The regexes match more than rledger follows. Its parser skips what it does not know, so `include ! "../../other/repo/main.beancount"` read another ledger on 0.24, and an `include` after a CR did on 0.25 (found and closed in December 2026). So any text may stand between the words, and a string may hold a newline. Before a new version of rledger, run random lines with a target outside the ledger through the new binary: each one that it follows must raise `Unsafe`.
 - A glob include with `[ ] { }`, or any path with `\`, is refused. Ruby's `Dir.glob` reads those characters in another way than rledger's glob, so the walk could check other files than rledger reads.
 - `Reports.run` turns `Unsafe` into a `Reports::Error`. `Reports.check` returns it as one `UNSAFE` error at the line to fix, so the badge and the editors show it, and an edit can repair the ledger.
-- It refuses a ledger with more than 4 MB of text (`LedgerFiles::MAX_BYTES`), and counts each file before it reads it. rledger needs about 23 MB of memory for each MB of text, plus 10 MB (measured on 0.75 and 3 MB ledgers). The user's ledger is 0.74 MB.
+- It refuses a ledger with more than 4 MB of text (`LedgerFiles::MAX_BYTES`), and counts each file before it reads it. rledger 0.25 needs about 11 MB of memory for each MB of text, plus 10 MB (measured on 0.75 and 4 MB ledgers; 0.24 needed twice that). The user's ledger is 0.74 MB.
 - On the real ledger (150 files), a walk takes 8 to 9 ms. There is no cache, because the stamp of `ledger_errors` sees only `.beancount` files.
 - `Reports.safe_capture` holds the ledger's lock from the walk through the rledger run, so no pull or write lands in between.
-- `Reports.run` puts `--` before the file and the query. Without it, a query that starts with `-` is an option of rledger: `-o<path>` writes a file and `-F<path>` reads one (measured on 0.24).
+- `Reports.run` puts `--` before the file and the query. Without it, a query that starts with `-` is an option of rledger: `-o<path>` writes a file and `-F<path>` reads one (measured on 0.24 and 0.25).
 - rledger runs with `PATH`, `HOME` and `TZ` only, so no secret reaches it. It reads `.rledger.toml` from its working directory. That is the app's directory, so never start rledger inside a ledger.
 
 - `income(from, to)` sums the Income and Expenses postings in the period.
