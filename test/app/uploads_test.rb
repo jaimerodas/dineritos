@@ -964,6 +964,15 @@ class UploadsTest < Minitest::Test
     assert_equal ['frijolero/accounts/AMEX/AMEX 2508.pdf'], @s3.calls
   end
 
+  # The rates of the closed months ride on the commit of the statement.
+  def test_the_job_updates_the_dollar_rates_before_the_push
+    process(classified('AMEX 2508.pdf'), 'AMEX', '2508')
+
+    Frijolero::DollarRates.stub(:update, -> { @order << :rates }) { Frijolero::App.jobs.work_one }
+
+    assert_equal %i[pull put rates commit_and_push], @order
+  end
+
   def test_a_good_job_then_saves_the_guesses_of_revisar
     File.write(File.join(@dir, 'main.beancount'), "2026-01-01 open Expenses:Food\n")
     process(classified('AMEX 2508.pdf'), 'AMEX', '2508')

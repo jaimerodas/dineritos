@@ -196,6 +196,26 @@ duplicado. La corrida no falla.
   no tiene línea. La corrida guarda el `cutoff_day` para los siguientes.
 - CetesDirecto y Alpaca escriben sus propios saldos. Fintual no escribe saldos.
 
+## El tipo de cambio
+
+Si el ledger tiene montos en dólares, cada corrida agrega el tipo de cambio de
+los meses cerrados que faltan. Es el FIX del Banco de México, con fecha del
+último día del mes:
+
+```beancount
+2026-10-31 price USD  18.7861 MXN
+```
+
+- Si el mes termina en fin de semana o en día feriado, la línea lleva el
+  último FIX anterior.
+- Las líneas van en `prices.beancount`, si el ledger lo incluye, o en el
+  archivo principal.
+- La app sigue desde el último `price USD` en pesos. No cambia los que ya
+  están ni llena huecos anteriores.
+- Si el Banco de México no responde, la corrida sigue y su log lo dice. La
+  siguiente corrida lo intenta otra vez.
+- Necesita `BANXICO_TOKEN` (ver [setup.md](setup.md#variables-de-entorno)).
+
 ## Los prompts
 
 Los prompts están en `prompts/<tipo>/` de este repo, iguales para todos los

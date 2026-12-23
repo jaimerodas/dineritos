@@ -322,6 +322,7 @@ module Frijolero
         pull(repo)
         status = statement.process do
           after&.call
+          DollarRates.update
           repo.commit_and_push(label)
         end
         raise statement.failure unless status == Statement::OK

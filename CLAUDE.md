@@ -11,7 +11,7 @@ The flow:
 1. The person uploads a PDF.
 2. The app finds the account and the period, and the person confirms them.
 3. A background job extracts the transactions with a model (OpenAI or Anthropic), applies the rules of the account and writes a `.beancount` file.
-4. The job adds the file to the ledger, then commits and pushes.
+4. The job adds the file to the ledger, with the dollar rates of the closed months that are missing, then commits and pushes.
 
 Claude can also read a ledger, through the MCP server at `/api/mcp`.
 
@@ -127,7 +127,7 @@ Each area has a file in `.claude/rules/`. A file loads when a file of its `paths
 | `ui-design.md` | Design rules: the palette, the statuses, `orbit`, `poll.js`, the tables on a phone |
 | `recientes-cuentas.md` | Dashboard, Cuentas |
 | `bandeja.md` | Upload flow, Bandeja, "Without a click", Jobs |
-| `statement.md` | Statement, Pipelines, Balances, Converters |
+| `statement.md` | Statement, Pipelines, Balances, Dollar rates, Converters |
 | `cetes.md`, `alpaca.md` | CetesDirecto, Alpaca |
 | `revisar.md` | Statement page, Revisar, Guesses |
 | `rules-transfers.md` | Rules, Transfers |

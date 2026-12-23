@@ -95,6 +95,7 @@ la página de la cuenta dice cuáles faltan.
 | `SESSION_SECRET` | Firma la cookie de sesión, que dura 30 días. Obligatoria, de 64 bytes o más: `openssl rand -hex 64`. Si la cambias, todos los dispositivos cierran sesión. `bin/dev` pone una fija. |
 | `APP_URL` | La dirección de la app, para los enlaces de los correos de entrada y para las llaves de acceso. Obligatoria. Si cambia el dominio, las llaves de acceso dejan de servir y hay que entrar por correo. `bin/dev` usa `http://localhost:3000`. |
 | `POSTMARK_API_TOKEN`, `MAIL_FROM` | El token de Postmark y el remitente de los correos de entrada. Sin el token, el enlace sale en el log. |
+| `BANXICO_TOKEN` | El [token del Banco de México](https://www.banxico.org.mx/SieAPIRest/service/v1/token), para el tipo de cambio del dólar de cada mes (ver [El tipo de cambio](ledger.md#el-tipo-de-cambio)). Sin él, los precios del dólar se escriben a mano. |
 | `LLM_PROVIDER` | El proveedor del modelo: `openai` (por defecto) o `anthropic`. |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | La llave del proveedor. Sin ella, la app no clasifica ni extrae: solo guarda los PDF. |
 | `LLM_TIMEOUT` | Los segundos que la app espera al modelo en una extracción. Por defecto, 900. |

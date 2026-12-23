@@ -55,6 +55,7 @@ env:
     - OPENAI_API_KEY # for Anthropic: LLM_PROVIDER: anthropic under clear, ANTHROPIC_API_KEY here and in .kamal/secrets
     - SESSION_SECRET # signs the session cookie: 64 bytes or more (openssl rand -hex 64)
     - POSTMARK_API_TOKEN # the sign-in emails; without it, the links go to the log
+    - BANXICO_TOKEN # the dollar rate of each closed month
     - S3_KEY_ID
     - S3_KEY
 
