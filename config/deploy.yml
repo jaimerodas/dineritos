@@ -8,7 +8,7 @@ image: jaimerodas/dineritos
 servers:
   web:
     hosts:
-      - 161.35.236.224 # electra
+      - 164.92.91.228 # electra
     options:
       memory: 256m # 35-42 MiB after a boot, ~100 MiB after two weeks (Ruby keeps its heap), plus a ~18 MB rledger child per report
 
