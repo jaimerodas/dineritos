@@ -57,6 +57,7 @@ class NetWorthPageTest < Minitest::Test
     month = "#{%w[ene feb mar abr may jun jul ago sep oct nov dic][Date.today.month - 1]} #{Date.today.year}"
     assert_includes body, %(<span class="when">#{month}</span>)
     assert_includes body, 'Todas las cantidades están en MXN.'
+    assert_includes body, 'Cada mes muestra lo que había en su último día.'
     assert_equal(%w[Efectivo Inversiones Deudas], chart['bands'].map { |band| band['name'] })
     # charts.js finds Bienes by its key.
     assert_equal(%w[efectivo inversiones deudas], chart['bands'].map { |band| band['key'] })

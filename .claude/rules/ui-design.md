@@ -18,7 +18,7 @@ The palette is Talavera, the cobalt and yolk yellow of Puebla tiles:
 - The icon of the app is a yolk yellow F on cobalt: `icon.svg`, `favicon.ico` and `apple-touch-icon.png` in `public/`, linked in `_head.erb`.
 - The pages draw one icon: `list-plus` of Lucide (ISC license), an inline SVG in `App::PENDING_ICON`. It is the switch of "Varios cambios", a square button (`button.square`) with no words, and it is before the name in the band, so the band says what the icon means. A button of one icon has its name in `aria-label` and in `title`. Each other mark is a text glyph.
 - A segmented control (`.toggle`) shows the views of one thing. The current view has the gutter's tint (`--gutter-alt`), not a solid block, so the yellow button stays the loudest thing on the page.
-- Color stands for a thing in one place, the bands of Patrimonio (`.slot-0` to `.slot-23`, see `patrimonio.md`). The list under that chart names each one, so a color is still never the only signal.
+- Color stands for a thing in one place, the bands of Patrimonio (the rainbow of d3, see `patrimonio.md`). The list under that chart names each one, so a color is still never the only signal.
 - The alert red (`--alert`) only on things that need action: the marks (■, ▲, a band, the error disc) and the words of a missing or failed status. On the cobalt band, the error disc has a white ring, because red on cobalt is 2.1:1.
 - IBM Plex Sans for text, at 400, 500, 600 and 700. IBM Plex Mono for Beancount, dates and amounts.
 - One set of tokens with `light-dark()` for both color schemes. Each text pair is at least 4.5:1 in both, and the comments in `:root` give the ratios. The tints are set by eye for each scheme, because a percentage mix disappears on a dark ground.

@@ -398,7 +398,10 @@ function worth() {
   const middle = (i) => margin.left + (i + 0.5) * slot;
   const svg = figure('MXN', h);
   const canHover = matchMedia('(hover: hover)').matches;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = still ? 0 : 500;
+  // The rainbow of d3, in even steps over the bands of the level, as the chart of Dineritos had it.
+  const tone = (_, k) => d3.interpolateRainbow(k / data.bands.length);
 
   // Bienes, when there is something else to see. `shown` goes from 1 to 0 as it leaves: each frame is
   // the page with that part of it, on scales that are that far from the ones without it.
@@ -430,7 +433,7 @@ function worth() {
   svg.append('clipPath').attr('id', 'months').append('rect').attr('x', margin.left).attr('width', slot * MONTHS).attr('height', h);
   const strip = svg.append('g').attr('clip-path', 'url(#months)').append('g');
   const bars = strip.selectAll('a').data(data.bands).join('a')
-    .attr('class', (b) => `band slot-${b.slot}`)
+    .attr('class', 'band').style('--tone', tone)
     .attr('href', (b) => (canHover ? b.href : null))
     // With no href, a tabindex would give the tapped band a focus ring.
     .attr('tabindex', canHover ? -1 : null)
@@ -445,7 +448,7 @@ function worth() {
   const dot = strip.append('circle').attr('class', 'dot').attr('r', 5);
 
   const list = d3.select('.holdings');
-  const rows = list.selectAll('li').data(data.bands);
+  const rows = list.selectAll('li').data(data.bands).classed('goods', (b) => b === goods).style('--tone', tone);
   const steps = list.select('.scale').selectAll('span').data(marks('xMarks')).join('span')
     .classed('zero', (v) => v === 0).text(short);
   const total = d3.select('.worth-total');
@@ -454,11 +457,26 @@ function worth() {
   const box = goods && label.append('input').attr('type', 'checkbox').property('checked', true).on('change', toggle);
   if (goods) label.append('span').text(goods.name);
 
+  // The total counts to its new figure, as long as the bars of the list take. On its way to one
+  // month, it turns to the next from where it is.
+  const figures = total.select('data');
+  let read;
+  let goal;
+  function count(net, duration) {
+    if (net === goal) return;
+    goal = net;
+    const way = d3.interpolateNumber(read ?? net, net);
+    const write = (t) => { read = way(t); figures.text(amount.format(read)); };
+    figures.interrupt();
+    if (duration) figures.transition().duration(duration).ease(d3.easeCubicOut).tween('text', () => write);
+    else write(1);
+  }
+
   let picked;
-  function pick(i, band) {
+  function pick(i, band, duration = still ? 0 : 200) {
     picked = i;
     const net = d3.sum(data.bands, (b) => value(b, i));
-    total.select('data').text(amount.format(net));
+    count(net, duration);
     total.select('.when').text(`${month(dates[i])} ${year(dates[i])}${!box || box.property('checked') ? '' : `, sin ${goods.name.toLowerCase()}`}`);
     rows.classed('over', (b) => b === band);
     rows.select('data').text((b) => amount.format(b.values[i]));
@@ -479,7 +497,7 @@ function worth() {
     mark(axis.selectAll('.tick').attr('transform', (v) => `translate(0,${y(v)})`), 'yMarks', (v) => y(v) > margin.top - 1 && y(v) < h - margin.bottom + 1);
     zero.attr('y1', y(0)).attr('y2', y(0));
     mark(steps.style('left', (v) => `${x(v)}%`), 'xMarks', (v) => x(v) > -1 && x(v) < 101);
-    if (goods) rows.filter((b) => b === goods).style('--shown', shown).style('display', shown ? null : 'none');
+    rows.filter('.goods').style('--shown', shown).style('display', shown ? null : 'none');
   }
 
   function toggle() {
@@ -487,7 +505,7 @@ function worth() {
     // The bars of the list follow the frames, and not their own transition.
     list.classed('moving', true);
     d3.select(section).transition().duration(motion)
-      .tween('shown', () => (t) => { shown = way(t); draw(); pick(picked); })
+      .tween('shown', () => (t) => { shown = way(t); draw(); pick(picked, null, 0); })
       .on('end', () => list.classed('moving', false));
   }
 
@@ -503,7 +521,7 @@ function worth() {
     strip.transition().duration(duration).attr('transform', `translate(${-start * slot},0)`);
     buttons.forEach((b, k) => b.property('disabled', start === (k ? end : 0)));
     hideTip();
-    pick(within(picked, start, Math.min(start + MONTHS - 1, last)));
+    pick(within(picked, start, Math.min(start + MONTHS - 1, last)), null, duration && 200);
   }
 
   svg.on('pointerenter pointermove', (event) => {

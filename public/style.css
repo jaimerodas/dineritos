@@ -688,20 +688,10 @@ body:has(.printed) { background: var(--gutter-bg); }
 .chart.sankey a[href]:is(:hover, :focus-visible) .tile { fill: var(--ink); }
 .chart.sankey a[href]:is(:hover, :focus-visible) .label { fill: var(--accent); }
 
-/* Patrimonio: the bands in the colors of Dineritos. The first 11 are the ones of its chart: 11 even
-   steps of d3's rainbow, at 80% over its grey page (60% on the dark ground), in an order that keeps
-   neighbours apart. The next 11 are half a step on, and the last two a quarter. A slot never changes,
-   so a new account moves no other's color. After the 24th, a band is grey. No text stands on them:
-   it cannot be read on all of them. */
-[class*="slot-"] { --tone: var(--muted); --band: light-dark(color-mix(in srgb, var(--tone) 80%, #e9edef), color-mix(in srgb, var(--tone) 60%, var(--bg))); }
-.slot-0 { --tone: #ff6956; } .slot-1 { --tone: #19d3b5; } .slot-2 { --tone: #5069d9; }
-.slot-3 { --tone: #b83cb0; } .slot-4 { --tone: #c4d93e; } .slot-5 { --tone: #f59f30; }
-.slot-6 { --tone: #29a0dd; } .slot-7 { --tone: #f6478d; } .slot-8 { --tone: #6e40aa; }
-.slot-9 { --tone: #38f17a; } .slot-10 { --tone: #83f557; } .slot-11 { --tone: #ff823e; }
-.slot-12 { --tone: #1dbbcd; } .slot-13 { --tone: #6252c5; } .slot-14 { --tone: #da3fa3; }
-.slot-15 { --tone: #aff05b; } .slot-16 { --tone: #ddbd30; } .slot-17 { --tone: #3c84e1; }
-.slot-18 { --tone: #ff5572; } .slot-19 { --tone: #923db3; } .slot-20 { --tone: #22e597; }
-.slot-21 { --tone: #5af663; } .slot-22 { --tone: #ff7549; } .slot-23 { --tone: #1ac7c2; }
+/* Patrimonio: charts.js gives each band its --tone, from the rainbow of d3. It is at 80% over the
+   grey page of Dineritos, and at 60% on the dark ground. No text stands on it: it cannot be read on
+   all of them. */
+.worth .band, .holdings li { --band: light-dark(color-mix(in srgb, var(--tone) 80%, #e9edef), color-mix(in srgb, var(--tone) 60%, var(--bg))); }
 .chart.worth { border-bottom: 0; padding-bottom: 0; }
 /* A finger picks the month, and still scrolls the page up and down. */
 .chart.worth svg { touch-action: pan-y; }
@@ -741,8 +731,8 @@ body:has(.printed) { background: var(--gutter-bg); }
 /* Not under the pointer: it stands over the link. */
 .holdings .track { grid-area: 1 / 2 / 3 / 3; position: relative; pointer-events: none; }
 .holdings .track span { position: absolute; inset-block: 0; background: var(--band); }
-/* Bienes, the one row that charts.js styles: it closes as its box is cleared. */
-.holdings li[style] { max-height: calc(2.75rem * var(--shown)); overflow: hidden; }
+/* The row of Bienes closes as its box is cleared. */
+.holdings li.goods { max-height: calc(2.75rem * var(--shown)); overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .holdings:not(.moving) .track span { transition: left 0.2s ease-out, width 0.2s ease-out; }
 }

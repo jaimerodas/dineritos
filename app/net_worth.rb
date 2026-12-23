@@ -65,8 +65,7 @@ module Frijolero
         return if dates.size < 2 || worth.bands.empty?
 
         bands = worth.bands.map do |band|
-          { key: band.key, name: band.name, slot: band.slot, href: band_href(band, worth.slug),
-            values: band.values.map(&:to_f) }
+          { key: band.key, name: band.name, href: band_href(band, worth.slug), values: band.values.map(&:to_f) }
         end
         { chart: 'worth', dates: dates, bands: bands }
       end

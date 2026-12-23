@@ -86,15 +86,6 @@ class NetWorthTest < Minitest::Test
     assert_equal 16, inner.total
   end
 
-  def test_an_account_that_opens_later_moves_no_color
-    before = { 'Assets:Investments:Bolsa' => 1, 'Assets:Investments:Fondo' => 2 }
-    after = before.merge('Assets:Investments:Aaa' => 50)
-    slots = ->(*snapshots) { level(*snapshots, slug: 'inversiones').bands.to_h { |band| [band.name, band.slot] } }
-
-    assert_equal({ 'Fondo' => 1, 'Bolsa' => 0 }, slots.call(before))
-    assert_equal({ 'Aaa' => 2, 'Fondo' => 1, 'Bolsa' => 0 }, slots.call(before, after))
-  end
-
   def test_what_has_no_price_in_pesos_in_any_month_is_named
     bought = { 'Assets:Investments:Bolsa' => { 'MXN' => BigDecimal('5'), 'XYZ' => BigDecimal('3') },
                'Assets:Banco' => { 'USD' => BigDecimal('1') } }

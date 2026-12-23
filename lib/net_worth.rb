@@ -7,15 +7,15 @@ module Frijolero
   # One level of Patrimonio: the assets and the debts month by month, in groups that open down
   # the account tree. A snapshot is one Reports.worth, {account => {currency => BigDecimal}}.
   class NetWorth
-    # {slug => [name, the account its tree starts at]}. The order sets the color of each group.
+    # {slug => [name, the account its tree starts at]}.
     GROUPS = { 'bienes' => %w[Bienes Assets], 'inversiones' => %w[Inversiones Assets:Investments],
                'efectivo' => %w[Efectivo Assets], 'deudas' => %w[Deudas Liabilities],
                'otros' => %w[Otros Assets] }.freeze
     # Money on its way: owed to the person, or between two accounts.
     IN_TRANSIT = %w[Assets:Accounts-Receivable Assets:Transfers].freeze
 
-    # `accounts` are the ones that the band adds up. `slot` is its color.
-    Band = Data.define(:key, :name, :slot, :accounts, :values)
+    # `accounts` are the ones that the band adds up.
+    Band = Data.define(:key, :name, :accounts, :values)
 
     # The last day of each closed month after the one of `first`, then today. In its first month a
     # ledger has only some of its accounts, so the rest would look like growth. Ten years at most:
@@ -34,10 +34,9 @@ module Frijolero
       @root = root || GROUPS.dig(slug, 1)
     end
 
-    # In order of appearance, so an account that opens later takes the next color and moves no other.
     def accounts
       @accounts ||= begin
-        all = @snapshots.flat_map { |snapshot| snapshot.keys.sort }.uniq
+        all = @snapshots.flat_map(&:keys).uniq.sort
         slug ? all.select { |account| group(account) == slug && within?(account, root) } : all
       end
     end
@@ -82,13 +81,13 @@ module Frijolero
 
     def all_bands
       groups = accounts.group_by { |account| slug ? child(account) : group(account) }
-      groups.each_with_index.map { |(key, names), index| band(key, names, index) }
+      groups.map { |key, names| band(key, names) }
     end
 
-    def band(key, names, index)
-      name, slot = slug ? [key.delete_prefix("#{root}:"), index] : [GROUPS[key].first, GROUPS.keys.index(key)]
+    def band(key, names)
+      name = slug ? key.delete_prefix("#{root}:") : GROUPS[key].first
       values = @snapshots.map { |snapshot| names.sum(BigDecimal('0')) { |account| snapshot.dig(account, 'MXN') || 0 } }
-      Band.new(key: key, name: name, slot: slot, accounts: names, values: values)
+      Band.new(key: key, name: name, accounts: names, values: values)
     end
   end
 end

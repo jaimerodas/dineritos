@@ -27,7 +27,7 @@
         <div class="scale" aria-hidden="true"></div>
         <ul>
           <% worth.bands.each do |band| %>
-            <li class="slot-<%= band.slot %>">
+            <li>
               <a href="<%= h(band_href(band, worth.slug)) %>"><%= h(band.name) %></a>
               <data><%= datum(band.values.last) %></data>
               <span class="track" aria-hidden="true"><span></span></span>
@@ -36,6 +36,7 @@
         </ul>
       </div>
       <p class="note">Todas las cantidades están en MXN.</p>
+      <p class="note">Cada mes muestra lo que había en su último día. El mes en curso muestra lo que hay hoy.</p>
       <% unless worth.unpriced.empty? %>
         <p class="note">Sin precio en pesos, y por eso fuera de la suma: <%= h(worth.unpriced.join(', ')) %>.</p>
       <% end %>
