@@ -1,7 +1,7 @@
 <%
   path = request&.path_info.to_s
-  sections = { 'Estados de cuenta' => %w[/ /upload /inbox /jobs /accounts], 'Reportes' => %w[/reports /journal],
-               'Facturas' => %w[/facturas] }
+  sections = { 'Patrimonio' => %w[/patrimonio], 'Estados de cuenta' => %w[/ /upload /inbox /jobs /accounts],
+               'Reportes' => %w[/reports /journal], 'Facturas' => %w[/facturas] }
   errors = ledger_errors
   # Login's user; a test that calls App directly has none.
   user = request.env['frijolero.user']

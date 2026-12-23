@@ -216,6 +216,21 @@ los meses cerrados que faltan. Es el FIX del Banco de México, con fecha del
   siguiente corrida lo intenta otra vez.
 - Necesita `BANXICO_TOKEN` (ver [setup.md](setup.md#variables-de-entorno)).
 
+## Los grupos de Patrimonio
+
+La página Patrimonio acomoda cada cuenta por su nombre y por
+`config/accounts.yaml`:
+
+| Grupo | Cuentas |
+|---|---|
+| Inversiones | Las que están bajo `Assets:Investments` |
+| Efectivo | Las demás de `Assets` que tienen estado de cuenta en `accounts.yaml` |
+| Otros | `Assets:Accounts-Receivable` (lo que te deben) y `Assets:Transfers` |
+| Bienes | El resto de `Assets`: casas, coches |
+| Deudas | `Liabilities` |
+
+Una cuenta de inversión con otro nombre, como `Assets:Cetes`, sale en Efectivo.
+
 ## Los prompts
 
 Los prompts están en `prompts/<tipo>/` de este repo, iguales para todos los

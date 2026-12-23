@@ -608,6 +608,14 @@ class ReportsTest < Minitest::Test
     end
   end
 
+  def test_worth_is_one_query_of_the_assets_and_the_debts_in_mxn
+    seen = []
+    Reports.stub(:query, ->(bql) { seen << bql }) { Reports.worth(Date.new(2024, 4, 30)) }
+
+    assert_equal ["SELECT account, SUM(CONVERT(position, 'MXN', 2024-04-30)) AS total WHERE date <= 2024-04-30 " \
+                  "AND account ~ '^(Assets|Liabilities)' GROUP BY account"], seen
+  end
+
   def test_balances_zips_the_two_queries_and_filters_by_prefix
     seen = []
     amounts = { rows: [

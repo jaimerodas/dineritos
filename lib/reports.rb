@@ -46,6 +46,13 @@ module Frijolero
       sheet.to_h.merge(synthetic_rows(sheet.to_h, earned.to_h, at_cost))
     end
 
+    # What each asset and each debt was worth in MXN on `at`: the figures of the balance sheet
+    # without its equity, so one query.
+    def worth(at)
+      query("SELECT account, #{valued(at, true)} AS total WHERE date <= #{at.iso8601} " \
+            "AND account ~ '^(Assets|Liabilities)' GROUP BY account")
+    end
+
     def synthetic_rows(sheet, earned, at_cost)
       assets = sheet.select { |account, _| account.start_with?('Assets') }.values
       rows = { EARNINGS => total(earned.values), UNREALIZED => total(at_cost.values + negated(assets)) }

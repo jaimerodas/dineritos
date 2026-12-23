@@ -2,8 +2,9 @@
 // chart's name and its rows in #chart-data: for the journal, the period and the
 // matched postings (date, currency, amount in the report sign, account, payee);
 // for the Sankey, the period as a param and the leaves of Income and Expenses;
-// for the icicle, the period as a param and the Assets accounts. d3 does the
-// rest. Dates are plain days: utcParse and the utc intervals keep them as written.
+// for the icicle, the period as a param and the Assets accounts; for Patrimonio,
+// the dates and the bands. d3 does the rest. Dates are plain days: utcParse and
+// the utc intervals keep them as written.
 const block = document.getElementById('chart-data');
 const data = JSON.parse(block.textContent);
 const section = block.parentElement;
@@ -13,8 +14,8 @@ const journal = `${document.querySelector('meta[name="ledger-root"]').content}/j
 let width;
 const height = 200;
 const parse = d3.utcParse('%Y-%m-%d');
-const from = parse(data.period.from);
-const to = parse(data.period.to);
+const from = parse(data.period?.from);
+const to = parse(data.period?.to);
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const QUARTER = d3.utcMonth.every(3);
 const year = (d) => d.getUTCFullYear();
@@ -376,10 +377,76 @@ function icicle() {
   show(root, 0);
 }
 
+// Patrimonio. The bands stack up from zero and the debts hang under it, with a line at the net when
+// there are both. Pointing at a month writes its figures in the total and in the list under the
+// chart, whose rows are in the order of the bands. A band opens its level, as its row does; not on
+// a touch screen, where a finger on the chart picks the month.
+function worth() {
+  const h = Math.min(fill(), 440);
+  const margin = { top: 8, right: 16, bottom: 24, left: 48 };
+  const dates = data.dates.map(parse);
+  const last = dates.length - 1;
+  const totals = dates.map((_, i) => d3.sum(data.bands, (b) => b.values[i]));
+  // Each band has its part over zero and its part under it, each in its own stack: with one stack, a
+  // month at zero, or a debt overpaid for a month, draws a line across the other bands.
+  const side = (part) => d3.stack().keys(d3.range(data.bands.length)).value((i, k) => part(0, data.bands[k].values[i]))(d3.range(dates.length));
+  const over = side(Math.max);
+  const under = side(Math.min);
+  const [low, high] = d3.extent([over, under].flat(3));
+  const x = d3.scaleUtc([dates[0], dates[last]], [margin.left, width - margin.right]);
+  const y = d3.scaleLinear([Math.min(0, low), Math.max(0, high)], [h - margin.bottom, margin.top]).nice();
+  const svg = figure('MXN', h);
+  const canHover = matchMedia('(hover: hover)').matches;
+
+  const area = d3.area().x((_, i) => x(dates[i])).y0((p) => y(p[0])).y1((p) => y(p[1]));
+  svg.selectAll('a').data(data.bands).join('a')
+    .attr('class', (b) => `band slot-${b.slot}`)
+    .attr('href', (b) => (canHover ? b.href : null))
+    .attr('tabindex', -1)
+    .append('path').attr('d', (_, k) => area(over[k]) + area(under[k]));
+  if (low < 0 && high > 0) svg.append('path').attr('class', 'balance').attr('d', d3.line().x((_, i) => x(dates[i])).y(y)(totals));
+
+  const slots = Math.max(1, Math.floor((width - margin.left - margin.right) / 80));
+  // Steps that divide a year, so that each January has its mark.
+  const every = [1, 2, 3, 6].find((n) => dates.length / n <= slots) ?? 12;
+  svg.append('g').attr('transform', `translate(0,${h - margin.bottom})`)
+    .call(d3.axisBottom(x).tickValues(x.ticks(d3.utcMonth.every(every))).tickSizeOuter(0)
+      .tickFormat((d) => (d.getUTCMonth() === 0 ? `${year(d)}` : month(d))));
+  svg.append('line').attr('class', 'zero').attr('x1', margin.left).attr('x2', width - margin.right).attr('y1', y(0)).attr('y2', y(0));
+  svg.append('g').attr('transform', `translate(${margin.left},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(short).tickSizeOuter(0));
+  const cursor = svg.append('line').attr('class', 'cursor').attr('y1', margin.top).attr('y2', h - margin.bottom);
+
+  const total = d3.select('.worth-total');
+  const rows = d3.selectAll('.holdings > li').data(data.bands);
+  const when = (i) => (i === last ? 'hoy' : `${day(dates[i])} ${year(dates[i])}`);
+  function show(i, band) {
+    const most = d3.max(data.bands, (b) => Math.abs(b.values[i])) || 1;
+    total.select('data').text(amount.format(totals[i]));
+    total.select('.when').text(when(i));
+    rows.classed('over', (b) => b === band);
+    rows.select('data').text((b) => amount.format(b.values[i]));
+    rows.select('.track > span').style('width', (b) => `${(Math.abs(b.values[i]) / most) * 100}%`);
+    cursor.attr('x1', x(dates[i])).attr('x2', x(dates[i])).attr('visibility', i === last ? 'hidden' : null);
+  }
+  svg.on('pointerenter pointermove', (event) => {
+    const i = d3.bisectCenter(dates, x.invert(d3.pointer(event, svg.node())[0]));
+    const hit = event.target.closest('.band');
+    const band = hit && d3.select(hit).datum();
+    show(i, band);
+    showTip(event, `${band ? band.name : 'Total'}, ${when(i)}`, band ? band.values[i] : totals[i], 'MXN');
+  }).on('pointerleave', (event) => {
+    // A finger that lifts leaves its month on the page.
+    if (event.pointerType !== 'mouse') return;
+    hideTip();
+    show(last);
+  });
+  show(last);
+}
+
 // Drawn once the stylesheet is in, so the block's width is the laid-out one, not the unstyled page.
 function draw() {
   width = section.clientWidth;
-  const charts = { sankey, icicle, history, balance };
+  const charts = { sankey, icicle, history, balance, worth };
   (charts[data.chart] ?? tree)(data.chart);
 }
 if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);

@@ -688,6 +688,47 @@ body:has(.printed) { background: var(--gutter-bg); }
 .chart.sankey a[href]:is(:hover, :focus-visible) .tile { fill: var(--ink); }
 .chart.sankey a[href]:is(:hover, :focus-visible) .label { fill: var(--accent); }
 
+/* Patrimonio: the bands in the colors that Dineritos had, d3's rainbow, at its strength on each
+   ground. A slot is a fixed place in the rainbow and each one is far from the one before, so a new
+   account moves no other's color. After the 24th, a band is grey. Some are pale on white: the
+   list under the chart names each band and gives its amount. */
+[class*="slot-"] { --tone: var(--muted); --band: light-dark(color-mix(in srgb, var(--tone) 80%, transparent), color-mix(in srgb, var(--tone) 60%, transparent)); }
+.slot-0 { --tone: #6e40aa; } .slot-1 { --tone: #45f470; } .slot-2 { --tone: #ff586c; }
+.slot-3 { --tone: #388ae1; } .slot-4 { --tone: #bbe248; } .slot-5 { --tone: #b73cb0; }
+.slot-6 { --tone: #1cdba8; } .slot-7 { --tone: #ff873b; } .slot-8 { --tone: #5e57cb; }
+.slot-9 { --tone: #73f65a; } .slot-10 { --tone: #f5468e; } .slot-11 { --tone: #23acd8; }
+.slot-12 { --tone: #d9c231; } .slot-13 { --tone: #893eb1; } .slot-14 { --tone: #2fee84; }
+.slot-15 { --tone: #ff6857; } .slot-16 { --tone: #4775de; } .slot-17 { --tone: #a9f159; }
+.slot-18 { --tone: #d23ea8; } .slot-19 { --tone: #19cbbe; } .slot-20 { --tone: #f69d31; }
+.slot-21 { --tone: #6948b8; } .slot-22 { --tone: #55f665; } .slot-23 { --tone: #ff5079; }
+.chart.worth { border-bottom: 0; }
+/* A finger picks the month, and still scrolls the page up and down. */
+.chart.worth svg { touch-action: pan-y; }
+.chart .band path { fill: var(--band); stroke: var(--bg); }
+.chart .band[href]:hover path { fill: var(--tone); }
+.chart .cursor { stroke: var(--ink); pointer-events: none; }
+.chart.worth .balance { pointer-events: none; }
+.crumbs span { color: var(--muted); font-weight: 400; }
+.crumbs a { text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.worth-total { margin: 0 0 0 auto; color: var(--muted); }
+/* The key of the net's line, which is there only over debts. */
+main:has(.chart.worth .balance) .worth-total::before { content: ""; display: inline-block; width: 1.25rem; margin-right: 0.625rem; border-top: 2px solid var(--ink); vertical-align: middle; }
+.worth-total data { font-family: var(--mono); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.holdings { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 1.5rem; margin: 1rem 0 2rem; padding: 0; list-style: none; }
+.holdings li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--rule); }
+.holdings li.over { background: var(--gutter-alt); }
+.holdings a { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; text-decoration: none; overflow-wrap: anywhere; }
+.holdings a:hover { text-decoration: underline; }
+.holdings a::before { content: ""; flex: none; width: 0.75rem; height: 0.75rem; background: var(--band); }
+.holdings .track > span { display: block; width: 0; height: 0.75rem; background: var(--band); }
+.holdings data { text-align: right; font-family: var(--mono); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 40rem) {
+  .worth-total { margin-left: 0; }
+  .holdings { grid-template-columns: minmax(0, 1fr) max-content; }
+  .holdings .track { grid-area: 2 / 1 / auto / -1; padding-bottom: 0.625rem; }
+}
+
 /* Login: the wordmark alone, yellow on its cobalt block, as in the header. The block is as wide
    as the column, so the form under it ends where the block ends. */
 body.login { min-height: 100dvh; display: grid; align-content: center; }
@@ -866,6 +907,8 @@ summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 40rem) {
   .topbar, .held { padding-inline: 1rem; }
   .topbar nav { gap: 1rem; }
+  /* The four sections in one line of a phone of 360 px. */
+  .topbar nav[aria-label="Secciones"] { gap: 0.625rem; font-size: 0.875rem; white-space: nowrap; }
   main { padding: 1rem; }
   thead { display: none; }
   tr { display: block; padding-block: 0.75rem; border-bottom: 1px solid var(--rule); }

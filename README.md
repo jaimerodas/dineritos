@@ -83,6 +83,13 @@ guardarlo, y la app ya lo muestra, pero no sube.
 de guardar, los pendientes quedan en un commit propio, que sube con "Guardar
 todo".
 
+**Patrimonio** muestra lo que tienes y lo que debes, mes por mes, en pesos:
+una gráfica con tus bienes, inversiones y efectivo, las deudas abajo de cero y
+una línea con el neto. Al señalar un mes, la lista de abajo da sus montos. Cada
+franja se abre para ver qué tiene adentro, hasta llegar al Diario de una
+cuenta. [ledger.md](docs/ledger.md#los-grupos-de-patrimonio) dice en qué grupo
+cae cada cuenta.
+
 **Reportes** tiene tres páginas: Estado de resultados, Balance general y
 Diario. Los dos reportes van por año, trimestre o mes, en MXN o por moneda.
 Cada cifra lleva al Diario, que lista los movimientos detrás de ella. En una

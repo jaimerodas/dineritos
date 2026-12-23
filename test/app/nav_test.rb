@@ -3,7 +3,7 @@
 require 'test_helper'
 require 'rack/test'
 
-# The topbar's three sections and the secondary nav of Estados.
+# The topbar's four sections and the secondary nav of Estados.
 class NavTest < Minitest::Test
   include Rack::Test::Methods
   include TestHelpers
@@ -117,11 +117,11 @@ class NavTest < Minitest::Test
     refute_includes last_response.body, '<table'
   end
 
-  def test_topbar_has_three_sections
+  def test_topbar_has_four_sections
     get '/'
 
     nav = last_response.body[%r{<nav aria-label="Secciones">.*?</nav>}m]
-    assert_equal ['Estados de cuenta', 'Reportes', 'Facturas'], nav.scan(%r{>([^<]+)</a>}).flatten
+    assert_equal ['Patrimonio', 'Estados de cuenta', 'Reportes', 'Facturas'], nav.scan(%r{>([^<]+)</a>}).flatten
   end
 
   # The menu: a generic name, because the wordmark already names the ledger and a name can
