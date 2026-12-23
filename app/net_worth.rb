@@ -57,6 +57,9 @@ module Frijolero
         crumbs + steps.each_index.map { |i| [steps[i], level_href(slug, [top, *steps[..i]].join(':'))] }
       end
 
+      # "dic 2026", as charts.js writes a month.
+      def short_month(date) = "#{Period::MONTHS[date.month - 1][0, 3]} #{date.year}"
+
       # What `charts.js` draws, or nil with fewer than two dates or nothing to draw.
       def worth_chart(dates, worth)
         return if dates.size < 2 || worth.bands.empty?

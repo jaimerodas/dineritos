@@ -54,6 +54,8 @@ class NetWorthPageTest < Minitest::Test
 
     assert_equal 200, last_response.status
     assert_includes body, '<data>1,400.50</data> MXN'
+    month = "#{%w[ene feb mar abr may jun jul ago sep oct nov dic][Date.today.month - 1]} #{Date.today.year}"
+    assert_includes body, %(<span class="when">#{month}</span>)
     assert_equal(%w[Efectivo Inversiones Deudas], chart['bands'].map { |band| band['name'] })
     assert_equal Date.today.iso8601, chart['dates'].last
     assert_equal chart['dates'].size, chart['bands'].first['values'].size
@@ -65,12 +67,12 @@ class NetWorthPageTest < Minitest::Test
   def test_a_band_opens_its_level_or_the_journal_of_its_one_account
     get '/patrimonio'
 
-    assert_includes body, '<a href="/patrimonio/inversiones">Inversiones</a>'
-    assert_includes body, '<a href="/journal?account=Assets%3ABanco&amp;period=all">Efectivo</a>'
+    assert_includes body, '<a href="/patrimonio/inversiones"><span>Inversiones</span>'
+    assert_includes body, '<a href="/journal?account=Assets%3ABanco&amp;period=all"><span>Efectivo</span>'
 
     get '/patrimonio/inversiones'
 
-    assert_includes body, '<a href="/patrimonio/inversiones?account=Assets%3AInvestments%3ABolsa">Bolsa</a>'
+    assert_includes body, '<a href="/patrimonio/inversiones?account=Assets%3AInvestments%3ABolsa"><span>Bolsa</span>'
 
     get '/patrimonio/inversiones?account=Assets:Investments:Bolsa', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 

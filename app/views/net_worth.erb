@@ -11,7 +11,7 @@
     <div class="account-head">
       <h1 class="crumbs"><% parents.each do |name, href| %><a href="<%= h(href) %>"><%= h(name) %></a> <span aria-hidden="true">›</span> <% end %><%= h(title) %></h1>
       <% unless error || empty %>
-        <p class="worth-total"><data><%= datum(worth.total) %></data> MXN <span class="when">hoy</span></p>
+        <p class="worth-total"><span class="when"><%= short_month(Date.today) %></span> <span><data><%= datum(worth.total) %></data> MXN</span></p>
       <% end %>
     </div>
 
@@ -30,9 +30,7 @@
       <ul class="holdings">
         <% worth.bands.each do |band| %>
           <li class="slot-<%= band.slot %>">
-            <a href="<%= h(band_href(band, worth.slug)) %>"><%= h(band.name) %></a>
-            <span class="track" aria-hidden="true"><span></span></span>
-            <data><%= datum(band.values.last) %></data>
+            <a href="<%= h(band_href(band, worth.slug)) %>"><span><%= h(band.name) %></span> <data><%= datum(band.values.last) %></data></a>
           </li>
         <% end %>
       </ul>

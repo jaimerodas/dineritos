@@ -378,13 +378,15 @@ function icicle() {
 }
 
 // Patrimonio. The bands stack up from zero and the debts hang under it, with a line at the net when
-// there are both. Pointing at a month writes its figures in the total and in the list under the
+// there are both. The cursor and its dot mark the month and the total that the title row gives: the
+// last month, until the person points at another. That writes its figures there and in the list under the
 // chart, whose rows are in the order of the bands. A band opens its level, as its row does; not on
 // a touch screen, where a finger on the chart picks the month.
 function worth() {
   const h = Math.min(fill(), 440);
   const margin = { top: 8, right: 16, bottom: 24, left: 48 };
-  const dates = data.dates.map(parse);
+  // A point is a month, so the balance of the end of April stands on the mark of April.
+  const dates = data.dates.map((d) => d3.utcMonth(parse(d)));
   const last = dates.length - 1;
   const totals = dates.map((_, i) => d3.sum(data.bands, (b) => b.values[i]));
   // Each band has its part over zero and its part under it, each in its own stack: with one stack, a
@@ -415,18 +417,20 @@ function worth() {
   svg.append('line').attr('class', 'zero').attr('x1', margin.left).attr('x2', width - margin.right).attr('y1', y(0)).attr('y2', y(0));
   svg.append('g').attr('transform', `translate(${margin.left},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(short).tickSizeOuter(0));
   const cursor = svg.append('line').attr('class', 'cursor').attr('y1', margin.top).attr('y2', h - margin.bottom);
+  const dot = svg.append('circle').attr('class', 'dot').attr('r', 4);
 
   const total = d3.select('.worth-total');
   const rows = d3.selectAll('.holdings > li').data(data.bands);
-  const when = (i) => (i === last ? 'hoy' : `${day(dates[i])} ${year(dates[i])}`);
+  const when = (i) => `${month(dates[i])} ${year(dates[i])}`;
   function show(i, band) {
     const most = d3.max(data.bands, (b) => Math.abs(b.values[i])) || 1;
     total.select('data').text(amount.format(totals[i]));
     total.select('.when').text(when(i));
     rows.classed('over', (b) => b === band);
     rows.select('data').text((b) => amount.format(b.values[i]));
-    rows.select('.track > span').style('width', (b) => `${(Math.abs(b.values[i]) / most) * 100}%`);
-    cursor.attr('x1', x(dates[i])).attr('x2', x(dates[i])).attr('visibility', i === last ? 'hidden' : null);
+    rows.style('--share', (b) => `${(Math.abs(b.values[i]) / most) * 100}%`);
+    cursor.attr('x1', x(dates[i])).attr('x2', x(dates[i]));
+    dot.attr('cx', x(dates[i])).attr('cy', y(totals[i]));
   }
   svg.on('pointerenter pointermove', (event) => {
     const i = d3.bisectCenter(dates, x.invert(d3.pointer(event, svg.node())[0]));
