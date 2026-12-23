@@ -388,7 +388,7 @@ function worth() {
   const MONTHS = 12;
   const STEP = 6;
   // On a phone, the box and the buttons have their own line under the total.
-  const top = matchMedia('(max-width: 40rem)').matches ? 166 : 106;
+  const top = matchMedia('(max-width: 40rem)').matches ? 132 : 84;
   const h = Math.min(fill(), 364 + top);
   const margin = { top, right: 0, bottom: 38, left: 48 };
   // A bar is a month, so the balance of the end of April is the bar of April.
@@ -400,8 +400,8 @@ function worth() {
   const canHover = matchMedia('(hover: hover)').matches;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const motion = still ? 0 : 500;
-  // The rainbow of d3, in even steps over the bands of the level, as the chart of Dineritos had it.
-  const tone = (_, k) => d3.interpolateRainbow(k / data.bands.length);
+  // Turbo of d3, in even steps over the bands of the level, without its first 5%, which is almost black.
+  const tone = (_, k) => d3.interpolateTurbo(0.05 + 0.95 * (k / Math.max(1, data.bands.length - 1)));
 
   // Bienes, when there is something else to see. `shown` goes from 1 to 0 as it leaves: each frame is
   // the page with that part of it, on scales that are that far from the ones without it.
@@ -427,9 +427,6 @@ function worth() {
   const mark = (nodes, name, inside) => nodes.style('display', (v) => (inside(v) ? null : 'none'))
     .style('opacity', (v) => blend(+whole[name].includes(v), +rest[name].includes(v)));
 
-  const axis = svg.append('g').attr('class', 'grid').attr('transform', `translate(${margin.left},0)`)
-    .call(d3.axisLeft(whole.y).tickValues(marks('yMarks')).tickFormat(short).tickSize(-(width - margin.left - margin.right)));
-  axis.select('.domain').remove();
   svg.append('clipPath').attr('id', 'months').append('rect').attr('x', margin.left).attr('width', slot * MONTHS).attr('height', h);
   const strip = svg.append('g').attr('clip-path', 'url(#months)').append('g');
   const bars = strip.selectAll('a').data(data.bands).join('a')
@@ -438,6 +435,10 @@ function worth() {
     // With no href, a tabindex would give the tapped band a focus ring.
     .attr('tabindex', canHover ? -1 : null)
     .append('path');
+  // Over the bars, so that its lines show on them.
+  const axis = svg.append('g').attr('class', 'grid').attr('transform', `translate(${margin.left},0)`)
+    .call(d3.axisLeft(whole.y).tickValues(marks('yMarks')).tickFormat(short).tickSize(-(width - margin.left - margin.right)));
+  axis.select('.domain').remove();
   const zero = svg.append('line').attr('class', 'zero').attr('x1', margin.left).attr('x2', width - margin.right);
   // Twelve months always hold one January, so the year under it dates the window.
   const names = strip.selectAll('.month-name').data(dates).join('text').attr('class', 'month-name')

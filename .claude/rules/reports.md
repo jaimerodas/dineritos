@@ -78,7 +78,7 @@ Ground rules:
 - Ruby embeds the rows as JSON in `script#chart-data`, and `charts.js` aggregates and draws them with d3. A new chart on the same rows needs JavaScript only.
 - A chart that needs other data gets its own query in `Reports`. That query runs only when the chart is on.
 - d3 7.9.0 and d3-sankey 0.12.3 are vendored UMD files in `public/`, loaded with deferred script tags. There is no node, no bundler and no CDN. To upgrade, replace the file.
-- Every color and font comes from `style.css`, never from attributes set in JavaScript. So dark mode and the palette hold. The one exception is the `--tone` of a band of Patrimonio, which d3 chooses; `style.css` still mixes it for each scheme.
+- Every color and font comes from `style.css`, never from attributes set in JavaScript. So dark mode and the palette hold. The one exception is the `--tone` of a band of Patrimonio, which d3 chooses, the same in both schemes.
 - There is no JavaScript test runner, on purpose. Rack tests cover the menu and the JSON, and a person compares the drawing with the page total.
 
 The journal of one account has four charts (`App::CHARTS`): Histograma, Saldo, Subcuentas and Contrapartes. `chart_options` offers Saldo for Assets, Liabilities and Equity, Histograma for the others, and a treemap only with two groups or more. Saldo is off while `q` is set, because the opening balance of a filtered subset means nothing. Saldo has its own query: `Reports.opening` sums the account before the period. Its last point in MXN mode equals the figure on the balance sheet for that period, with the other sign for Liabilities.

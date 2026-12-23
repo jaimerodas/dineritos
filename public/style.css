@@ -688,38 +688,41 @@ body:has(.printed) { background: var(--gutter-bg); }
 .chart.sankey a[href]:is(:hover, :focus-visible) .tile { fill: var(--ink); }
 .chart.sankey a[href]:is(:hover, :focus-visible) .label { fill: var(--accent); }
 
-/* Patrimonio: charts.js gives each band its --tone, from the rainbow of d3. It is at 80% over the
-   grey page of Dineritos, and at 60% on the dark ground. No text stands on it: it cannot be read on
-   all of them. */
-.worth .band, .holdings li { --band: light-dark(color-mix(in srgb, var(--tone) 80%, #e9edef), color-mix(in srgb, var(--tone) 60%, var(--bg))); }
+/* Patrimonio: charts.js gives each band its --tone, from the Turbo scale of d3, the same in both
+   schemes. No text stands on it: it cannot be read on all of them. */
 .chart.worth { border-bottom: 0; padding-bottom: 0; }
 /* A finger picks the month, and still scrolls the page up and down. */
 .chart.worth svg { touch-action: pan-y; }
-.chart .band path { fill: var(--band); stroke: var(--bg); }
+.chart .band path { fill: var(--tone); stroke: var(--bg); opacity: 0.95; }
 .chart .cursor { stroke: var(--ink); stroke-width: 1.5px; }
 .chart .dot { fill: var(--ink); stroke: var(--bg); stroke-width: 2px; }
-.chart.worth :is(.cursor, .dot, .zero) { pointer-events: none; }
+.chart.worth :is(.cursor, .dot, .zero, .grid) { pointer-events: none; }
+/* The lines of both scales stand over the bars, and are clear enough to be a hint on them. On the
+   page they look like --rule. Behind a bar of 95% they did not show at all. */
+.chart.worth, .holdings { --line: color-mix(in srgb, var(--ink) 14%, transparent); }
+.chart.worth .tick line { stroke: var(--line); }
 .chart.worth :is(.zero, .ticks) { stroke: var(--muted); }
 .chart .month-name { fill: var(--muted); text-anchor: middle; }
 .chart .month-name.picked { fill: var(--ink); font-weight: 600; }
 /* The month and its net stand in the strip that the chart keeps clear over its bars, with the box
    of Bienes and the two buttons of the window at the right. */
-.worth-total { position: absolute; top: 0.75rem; left: 0; display: grid; margin: 0; color: var(--muted); pointer-events: none; }
-.worth-total data { font-size: 2.75rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.worth-total { position: absolute; top: 0.25rem; left: 0; display: grid; margin: 0; color: var(--muted); pointer-events: none; }
+.worth-total data { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .worth-total:only-child { position: static; }
-.worth .window { position: absolute; top: 1.25rem; right: 0; display: flex; gap: 0.5rem; }
+.worth .window { position: absolute; top: 0.5rem; right: 0; display: flex; gap: 0.5rem; }
 .worth .window label { min-height: 2.75rem; margin: 0 0.75rem 0 0; }
 .worth .window button { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; padding: 0 0 0.25rem; border-color: var(--rule); font-size: 1.5rem; line-height: 1; }
 .worth .window button:disabled { color: var(--rule); background: none; cursor: default; }
-.crumbs span { color: var(--muted); font-weight: 400; }
-.crumbs a { text-decoration: none; }
-.crumbs a:hover { text-decoration: underline; }
+/* The title row of Reportes and Facturas, with the levels in place of the pages. */
+.title:has(.crumbs) { border-bottom: 1px solid var(--rule); }
+.title .crumbs { gap: 0 0.5rem; }
+.crumbs span { font-size: 1.375rem; line-height: 1.2; color: var(--muted); }
 /* The list: the name over the amount, then the bar on one scale whose lines run down all the rows. A
    debt grows to the left of the zero. */
-.holdings { display: grid; grid-template: 1.5rem auto / fit-content(40%) minmax(0, 1fr); column-gap: 1.5rem; margin-block: 1.5rem 1rem; }
-.holdings .scale { grid-area: 1 / 2 / 3 / 3; position: relative; }
+.holdings { display: grid; grid-template: 1.5rem auto / fit-content(40%) minmax(0, 1fr); column-gap: 1.5rem; margin-block: 1.5rem 1rem; isolation: isolate; }
+.holdings .scale { grid-area: 1 / 2 / 3 / 3; position: relative; z-index: 1; pointer-events: none; }
 .holdings .scale span { position: absolute; inset-block: 0; width: 0; display: flex; justify-content: center; font-family: var(--mono); font-size: 0.75rem; line-height: 1; color: var(--muted); }
-.holdings .scale span::after { content: ""; position: absolute; inset: 1.25rem auto 0 0; border-left: 1px solid var(--rule); }
+.holdings .scale span::after { content: ""; position: absolute; inset: 1.25rem auto 0 0; border-left: 1px solid var(--line); }
 .holdings .scale span.zero::after { border-color: var(--muted); }
 .holdings ul { grid-area: 2 / 1 / 3 / -1; display: grid; grid-template-columns: subgrid; margin: 0; padding: 0; list-style: none; }
 .holdings li { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-content: center; min-height: calc(2.75rem * var(--shown, 1)); opacity: var(--shown, 1); font-size: 0.875rem; line-height: 1.25; }
@@ -730,17 +733,17 @@ body:has(.printed) { background: var(--gutter-bg); }
 .holdings data { grid-column: 1; font-family: var(--mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Not under the pointer: it stands over the link. */
 .holdings .track { grid-area: 1 / 2 / 3 / 3; position: relative; pointer-events: none; }
-.holdings .track span { position: absolute; inset-block: 0; background: var(--band); }
+.holdings .track span { position: absolute; inset-block: 0; background: var(--tone); opacity: 0.95; }
 /* The row of Bienes closes as its box is cleared. */
 .holdings li.goods { max-height: calc(2.75rem * var(--shown)); overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .holdings:not(.moving) .track span { transition: left 0.2s ease-out, width 0.2s ease-out; }
 }
 @media (max-width: 40rem) {
-  .worth-total data { font-size: 2.125rem; }
+  .worth-total data { font-size: 1.75rem; }
   .chart.worth .month-name { font-size: 0.6875rem; }
   .holdings { column-gap: 1rem; }
-  .worth .window { top: 5rem; left: 0; justify-content: flex-end; }
+  .worth .window { top: 3.875rem; left: 0; justify-content: flex-end; }
   .worth .window label { margin-right: auto; }
 }
 
@@ -950,6 +953,8 @@ summary { cursor: pointer; font-weight: 600; }
   .title .button { min-height: 2.75rem; }
   .title nav { flex: 1 0 100%; flex-wrap: nowrap; gap: 0; }
   .title nav h1, .title nav a { flex: 1 1 0; justify-content: center; align-items: center; padding: 0.5rem; text-align: center; }
+  .title .crumbs { flex-wrap: wrap; align-items: center; }
+  .title .crumbs :is(h1, a) { flex: none; padding-inline: 0; }
   .ledger-head { order: -1; }
   .page-head { justify-content: center; }
   .page-head hgroup { flex-basis: 100%; text-align: center; }

@@ -8,8 +8,10 @@
 <body>
   <%= topbar %>
   <main>
-    <div class="account-head">
-      <h1 class="crumbs"><% parents.each do |name, href| %><a href="<%= h(href) %>"><%= h(name) %></a> <span aria-hidden="true">›</span> <% end %><%= h(title) %></h1>
+    <div class="title">
+      <nav class="crumbs" aria-label="Patrimonio">
+        <% parents.each do |name, href| %><a href="<%= h(href) %>"><%= h(name) %></a> <span aria-hidden="true">›</span> <% end %><h1><%= h(title) %></h1>
+      </nav>
     </div>
 
     <% if error %>
@@ -35,8 +37,7 @@
           <% end %>
         </ul>
       </div>
-      <p class="note">Todas las cantidades están en MXN.</p>
-      <p class="note">Cada mes muestra lo que había en su último día. El mes en curso muestra lo que hay hoy.</p>
+      <p class="note">Todas las cantidades están en MXN. Cada mes muestra lo que había en su último día. El mes en curso muestra lo que hay hoy.</p>
       <% unless worth.unpriced.empty? %>
         <p class="note">Sin precio en pesos, y por eso fuera de la suma: <%= h(worth.unpriced.join(', ')) %>.</p>
       <% end %>
