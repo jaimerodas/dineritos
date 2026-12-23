@@ -12,7 +12,7 @@ paths:
 
 What the person has and owes, month by month: a stacked area, and under it one row for each band. It is a section of its own at the top, and not a report, because it answers "how am I doing" and not "what happened in this period". It may become the home page.
 
-- The dates are the last day of each closed month since the first transaction, and today. It goes back ten years at most, because each date is a query and a typo in a year would ask for thousands. Each date is one `Reports.worth`. The total of a date is the "Patrimonio neto" of Balance general on that day (checked for each month of the user's ledger in December 2026).
+- The dates are the last day of each closed month after the month of the first transaction, and today. The first month is left out because only some accounts are in the ledger then, and the rest look like growth (the user asked, December 2026). It goes back ten years at most, because each date is a query and a typo in a year would ask for thousands. Each date is one `Reports.worth`. The total of a date is the "Patrimonio neto" of Balance general on that day (checked for each month of the user's ledger in December 2026).
 - Everything comes from the ledger. The user does not want balances typed by hand, nor the history of Dineritos in here.
 - `App.net_worth` keeps the months in memory, one answer per ledger, because a query takes 85 ms on the droplet. The key is the list of files from `LedgerFiles.all` with their times, not the stamp of `ledger_errors`, which sees only `.beancount` files. So each request also checks that the ledger is safe before it shows a kept answer.
 

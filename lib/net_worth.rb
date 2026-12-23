@@ -17,10 +17,12 @@ module Frijolero
     # `accounts` are the ones that the band adds up. `slot` is its color.
     Band = Data.define(:key, :name, :slot, :accounts, :values)
 
-    # The last day of each closed month since `first`, then today. Ten years at most: each date is
-    # a query, and a transaction with the year 1026 must not ask for twelve thousand.
+    # The last day of each closed month after the one of `first`, then today. In its first month a
+    # ledger has only some of its accounts, so the rest would look like growth. Ten years at most:
+    # each date is a query, and a transaction with the year 1026 must not ask for twelve thousand.
     def self.dates(first, today)
-      [*([first, today << 120].max...today).select { |day| day.next_day.day == 1 }, today]
+      second_month = Date.new(first.year, first.month, 1) >> 1
+      [*([second_month, today << 120].max...today).select { |day| day.next_day.day == 1 }, today]
     end
 
     attr_reader :slug, :root

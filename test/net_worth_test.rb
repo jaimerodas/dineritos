@@ -32,17 +32,21 @@ class NetWorthTest < Minitest::Test
 
   def values(worth) = worth.bands.to_h { |band| [band.name, band.values.map(&:to_i)] }
 
-  def test_dates_are_the_ends_of_the_closed_months_and_today
-    dates = NetWorth.dates(Date.new(2025, 12, 5), Date.new(2026, 2, 10))
+  # In its first month a ledger has only some of its accounts, and the rest look like growth.
+  def test_dates_are_the_ends_of_the_closed_months_after_the_first_and_today
+    dates = NetWorth.dates(Date.new(2024, 12, 1), Date.new(2025, 3, 10))
 
-    assert_equal [Date.new(2025, 12, 31), Date.new(2026, 1, 31), Date.new(2026, 2, 10)], dates
+    assert_equal [Date.new(2025, 1, 31), Date.new(2025, 2, 28), Date.new(2025, 3, 10)], dates
+  end
+
+  def test_a_ledger_in_its_first_month_has_today_alone
+    assert_equal [Date.new(2026, 1, 31)], NetWorth.dates(Date.new(2026, 1, 5), Date.new(2026, 1, 31))
   end
 
   def test_today_is_there_once_on_the_last_day_of_a_month
-    dates = NetWorth.dates(Date.new(2026, 1, 31), Date.new(2026, 2, 28))
+    dates = NetWorth.dates(Date.new(2025, 12, 31), Date.new(2026, 2, 28))
 
     assert_equal [Date.new(2026, 1, 31), Date.new(2026, 2, 28)], dates
-    assert_equal [Date.new(2026, 1, 31)], NetWorth.dates(Date.new(2026, 1, 31), Date.new(2026, 1, 31))
   end
 
   # A transaction of the year 1026 is a typo, and each date is a query.
