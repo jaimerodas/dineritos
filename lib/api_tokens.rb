@@ -4,7 +4,7 @@ require 'digest'
 require 'securerandom'
 require 'time'
 
-module Frijolero
+module Dineritos
   # The bearer tokens of /api/. A token names its ledger and has one scope: `upload` sends
   # PDFs to the Bandeja of that ledger (the iOS Shortcut), `read` reads the ledger at
   # /api/mcp (Claude), and `cfdi` sends tax documents to /api/cfdi (bin/cfdi). As with

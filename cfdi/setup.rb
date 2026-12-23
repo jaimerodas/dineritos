@@ -4,7 +4,7 @@ require 'date'
 require 'fileutils'
 require_relative 'settings'
 require_relative 'vault'
-require_relative 'frijolero'
+require_relative 'dineritos'
 require_relative 'sat'
 require_relative 'ui'
 
@@ -15,7 +15,7 @@ module CfdiCli
   class Setup
     FOLDER = '~/Documents/Facturas del SAT'
     DEPLOY = File.expand_path('../config/deploy.yml', __dir__)
-    FAILURES = [Efirma::Invalid, OnePassword::Error, Frijolero::Error].freeze
+    FAILURES = [Efirma::Invalid, OnePassword::Error, Dineritos::Error].freeze
 
     # The host that this copy of the repo deploys to (the proxy of config/deploy.yml): what
     # the first question proposes.
@@ -25,11 +25,11 @@ module CfdiCli
       nil
     end
 
-    # `frijolero` and `sat` make the two clients: the tests give their own.
-    def initialize(screen:, one_password: OnePassword.new, frijolero: Frijolero.method(:new), sat: Sat.method(:new))
+    # `dineritos` and `sat` make the two clients: the tests give their own.
+    def initialize(screen:, one_password: OnePassword.new, dineritos: Dineritos.method(:new), sat: Sat.method(:new))
       @ui = screen
       @one_password = one_password
-      @frijolero = frijolero
+      @dineritos = dineritos
       @sat = sat
     end
 
@@ -59,8 +59,8 @@ module CfdiCli
     def picker = Picker.new(@ui, @one_password)
 
     def url(known)
-      @ui.heading('1 de 4 · Frijolero')
-      answer = @ui.ask('¿En qué dirección está tu Frijolero?', default: known || Setup.host)
+      @ui.heading('1 de 4 · Dineritos')
+      answer = @ui.ask('¿En qué dirección está tu Dineritos?', default: known || Setup.host)
       return url(known) if answer.empty?
 
       (answer.match?(%r{\Ahttps?://}) ? answer : "https://#{answer}").chomp('/')
@@ -83,7 +83,7 @@ module CfdiCli
     end
 
     def ask_token(settings, efirma)
-      @ui.heading('3 de 4 · El token de Frijolero')
+      @ui.heading('3 de 4 · El token de Dineritos')
       @ui.note("Créalo en #{settings.url}/tokens, para «Subir facturas».")
       if @in_one_password && @ui.yes?('¿Lo guardaste en 1Password?') then picker.pick(settings, Picker::TOKEN)
       else settings.token = @ui.secret('Pega el token')
@@ -92,17 +92,17 @@ module CfdiCli
     end
 
     def ledger_of(settings)
-      @ui.spin('Frijolero', 'preguntando de quién es el token…') do
-        @frijolero.call(settings.url, vault(settings).token).latest['rfc']
+      @ui.spin('Dineritos', 'preguntando de quién es el token…') do
+        @dineritos.call(settings.url, vault(settings).token).latest['rfc']
       end
     end
 
     def same_person(ledger, efirma)
       unless ledger == efirma
-        raise Frijolero::Error,
+        raise Dineritos::Error,
               "Ese token es del ledger de #{ledger || 'nadie: falta su RFC'}, y tu e.firma es de #{efirma}"
       end
-      @ui.report(:ok, 'Frijolero', "el token abre el ledger de #{ledger}")
+      @ui.report(:ok, 'Dineritos', "el token abre el ledger de #{ledger}")
     end
 
     def folder(known)

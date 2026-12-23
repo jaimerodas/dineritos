@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Email through the HTTP API of Postmark, because DigitalOcean blocks SMTP from its
   # droplets. Without POSTMARK_API_TOKEN (development), the message goes to the log.
   module Postmark

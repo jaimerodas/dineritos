@@ -16,7 +16,7 @@
     <div class="grid">
       <label for="edit-payee">Payee</label>
       <input id="edit-payee" name="payee" list="edit-payees" autocomplete="off">
-      <datalist id="edit-payees"><% Frijolero::LedgerAccounts.payees.each do |name| %><option value="<%= h(name) %>"><% end %></datalist>
+      <datalist id="edit-payees"><% Dineritos::LedgerAccounts.payees.each do |name| %><option value="<%= h(name) %>"><% end %></datalist>
       <label for="edit-narration">Narración</label>
       <div>
         <input id="edit-narration" name="narration" autocomplete="off">

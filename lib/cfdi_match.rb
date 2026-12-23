@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   # The tax document that a charge of a statement most likely paid: a received invoice of
   # the ledger with the same amount and currency, dated up to DAYS days from the charge,
   # that no transaction of the ledger names yet (CfdiLinks). An invoice that is paid later

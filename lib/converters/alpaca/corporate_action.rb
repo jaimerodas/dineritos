@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   module Converters
     class Alpaca < Base
       # A `Stock Split` or `Stock SpinOff` group: the rows Alpaca prints for one

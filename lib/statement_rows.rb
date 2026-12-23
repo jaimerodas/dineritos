@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The rows of a statement page, read from its `.beancount` file, which is what the
   # rules rerun, the edit dialog and fava change; the JSON is frozen at job time. One row
   # per parsed transaction. The source posting is the one on the account, or on one of a

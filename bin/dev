@@ -27,7 +27,7 @@ if [ -n "$shell_dir" ]; then
   export LEDGER_DIR="$DATA_DIR/$(basename "$shell_dir")"
   export LEDGER_MAIN_FILE="${shell_main:-main.beancount}"
 elif [ -z "$LEDGER_REPO" ]; then
-  export DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/frijolero"
+  export DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dineritos"
   export LEDGER_DIR="$DATA_DIR/ledger"
   [ -d "$DATA_DIR/ledgers" ] || [ -d "$LEDGER_DIR" ] || bin/new-ledger "$LEDGER_DIR"
 else
@@ -41,9 +41,9 @@ export ADMIN_EMAIL="${ADMIN_EMAIL:-admin@localhost}"
 export PORT="${PORT:-3000}"
 export APP_URL="${APP_URL:-http://localhost:$PORT}"
 # Fixed, so a restart keeps the session. rack-session needs 64 bytes or more.
-export SESSION_SECRET="${SESSION_SECRET:-frijolero-development-session-secret-for-bin-dev-only-never-production}"
+export SESSION_SECRET="${SESSION_SECRET:-dineritos-development-session-secret-for-bin-dev-only-never-production}"
 export RACK_ENV="${RACK_ENV:-development}"
 
-echo "frijolero on $APP_URL (data: $DATA_DIR)"
+echo "dineritos on $APP_URL (data: $DATA_DIR)"
 echo "sign in with $ADMIN_EMAIL: without POSTMARK_API_TOKEN, the link appears in this terminal"
 exec bundle exec puma -C config/puma.rb config.ru

@@ -21,7 +21,7 @@ class CfdiMatchTest < Minitest::Test
     { line: line, date: date, amount: BigDecimal(amount), currency: currency }
   end
 
-  def match(*rows) = Frijolero::CfdiMatch.of(rows)
+  def match(*rows) = Dineritos::CfdiMatch.of(rows)
 
   def test_a_charge_of_the_amount_of_an_invoice_within_three_days_is_its_match
     store_cfdi('ingreso')
@@ -29,7 +29,7 @@ class CfdiMatchTest < Minitest::Test
     found = match(row(1, '2025-03-13', '-1044.00'), row(5, '2025-03-10', '-99.00'))
 
     assert_equal [1], found.keys
-    assert_equal Frijolero::CfdiMatch::Match.new(uuid: UUID, issuer: 'TIENDA DE EJEMPLO & HIJOS',
+    assert_equal Dineritos::CfdiMatch::Match.new(uuid: UUID, issuer: 'TIENDA DE EJEMPLO & HIJOS',
                                                  text: 'Jabón de manos, 500 ml; Papel, 12 rollos',
                                                  narration: 'Jabón de manos, 500 ml y 1 más'), found[1]
   end

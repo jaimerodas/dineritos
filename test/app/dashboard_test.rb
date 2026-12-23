@@ -21,7 +21,7 @@ class DashboardTest < Minitest::Test
   end
 
   def write_statement(account, period, text = '')
-    path = Frijolero::Config.statement_path(account, period, 'beancount')
+    path = Dineritos::Config.statement_path(account, period, 'beancount')
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, text)
   end
@@ -40,7 +40,7 @@ class DashboardTest < Minitest::Test
     with_ledger_dir do |dir|
       write_accounts(dir)
 
-      accounts = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5)).rows.map(&:account)
+      accounts = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5)).rows.map(&:account)
 
       assert_equal ['AMEX', 'BBVA TDC'], accounts
     end
@@ -50,7 +50,7 @@ class DashboardTest < Minitest::Test
     with_ledger_dir do |dir|
       write_accounts(dir)
 
-      rows = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5)).rows
+      rows = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5)).rows
 
       assert_equal [3, nil], rows.map(&:cutoff_day)
     end
@@ -59,7 +59,7 @@ class DashboardTest < Minitest::Test
   def test_periods_end_at_the_previous_month_before_any_cutoff
     with_ledger_dir do |dir|
       write_accounts(dir)
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5))
       assert_equal %w[2607 2608], dashboard.periods
     end
   end
@@ -75,8 +75,8 @@ class DashboardTest < Minitest::Test
           cutoff_day: 23
       YAML
 
-      before = Frijolero::Dashboard.new(today: Date.new(2026, 9, 22))
-      after = Frijolero::Dashboard.new(today: Date.new(2026, 9, 23))
+      before = Dineritos::Dashboard.new(today: Date.new(2026, 9, 22))
+      after = Dineritos::Dashboard.new(today: Date.new(2026, 9, 23))
 
       assert_equal %w[2607 2608], before.periods
       assert_equal %w[2608 2609], after.periods
@@ -87,7 +87,7 @@ class DashboardTest < Minitest::Test
 
   def test_periods_handle_the_january_edge_case
     with_ledger_dir do
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 1, 15))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 1, 15))
       assert_equal %w[2511 2512], dashboard.periods
     end
   end
@@ -100,7 +100,7 @@ class DashboardTest < Minitest::Test
           cutoff_day: 30
       YAML
 
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 3, 1))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 3, 1))
 
       assert_equal %w[2601 2602], dashboard.periods
     end
@@ -109,7 +109,7 @@ class DashboardTest < Minitest::Test
   def test_rows_follow_accounts_yaml_order_and_cover_both_accounts
     with_ledger_dir do |dir|
       write_accounts(dir)
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5))
       assert_equal ['AMEX', 'BBVA TDC'], dashboard.rows.map(&:account)
     end
   end
@@ -119,7 +119,7 @@ class DashboardTest < Minitest::Test
       write_accounts(dir)
       write_statement('BBVA TDC', '2608')
 
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5))
       rows = dashboard.rows.to_h { |r| [r.account, r.statuses] }
 
       assert_equal :received, rows['BBVA TDC']['2608']
@@ -133,7 +133,7 @@ class DashboardTest < Minitest::Test
       write_statement('BBVA TDC', '2607')
       write_statement('BBVA TDC', '2608', UNCLASSIFIED)
 
-      row = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5)).rows.find { |r| r.account == 'BBVA TDC' }
+      row = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5)).rows.find { |r| r.account == 'BBVA TDC' }
 
       assert_equal({ '2607' => :received, '2608' => :review }, row.statuses)
       assert_equal({ '2607' => 0, '2608' => 1 }, row.unclassified)
@@ -146,7 +146,7 @@ class DashboardTest < Minitest::Test
       write_statement('BBVA TDC', '2608')
 
       jobs = { 'AMEX 2608' => job('job1', 'failed'), 'BBVA TDC 2608' => job('job2', 'failed') }
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
       rows = dashboard.rows.to_h { |r| [r.account, r.statuses] }
 
       assert_equal :failed, rows['AMEX']['2608']
@@ -161,7 +161,7 @@ class DashboardTest < Minitest::Test
       write_statement('BBVA TDC', '2608')
 
       jobs = { 'AMEX 2608' => job('job1', 'queued'), 'BBVA TDC 2608' => job('job2', 'running') }
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
       rows = dashboard.rows.to_h { |r| [r.account, r.statuses] }
 
       assert_equal :running, rows['AMEX']['2608']
@@ -181,7 +181,7 @@ class DashboardTest < Minitest::Test
 
       write_statement('BBVA TDC', '2608')
 
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5))
       html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
 
       assert_includes html, 'falta'
@@ -210,7 +210,7 @@ class DashboardTest < Minitest::Test
           message: 'Balance failed for Liabilities:BBVA: expected -1000.00 MXN, got -1377.00 MXN' }
       end
 
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5), errors: errors)
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), errors: errors)
       html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
 
       assert_equal({ 'BBVA TDC' => :unbalanced, 'CETES' => :received },
@@ -232,7 +232,7 @@ class DashboardTest < Minitest::Test
       write_statement('BBVA TDC', '2608', UNCLASSIFIED)
       write_statement('CETES', '2608', UNCLASSIFIED)
 
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5))
       html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
 
       assert_includes html, '<a class="status missing" href="/accounts/BBVA%20TDC/2608/review">1 por revisar</a>'
@@ -251,7 +251,7 @@ class DashboardTest < Minitest::Test
           cutoff_day: 23
       YAML
 
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 23))
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 23))
       html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
 
       assert_includes html, '<span class="status pending">cierra el 3 oct</span>'
@@ -264,7 +264,7 @@ class DashboardTest < Minitest::Test
       write_statement('BBVA TDC', '2608')
 
       jobs = { 'AMEX 2607' => job('job1', 'failed'), 'BBVA TDC 2607' => job('job2', 'running') }
-      dashboard = Frijolero::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
       html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
 
       assert_includes html, '<a class="status missing" href="/upload">falta</a>'
@@ -275,5 +275,5 @@ class DashboardTest < Minitest::Test
 
   private
 
-  def job(id, status) = Frijolero::Jobs::Job.new(id:, status:)
+  def job(id, status) = Dineritos::Jobs::Job.new(id:, status:)
 end

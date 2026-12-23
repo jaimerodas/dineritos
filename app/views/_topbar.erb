@@ -4,9 +4,9 @@
                'Reportes' => %w[/reports /journal], 'Facturas' => %w[/facturas] }
   errors = ledger_errors
   # Login's user; a test that calls App directly has none.
-  user = request.env['frijolero.user']
-  current = Frijolero::Ledger.current
-  ledgers = user ? Frijolero::Ledger.owned_by(user.id) : []
+  user = request.env['dineritos.user']
+  current = Dineritos::Ledger.current
+  ledgers = user ? Dineritos::Ledger.owned_by(user.id) : []
 %>
 <header class="topbar">
   <%# The error badge beside the wordmark: the errors are of the ledger it names, and on a

@@ -6,87 +6,87 @@ class PipelineTest < Minitest::Test
   include TestHelpers
 
   def test_for_returns_default_when_converter_type_missing
-    pipeline = Frijolero::Pipeline.for('beancount_account' => 'Liabilities:Amex')
-    assert_instance_of Frijolero::Pipeline::Default, pipeline
+    pipeline = Dineritos::Pipeline.for('beancount_account' => 'Liabilities:Amex')
+    assert_instance_of Dineritos::Pipeline::Default, pipeline
   end
 
   def test_for_returns_default_when_converter_type_nil
-    pipeline = Frijolero::Pipeline.for('converter_type' => nil)
-    assert_instance_of Frijolero::Pipeline::Default, pipeline
+    pipeline = Dineritos::Pipeline.for('converter_type' => nil)
+    assert_instance_of Dineritos::Pipeline::Default, pipeline
   end
 
   def test_for_handles_nil_account_config
-    pipeline = Frijolero::Pipeline.for(nil)
-    assert_instance_of Frijolero::Pipeline::Default, pipeline
+    pipeline = Dineritos::Pipeline.for(nil)
+    assert_instance_of Dineritos::Pipeline::Default, pipeline
   end
 
   def test_for_returns_cetes_directo_strategy
-    pipeline = Frijolero::Pipeline.for('converter_type' => 'cetes_directo')
-    assert_instance_of Frijolero::Pipeline::CetesDirecto, pipeline
+    pipeline = Dineritos::Pipeline.for('converter_type' => 'cetes_directo')
+    assert_instance_of Dineritos::Pipeline::CetesDirecto, pipeline
   end
 
   def test_for_returns_fintual_strategy
-    pipeline = Frijolero::Pipeline.for('converter_type' => 'fintual')
-    assert_instance_of Frijolero::Pipeline::Fintual, pipeline
+    pipeline = Dineritos::Pipeline.for('converter_type' => 'fintual')
+    assert_instance_of Dineritos::Pipeline::Fintual, pipeline
   end
 
   def test_for_returns_alpaca_strategy_under_both_names
-    assert_instance_of Frijolero::Pipeline::Alpaca, Frijolero::Pipeline.for('converter_type' => 'alpaca')
-    assert_instance_of Frijolero::Pipeline::Alpaca, Frijolero::Pipeline.for('converter_type' => 'plata')
+    assert_instance_of Dineritos::Pipeline::Alpaca, Dineritos::Pipeline.for('converter_type' => 'alpaca')
+    assert_instance_of Dineritos::Pipeline::Alpaca, Dineritos::Pipeline.for('converter_type' => 'plata')
   end
 
   def test_for_falls_back_to_default_for_unknown_type
-    pipeline = Frijolero::Pipeline.for('converter_type' => 'unknown_bank')
-    assert_instance_of Frijolero::Pipeline::Default, pipeline
+    pipeline = Dineritos::Pipeline.for('converter_type' => 'unknown_bank')
+    assert_instance_of Dineritos::Pipeline::Default, pipeline
   end
 
   def test_default_runs_detailer
-    pipeline = Frijolero::Pipeline::Default.new({})
+    pipeline = Dineritos::Pipeline::Default.new({})
     assert pipeline.runs_detailer?
   end
 
   def test_cetes_directo_skips_detailer
-    pipeline = Frijolero::Pipeline::CetesDirecto.new({})
+    pipeline = Dineritos::Pipeline::CetesDirecto.new({})
     refute pipeline.runs_detailer?
   end
 
   def test_fintual_skips_detailer
-    pipeline = Frijolero::Pipeline::Fintual.new({})
+    pipeline = Dineritos::Pipeline::Fintual.new({})
     refute pipeline.runs_detailer?
   end
 
   def test_default_summary_counts_transactions
-    pipeline = Frijolero::Pipeline::Default.new({})
+    pipeline = Dineritos::Pipeline::Default.new({})
     data = { 'transactions' => [{ 'amount' => -10 }, { 'amount' => 5 }] }
     assert_includes pipeline.summary(data), 'Found 2 transactions'
   end
 
   def test_default_summary_handles_empty
-    pipeline = Frijolero::Pipeline::Default.new({})
+    pipeline = Dineritos::Pipeline::Default.new({})
     assert_includes pipeline.summary({}), 'Found 0 transactions'
   end
 
   def test_cetes_directo_summary_counts_movements
-    pipeline = Frijolero::Pipeline::CetesDirecto.new({})
+    pipeline = Dineritos::Pipeline::CetesDirecto.new({})
     data = { 'movements' => [{ 'type' => 'cash_in' }, { 'type' => 'interest_payment' }] }
     assert_equal 'Found 2 movements', pipeline.summary(data)
   end
 
   def test_fintual_summary_counts_transactions
-    pipeline = Frijolero::Pipeline::Fintual.new({})
+    pipeline = Dineritos::Pipeline::Fintual.new({})
     data = { 'transactions' => [{}, {}, {}] }
     assert_equal 'Found 3 transactions', pipeline.summary(data)
   end
 
   def test_alpaca_skips_detailer
-    pipeline = Frijolero::Pipeline::Alpaca.new({})
+    pipeline = Dineritos::Pipeline::Alpaca.new({})
     refute pipeline.runs_detailer?
   end
 
   # An Alpaca statement spreads its movements over four tables; counting only
   # "transactions" would report 1 for a month of a dozen dividends.
   def test_alpaca_summary_counts_every_table
-    pipeline = Frijolero::Pipeline::Alpaca.new({})
+    pipeline = Dineritos::Pipeline::Alpaca.new({})
     data = {
       'transactions' => [alpaca_row('Trade Entry')],
       'income' => [alpaca_row('Dividends'), alpaca_row('Dividends')],
@@ -99,7 +99,7 @@ class PipelineTest < Minitest::Test
   # Sweep rows never reach the ledger, so counting them among the movements would
   # make the summary disagree with the file the converter writes.
   def test_alpaca_summary_reports_ignored_sweeps_separately
-    pipeline = Frijolero::Pipeline::Alpaca.new({})
+    pipeline = Dineritos::Pipeline::Alpaca.new({})
     data = {
       'transactions' => [alpaca_row('Trade Entry'), alpaca_row('High-Yield Cash Sweep')]
     }
@@ -107,14 +107,14 @@ class PipelineTest < Minitest::Test
   end
 
   def test_alpaca_summary_handles_an_empty_statement
-    pipeline = Frijolero::Pipeline::Alpaca.new({})
+    pipeline = Dineritos::Pipeline::Alpaca.new({})
     assert_equal 'Found 0 movements', pipeline.summary({})
   end
 
   def test_alpaca_convert_passes_all_account_config_keys
     captured = nil
-    Frijolero::Converters::Alpaca.stub(:convert, ->(**kwargs) { captured = kwargs }) do
-      pipeline = Frijolero::Pipeline::Alpaca.new(
+    Dineritos::Converters::Alpaca.stub(:convert, ->(**kwargs) { captured = kwargs }) do
+      pipeline = Dineritos::Pipeline::Alpaca.new(
         'beancount_account' => 'Assets:Investments:Plata',
         'counterpart_account' => 'Assets:Bank',
         'dividend_account' => 'Income:Dividends:Plata',
@@ -138,14 +138,14 @@ class PipelineTest < Minitest::Test
   end
 
   def test_beancount_account_pulled_from_config
-    pipeline = Frijolero::Pipeline::Default.new('beancount_account' => 'Liabilities:Amex')
+    pipeline = Dineritos::Pipeline::Default.new('beancount_account' => 'Liabilities:Amex')
     assert_equal 'Liabilities:Amex', pipeline.beancount_account
   end
 
   def test_default_convert_delegates_to_beancount_converter
     captured = nil
-    Frijolero::Converters::Default.stub(:convert, ->(**kwargs) { captured = kwargs }) do
-      pipeline = Frijolero::Pipeline::Default.new('beancount_account' => 'Liabilities:Amex')
+    Dineritos::Converters::Default.stub(:convert, ->(**kwargs) { captured = kwargs }) do
+      pipeline = Dineritos::Pipeline::Default.new('beancount_account' => 'Liabilities:Amex')
       pipeline.convert(json_path: '/in.json', output: '/out.beancount')
     end
     assert_equal '/in.json', captured[:input]
@@ -155,8 +155,8 @@ class PipelineTest < Minitest::Test
 
   def test_cetes_directo_convert_passes_all_account_config_keys
     captured = nil
-    Frijolero::Converters::CetesDirecto.stub(:convert, ->(**kwargs) { captured = kwargs }) do
-      pipeline = Frijolero::Pipeline::CetesDirecto.new(
+    Dineritos::Converters::CetesDirecto.stub(:convert, ->(**kwargs) { captured = kwargs }) do
+      pipeline = Dineritos::Pipeline::CetesDirecto.new(
         'beancount_account' => 'Assets:Cetes',
         'counterpart_account' => 'Assets:Bank',
         'interest_account' => 'Income:Interest',
@@ -174,17 +174,17 @@ class PipelineTest < Minitest::Test
 
   def test_cetes_directo_convert_uses_default_gains_account
     captured = nil
-    Frijolero::Converters::CetesDirecto.stub(:convert, ->(**kwargs) { captured = kwargs }) do
-      pipeline = Frijolero::Pipeline::CetesDirecto.new('beancount_account' => 'Assets:Cetes')
+    Dineritos::Converters::CetesDirecto.stub(:convert, ->(**kwargs) { captured = kwargs }) do
+      pipeline = Dineritos::Pipeline::CetesDirecto.new('beancount_account' => 'Assets:Cetes')
       pipeline.convert(json_path: '/in.json', output: '/out.beancount')
     end
-    assert_equal Frijolero::Converters::AccountTargets::DEFAULT_GAINS, captured[:targets].gains
+    assert_equal Dineritos::Converters::AccountTargets::DEFAULT_GAINS, captured[:targets].gains
   end
 
   def test_fintual_convert_passes_all_account_config_keys
     captured = nil
-    Frijolero::Converters::Fintual.stub(:convert, ->(**kwargs) { captured = kwargs }) do
-      pipeline = Frijolero::Pipeline::Fintual.new(
+    Dineritos::Converters::Fintual.stub(:convert, ->(**kwargs) { captured = kwargs }) do
+      pipeline = Dineritos::Pipeline::Fintual.new(
         'beancount_account' => 'Assets:Fintual',
         'counterpart_account' => 'Assets:Bank',
         'dividend_account' => 'Income:Dividend',
@@ -202,30 +202,30 @@ class PipelineTest < Minitest::Test
 
   def test_fintual_convert_uses_default_gains_account
     captured = nil
-    Frijolero::Converters::Fintual.stub(:convert, ->(**kwargs) { captured = kwargs }) do
-      pipeline = Frijolero::Pipeline::Fintual.new('beancount_account' => 'Assets:Fintual')
+    Dineritos::Converters::Fintual.stub(:convert, ->(**kwargs) { captured = kwargs }) do
+      pipeline = Dineritos::Pipeline::Fintual.new('beancount_account' => 'Assets:Fintual')
       pipeline.convert(json_path: '/in.json', output: '/out.beancount')
     end
-    assert_equal Frijolero::Converters::AccountTargets::DEFAULT_GAINS, captured[:targets].gains
+    assert_equal Dineritos::Converters::AccountTargets::DEFAULT_GAINS, captured[:targets].gains
   end
 
   # --- validate! ---------------------------------------------------------
 
   def test_validate_rejects_a_payload_that_is_not_an_object
-    error = assert_raises(Frijolero::Pipeline::InvalidData) do
-      Frijolero::Pipeline::Default.new({}).validate!([{ 'date' => '2025-08-03' }])
+    error = assert_raises(Dineritos::Pipeline::InvalidData) do
+      Dineritos::Pipeline::Default.new({}).validate!([{ 'date' => '2025-08-03' }])
     end
     assert_match(/not a JSON object/, error.message)
   end
 
   def test_default_validate_accepts_a_complete_transaction
-    assert_valid Frijolero::Pipeline::Default.new({}),
+    assert_valid Dineritos::Pipeline::Default.new({}),
                  'transactions' => [{ 'date' => '2025-08-03', 'description' => 'X', 'amount' => -10 }]
   end
 
   def test_default_validate_names_the_row_and_the_missing_key
-    error = assert_raises(Frijolero::Pipeline::InvalidData) do
-      Frijolero::Pipeline::Default.new({}).validate!(
+    error = assert_raises(Dineritos::Pipeline::InvalidData) do
+      Dineritos::Pipeline::Default.new({}).validate!(
         'transactions' => [{ 'date' => '2025-08-03', 'description' => 'X', 'amount' => -10 },
                            { 'date' => '2025-08-04', 'description' => 'Y' }]
       )
@@ -234,26 +234,26 @@ class PipelineTest < Minitest::Test
   end
 
   def test_cetes_directo_validate_accepts_a_movement
-    assert_valid Frijolero::Pipeline::CetesDirecto.new({}),
+    assert_valid Dineritos::Pipeline::CetesDirecto.new({}),
                  'movements' => [{ 'movement_type' => 'cash_in', 'settlement_date' => '2025-08-03',
                                    'cash_inflow' => '100' }]
   end
 
   # Either date will do: the converter prefers settlement_date and falls back.
   def test_cetes_directo_validate_accepts_a_movement_with_only_a_trade_date
-    assert_valid Frijolero::Pipeline::CetesDirecto.new({}),
+    assert_valid Dineritos::Pipeline::CetesDirecto.new({}),
                  'movements' => [{ 'movement_type' => 'cash_out', 'trade_date' => '2025-08-03' }]
   end
 
   def test_cetes_directo_validate_requires_a_date
-    error = assert_raises(Frijolero::Pipeline::InvalidData) do
-      Frijolero::Pipeline::CetesDirecto.new({}).validate!('movements' => [{ 'movement_type' => 'cash_in' }])
+    error = assert_raises(Dineritos::Pipeline::InvalidData) do
+      Dineritos::Pipeline::CetesDirecto.new({}).validate!('movements' => [{ 'movement_type' => 'cash_in' }])
     end
     assert_equal 'movements[0] lacks settlement_date or trade_date', error.message
   end
 
   def test_cetes_directo_validate_accepts_a_statement_that_reconciles
-    assert_valid Frijolero::Pipeline::CetesDirecto.new({}), cetes_fixture
+    assert_valid Dineritos::Pipeline::CetesDirecto.new({}), cetes_fixture
   end
 
   # The converter has no entry for it, and a dropped row breaks the balances.
@@ -261,7 +261,7 @@ class PipelineTest < Minitest::Test
     data = cetes_fixture
     data['movements'][4].merge!('movement_type' => 'other', 'description_code' => 'VENTA')
 
-    error = assert_raises(Frijolero::Pipeline::InvalidData) { Frijolero::Pipeline::CetesDirecto.new({}).validate!(data) }
+    error = assert_raises(Dineritos::Pipeline::InvalidData) { Dineritos::Pipeline::CetesDirecto.new({}).validate!(data) }
     assert_equal "movements[4] is 'other' (VENTA), which the converter does not handle", error.message
   end
 
@@ -269,7 +269,7 @@ class PipelineTest < Minitest::Test
     data = cetes_fixture
     data['movements'][2]['titles'] = 158
 
-    error = assert_raises(Frijolero::Pipeline::InvalidData) { Frijolero::Pipeline::CetesDirecto.new({}).validate!(data) }
+    error = assert_raises(Dineritos::Pipeline::InvalidData) { Dineritos::Pipeline::CetesDirecto.new({}).validate!(data) }
     assert_equal 'the movements leave BONDDIA-PF2 at 5,788 titles, not at the 5,815 of the closing holdings',
                  error.message
   end
@@ -278,12 +278,12 @@ class PipelineTest < Minitest::Test
     data = cetes_fixture
     data['movements'][3]['cash_inflow'] = 10_081.02
 
-    error = assert_raises(Frijolero::Pipeline::InvalidData) { Frijolero::Pipeline::CetesDirecto.new({}).validate!(data) }
+    error = assert_raises(Dineritos::Pipeline::InvalidData) { Dineritos::Pipeline::CetesDirecto.new({}).validate!(data) }
     assert_equal 'the movements take the cash from 0.5 to 71.02, not to the Saldo final of 8.02', error.message
   end
 
   def test_fintual_validate_accepts_a_transaction
-    assert_valid Frijolero::Pipeline::Fintual.new({}),
+    assert_valid Dineritos::Pipeline::Fintual.new({}),
                  'transactions' => [{ 'trade_date' => '2025-08-03', 'transaction_type' => 'buy',
                                       'reported_amount' => '100' }]
   end
@@ -291,8 +291,8 @@ class PipelineTest < Minitest::Test
   # Fintual's money column is reported_amount, so a row with the default converter's
   # `amount` is not a valid Fintual row.
   def test_fintual_validate_requires_reported_amount
-    error = assert_raises(Frijolero::Pipeline::InvalidData) do
-      Frijolero::Pipeline::Fintual.new({}).validate!(
+    error = assert_raises(Dineritos::Pipeline::InvalidData) do
+      Dineritos::Pipeline::Fintual.new({}).validate!(
         'transactions' => [{ 'trade_date' => '2025-08-03', 'transaction_type' => 'buy', 'amount' => '100' }]
       )
     end
@@ -300,14 +300,14 @@ class PipelineTest < Minitest::Test
   end
 
   def test_alpaca_validate_accepts_the_four_tables_and_the_holdings
-    assert_valid Frijolero::Pipeline::Alpaca.new({}),
+    assert_valid Dineritos::Pipeline::Alpaca.new({}),
                  'transactions' => [alpaca_row('Trade Entry')], 'income' => [], 'fees' => [],
                  'deposits_withdrawals' => [], 'holdings' => []
   end
 
   def test_alpaca_validate_requires_every_table
-    error = assert_raises(Frijolero::Pipeline::InvalidData) do
-      Frijolero::Pipeline::Alpaca.new({}).validate!(
+    error = assert_raises(Dineritos::Pipeline::InvalidData) do
+      Dineritos::Pipeline::Alpaca.new({}).validate!(
         'transactions' => [], 'income' => [], 'fees' => [], 'deposits_withdrawals' => []
       )
     end
@@ -340,23 +340,23 @@ class MultiPipelineTest < Minitest::Test
   }.freeze
 
   def test_for_returns_multi_strategy
-    assert_instance_of Frijolero::Pipeline::Multi, Frijolero::Pipeline.for('converter_type' => 'multi')
+    assert_instance_of Dineritos::Pipeline::Multi, Dineritos::Pipeline.for('converter_type' => 'multi')
   end
 
   def test_multi_validate_accepts_a_row_with_a_known_account
-    Frijolero::Pipeline::Multi.new(CONFIG).validate!('transactions' => [row('Ahorro Flexible')])
+    Dineritos::Pipeline::Multi.new(CONFIG).validate!('transactions' => [row('Ahorro Flexible')])
   end
 
   def test_multi_validate_rejects_a_row_without_account
-    error = assert_raises(Frijolero::Pipeline::InvalidData) do
-      Frijolero::Pipeline::Multi.new(CONFIG).validate!('transactions' => [row(nil)])
+    error = assert_raises(Dineritos::Pipeline::InvalidData) do
+      Dineritos::Pipeline::Multi.new(CONFIG).validate!('transactions' => [row(nil)])
     end
     assert_equal 'transactions[0] lacks account', error.message
   end
 
   def test_multi_validate_names_an_unknown_account
-    error = assert_raises(Frijolero::Pipeline::InvalidData) do
-      Frijolero::Pipeline::Multi.new(CONFIG).validate!('transactions' => [row('Plata Cuenta'), row('Plazo')])
+    error = assert_raises(Dineritos::Pipeline::InvalidData) do
+      Dineritos::Pipeline::Multi.new(CONFIG).validate!('transactions' => [row('Plata Cuenta'), row('Plazo')])
     end
     assert_equal "transactions[1] account 'Plazo' is not in accounts: Plata Cuenta, Ahorro Flexible", error.message
   end
@@ -367,7 +367,7 @@ class MultiPipelineTest < Minitest::Test
     spec = { 'instructions' => 'Extract.', 'format' => { 'schema' => { 'properties' => { 'transactions' => {
       'items' => { 'properties' => { 'account' => { 'type' => 'string' } } }
     } } } } }
-    filled = Frijolero::Pipeline::Multi.new(CONFIG).request_spec(spec)
+    filled = Dineritos::Pipeline::Multi.new(CONFIG).request_spec(spec)
     enum = filled.dig('format', 'schema', 'properties', 'transactions', 'items', 'properties', 'account', 'enum')
     assert_equal ['Plata Cuenta', 'Ahorro Flexible'], enum
     assert_nil spec.dig('format', 'schema', 'properties', 'transactions', 'items', 'properties', 'account', 'enum')
@@ -376,8 +376,8 @@ class MultiPipelineTest < Minitest::Test
   def test_multi_convert_passes_the_sources
     captured = nil
     with_multi_json([row('Plata Cuenta')]) do |json_path|
-      Frijolero::Converters::Default.stub(:convert, ->(**kwargs) { captured = kwargs }) do
-        Frijolero::Pipeline::Multi.new(CONFIG).convert(json_path: json_path, output: 'x.beancount')
+      Dineritos::Converters::Default.stub(:convert, ->(**kwargs) { captured = kwargs }) do
+        Dineritos::Pipeline::Multi.new(CONFIG).convert(json_path: json_path, output: 'x.beancount')
       end
     end
     assert_equal CONFIG['accounts'], captured[:sources]
@@ -396,7 +396,7 @@ class MultiPipelineTest < Minitest::Test
     ]
     with_multi_json(rows) do |json_path|
       output = json_path.sub('.json', '.beancount')
-      Frijolero::Pipeline::Multi.new(CONFIG).convert(json_path: json_path, output: output)
+      Dineritos::Pipeline::Multi.new(CONFIG).convert(json_path: json_path, output: output)
 
       text = File.read(output)
       assert_equal 1, text.scan('Assets:Plata:Cuenta  -100.00 MXN').size
@@ -413,7 +413,7 @@ class MultiPipelineTest < Minitest::Test
       row('Ahorro Flexible', amount: 50)
     ]
     with_multi_json(rows) do |json_path|
-      Frijolero::Pipeline::Multi.new(CONFIG).convert(json_path: json_path, output: json_path.sub('.json', '.beancount'))
+      Dineritos::Pipeline::Multi.new(CONFIG).convert(json_path: json_path, output: json_path.sub('.json', '.beancount'))
       assert_equal 3, JSON.parse(File.read(json_path))['transactions'].size
     end
   end

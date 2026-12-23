@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # /tokens: the API tokens of the current ledger. The iOS Shortcut sends one to upload to
   # this ledger, and Claude sends one to read it. A new token shows once, in the answer to
   # its POST: never in a redirect, a log or the database.

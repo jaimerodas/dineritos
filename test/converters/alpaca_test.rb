@@ -160,7 +160,7 @@ class AlpacaConverterTest < Minitest::Test
 
   # The counterpart is genuinely unknowable from the statement, so these land on
   # Expenses:FIXME flagged `*` -- which is exactly what BeancountDetailer rewrites
-  # when `frijolero detail` is later run against the converted file.
+  # when `dineritos detail` is later run against the converted file.
   def test_journal_entry_lands_on_fixme_flagged_for_the_detailer
     block = transaction_block(
       convert,
@@ -394,14 +394,14 @@ class AlpacaConverterTest < Minitest::Test
 
   def test_raises_without_account
     assert_raises ArgumentError do
-      Frijolero::Converters::Alpaca.new(input: 'test.json', account: nil)
+      Dineritos::Converters::Alpaca.new(input: 'test.json', account: nil)
     end
   end
 
   private
 
   def targets
-    Frijolero::Converters::AccountTargets.new(
+    Dineritos::Converters::AccountTargets.new(
       dividend: 'Income:Dividends:Plata',
       interest: 'Income:Interest',
       gains: 'Income:Gains:Plata',
@@ -412,15 +412,15 @@ class AlpacaConverterTest < Minitest::Test
 
   def test_payee_comes_from_the_account_config
     io = StringIO.new
-    Frijolero::Converters::Alpaca.new(input: fixture_path('sample_plata.json'), account: 'Assets:Investments:Plata',
-                                      targets: Frijolero::Converters::AccountTargets.new(payee: 'Plata')).run_to(io)
+    Dineritos::Converters::Alpaca.new(input: fixture_path('sample_plata.json'), account: 'Assets:Investments:Plata',
+                                      targets: Dineritos::Converters::AccountTargets.new(payee: 'Plata')).run_to(io)
 
     assert_includes io.string, '2025-11-25 * "Plata" "Buy VGK"'
     refute_includes io.string, '"Alpaca"'
   end
 
   def converter(input = fixture_path('sample_plata.json'))
-    Frijolero::Converters::Alpaca.new(
+    Dineritos::Converters::Alpaca.new(
       input: input, account: 'Assets:Investments:Plata', targets: targets
     )
   end

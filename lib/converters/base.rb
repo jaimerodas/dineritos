@@ -2,7 +2,7 @@
 
 require 'json'
 
-module Frijolero
+module Dineritos
   module Converters
     class Base
       # Built before the file opens, so a missing account never truncates the output.

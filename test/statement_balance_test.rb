@@ -9,27 +9,27 @@ class StatementBalanceTest < Minitest::Test
   AMEX = { 'beancount_account' => 'Liabilities:Amex', 'cutoff_day' => 3 }.freeze
 
   def setup
-    Frijolero::Log.sink = StringIO.new
+    Dineritos::Log.sink = StringIO.new
   end
 
   def teardown
-    Frijolero::Log.sink = $stdout
+    Dineritos::Log.sink = $stdout
   end
 
   # What a job leaves before the balance: the JSON and the converted file. Then the balance.
   # A Multi prints a list of closing balances.
   def statement(period, rows, closing, key: 'AMEX', config: AMEX)
-    json = Frijolero::Config.statement_path(key, period, 'json')
+    json = Dineritos::Config.statement_path(key, period, 'json')
     FileUtils.mkdir_p(File.dirname(json))
     File.write(json, JSON.generate('transactions' => rows,
                                    (closing.is_a?(Array) ? 'closing_balances' : 'closing_balance') => closing))
-    Frijolero::Converters::Default.convert(input: json, account: config['beancount_account'], output: path(period, key),
+    Dineritos::Converters::Default.convert(input: json, account: config['beancount_account'], output: path(period, key),
                                            sources: config['accounts'] || {})
-    Frijolero::StatementBalance.write(key, period, config)
+    Dineritos::StatementBalance.write(key, period, config)
   end
 
   def row(date, amount, **extra) = { 'date' => date, 'description' => 'X', 'amount' => amount, **extra }
-  def path(period, key = 'AMEX') = Frijolero::Config.statement_path(key, period, 'beancount')
+  def path(period, key = 'AMEX') = Dineritos::Config.statement_path(key, period, 'beancount')
   def balances(period, key = 'AMEX') = File.readlines(path(period, key)).grep(/ balance /).map(&:chomp)
 
   # Beancount checks a balance before the rows of its day, so the PDF's balance loses the
@@ -59,7 +59,7 @@ class StatementBalanceTest < Minitest::Test
       2.times { statement('2610', [row('2026-10-02', -349.86)], -1349.86) }
 
       text = File.read(path('2609'))
-      assert_equal 1, text.scan(Frijolero::StatementBalance::MARK).size
+      assert_equal 1, text.scan(Dineritos::StatementBalance::MARK).size
       assert_equal ['2026-10-03 balance Liabilities:Amex  -1,000.00 - 349.86 MXN'], balances('2609')
     end
   end
@@ -119,14 +119,14 @@ class StatementBalanceTest < Minitest::Test
         include "accounts/AMEX/AMEX 2609.beancount"
       BEANCOUNT
 
-      assert_empty Frijolero::Reports.check
+      assert_empty Dineritos::Reports.check
 
       duplicate = "2026-09-15 * \"Duplicado\"\n  Liabilities:Amex  -377.00 MXN\n  Expenses:FIXME\n"
       File.write(path('2609'), duplicate, mode: 'a')
-      errors = Frijolero::Reports.check
+      errors = Dineritos::Reports.check
 
       assert_equal([['E2001', 'accounts/AMEX/AMEX 2609.beancount']], errors.map { |e| [e[:code], e[:file]] })
-      m = Frijolero::App::BALANCE_FAILED.match(errors.first[:message])
+      m = Dineritos::App::BALANCE_FAILED.match(errors.first[:message])
       assert_equal BigDecimal('377'), (BigDecimal(m[:got]) - BigDecimal(m[:expected])).abs
     end
   end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   module Beancount
     # The first line of a transaction: `DATE FLAG "payee" "narration" #tag ^link`.
     #

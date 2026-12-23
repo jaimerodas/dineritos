@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # One transaction as a row (_txn.erb), the same in the journal and on a statement. Reopens App.
   class App
     # What a row may leave out.

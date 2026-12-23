@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # "Varios cambios": the saves of a person wait in the clone, uncommitted, and "Guardar todo"
   # makes one commit and one push of them (Pending). The bar is in the top bar of every page.
   # Reopens App.

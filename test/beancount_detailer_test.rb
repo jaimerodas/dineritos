@@ -36,7 +36,7 @@ class BeancountDetailerTest < Minitest::Test
       File.write(ledger_path, ledger)
       File.write(rules_path, YAML.dump(rules))
 
-      stats = Frijolero::BeancountDetailer.new(ledger_path, rules_path).run
+      stats = Dineritos::BeancountDetailer.new(ledger_path, rules_path).run
       return yield(stats, File.read(ledger_path, encoding: 'UTF-8'), ledger_path)
     end
   end
@@ -72,9 +72,9 @@ class BeancountDetailerTest < Minitest::Test
       File.write(ledger_path, LEDGER)
       File.write(rules_path, YAML.dump(DETAILER))
 
-      Frijolero::BeancountDetailer.new(ledger_path, rules_path).run
+      Dineritos::BeancountDetailer.new(ledger_path, rules_path).run
       after_first = File.read(ledger_path, encoding: 'UTF-8')
-      stats = Frijolero::BeancountDetailer.new(ledger_path, rules_path).run
+      stats = Dineritos::BeancountDetailer.new(ledger_path, rules_path).run
 
       assert_equal after_first, File.read(ledger_path, encoding: 'UTF-8')
       assert_equal 0, stats[:detailed]
@@ -94,9 +94,9 @@ class BeancountDetailerTest < Minitest::Test
       File.write(ledger_path, LEDGER)
       File.write(rules_path, YAML.dump(rules))
 
-      stats = Frijolero::BeancountDetailer.new(ledger_path, rules_path).run
+      stats = Dineritos::BeancountDetailer.new(ledger_path, rules_path).run
       after_first = File.read(ledger_path, encoding: 'UTF-8')
-      second = Frijolero::BeancountDetailer.new(ledger_path, rules_path).run
+      second = Dineritos::BeancountDetailer.new(ledger_path, rules_path).run
 
       assert_equal 1, stats[:detailed]
       assert_includes after_first, '  Expenses:FIXME'
@@ -240,7 +240,7 @@ class BeancountDetailerTest < Minitest::Test
       File.write(rules_path, YAML.dump('start_with' => { 'NADA' => { 'account' => 'Expenses:Nada' } }))
       before = File.mtime(ledger_path)
 
-      Frijolero::BeancountDetailer.new(ledger_path, rules_path).run
+      Dineritos::BeancountDetailer.new(ledger_path, rules_path).run
 
       assert_equal before, File.mtime(ledger_path)
       assert_equal LEDGER, File.read(ledger_path)

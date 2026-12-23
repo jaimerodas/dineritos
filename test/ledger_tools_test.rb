@@ -6,8 +6,8 @@ require 'date'
 class LedgerToolsTest < Minitest::Test
   include TestHelpers
 
-  Tools = Frijolero::LedgerTools
-  Reports = Frijolero::Reports
+  Tools = Dineritos::LedgerTools
+  Reports = Dineritos::Reports
 
   def setup
     @dir = enter_test_ledger

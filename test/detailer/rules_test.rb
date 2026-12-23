@@ -6,7 +6,7 @@ class DetailerRulesTest < Minitest::Test
   include TestHelpers
 
   def rules(config)
-    Frijolero::Detailer::Rules.new(config)
+    Dineritos::Detailer::Rules.new(config)
   end
 
   def test_matches_a_start_with_pattern
@@ -42,7 +42,7 @@ class DetailerRulesTest < Minitest::Test
   end
 
   def test_merge_lets_a_later_rule_overwrite_only_the_fields_it_sets
-    merged = Frijolero::Detailer::Rules.merge([{ 'payee' => 'Bank', 'account' => 'Expenses:Bank' },
+    merged = Dineritos::Detailer::Rules.merge([{ 'payee' => 'Bank', 'account' => 'Expenses:Bank' },
                                                { 'account' => 'Expenses:Transportation', 'narration' => nil,
                                                  'when' => { 'amount' => -120 } }])
 
@@ -50,7 +50,7 @@ class DetailerRulesTest < Minitest::Test
   end
 
   def test_merge_puts_the_date_of_the_transaction_in_the_narration
-    merge = ->(narration, date) { Frijolero::Detailer::Rules.merge([{ 'narration' => narration }], date) }
+    merge = ->(narration, date) { Dineritos::Detailer::Rules.merge([{ 'narration' => narration }], date) }
 
     assert_equal({ 'narration' => 'Salario Enero 2026' }, merge.call('Salario %B %Y', '2026-01-05'))
     assert_equal({ 'narration' => 'Mesada 01/2026' }, merge.call('Mesada %m/%Y', '2026-01-05'))
@@ -59,7 +59,7 @@ class DetailerRulesTest < Minitest::Test
 
   # Only the six codes: the rest of strftime, and a lone %, stay as the rule has them.
   def test_merge_leaves_what_is_not_a_date_code
-    merge = ->(rule, date) { Frijolero::Detailer::Rules.merge([rule], date) }
+    merge = ->(rule, date) { Dineritos::Detailer::Rules.merge([rule], date) }
 
     assert_equal({ 'narration' => 'IVA 16% %H %A' }, merge.call({ 'narration' => 'IVA 16% %H %A' }, '2026-01-05'))
     assert_equal({ 'narration' => 'Renta %B' }, merge.call({ 'narration' => 'Renta %B' }, nil))
@@ -69,8 +69,8 @@ class DetailerRulesTest < Minitest::Test
 
   # A date that cannot be read fails only the rule that asks for it.
   def test_merge_reads_the_date_only_for_a_narration_with_a_code
-    assert_equal({ 'narration' => 'Renta' }, Frijolero::Detailer::Rules.merge([{ 'narration' => 'Renta' }], 'pronto'))
-    assert_raises(Date::Error) { Frijolero::Detailer::Rules.merge([{ 'narration' => 'Renta %B' }], 'pronto') }
+    assert_equal({ 'narration' => 'Renta' }, Dineritos::Detailer::Rules.merge([{ 'narration' => 'Renta' }], 'pronto'))
+    assert_raises(Date::Error) { Dineritos::Detailer::Rules.merge([{ 'narration' => 'Renta %B' }], 'pronto') }
   end
 
   def test_skips_a_list_entry_that_is_not_a_rule
@@ -177,7 +177,7 @@ class DetailerRulesTest < Minitest::Test
   end
 
   def test_loads_rules_from_a_yaml_file
-    matched = Frijolero::Detailer::Rules.load(fixture_path('sample_detailer.yaml'))
+    matched = Dineritos::Detailer::Rules.load(fixture_path('sample_detailer.yaml'))
                                         .matches_for(description: 'AMAZON WEB SERVICES', amount: -50.0)
 
     assert_equal 'Expenses:Subscriptions', matched.first['account']

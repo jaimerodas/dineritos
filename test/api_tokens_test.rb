@@ -6,11 +6,11 @@ require 'digest'
 class ApiTokensTest < Minitest::Test
   include TestHelpers
 
-  Tokens = Frijolero::ApiTokens
+  Tokens = Dineritos::ApiTokens
 
   def setup
     enter_db_ledger
-    @other = Frijolero::Ledger.create(owner_id: 1, name: 'Otro').id
+    @other = Dineritos::Ledger.create(owner_id: 1, name: 'Otro').id
   end
 
   def teardown = leave_test_ledger
@@ -21,7 +21,7 @@ class ApiTokensTest < Minitest::Test
   def test_create_stores_only_the_hash
     raw = Tokens.create('test', 'iPhone')
 
-    row = Frijolero::DB.first('SELECT * FROM api_tokens')
+    row = Dineritos::DB.first('SELECT * FROM api_tokens')
     assert_equal({ 'token_sha256' => Digest::SHA256.hexdigest(raw), 'ledger_id' => 'test', 'name' => 'iPhone',
                    'last_used_at' => nil, 'scope' => 'upload' }, row)
     assert_operator raw.size, :>=, 43, '32 random bytes'
@@ -71,7 +71,7 @@ class ApiTokensTest < Minitest::Test
   # A blocked user keeps no door: an upload can cost a model call.
   def test_the_token_of_a_blocked_owner_finds_no_ledger
     raw = Tokens.create('test', 'iPhone')
-    Frijolero::DB.execute("UPDATE users SET status = 'blocked' WHERE id = 1")
+    Dineritos::DB.execute("UPDATE users SET status = 'blocked' WHERE id = 1")
 
     assert_nil Tokens.find(raw)
   end

@@ -7,17 +7,17 @@ require_relative 'upload'
 require_relative 'board'
 
 module CfdiCli
-  # bin/cfdi: brings a person's tax documents from the SAT to Frijolero.
+  # bin/cfdi: brings a person's tax documents from the SAT to Dineritos.
   class Cli
     USAGE = <<~TEXT
-      bin/cfdi                         baja del SAT lo que le falta a Frijolero, y lo sube
+      bin/cfdi                         baja del SAT lo que le falta a Dineritos, y lo sube
       bin/cfdi configurar              pregunta otra vez dónde está cada cosa
       bin/cfdi subir <zip o carpeta>…  sube XML que ya tienes
     TEXT
-    FAILURES = [Efirma::Invalid, OnePassword::Error, Frijolero::Error, Sat::Error, Packages::Error].freeze
+    FAILURES = [Efirma::Invalid, OnePassword::Error, Dineritos::Error, Sat::Error, Packages::Error].freeze
     SOON = 60 # days before the e.firma ends
     LONG = 60 # seconds of a run after which its end is worth a notification
-    NOTICE = 'display notification "El SAT terminó: subiendo tus facturas" with title "Frijolero"'
+    NOTICE = 'display notification "El SAT terminó: subiendo tus facturas" with title "Dineritos"'
     PARTIAL = 'El SAT no dio todo lo que se le pidió: corre esto otra vez más tarde'
     STOPPED = "  Lo dejo aquí. Lo que el SAT prepara sigue en espera: la próxima corrida continúa.\n\n"
 
@@ -27,7 +27,7 @@ module CfdiCli
       @ui = screen
       @one_password = one_password
       @timing = { now: Time.method(:now), pause: Kernel.method(:sleep) }.merge(timing)
-      @clients = { frijolero: Frijolero.method(:new), sat: Sat.method(:new) }.merge(clients)
+      @clients = { dineritos: Dineritos.method(:new), sat: Sat.method(:new) }.merge(clients)
     end
 
     # Runs a command and gives the exit status: 0 when everything went.
@@ -63,7 +63,7 @@ module CfdiCli
 
     def settings = @settings ||= Settings.load || configure
     def vault = Vault.new(settings, screen: @ui, one_password: @one_password)
-    def frijolero = @clients[:frijolero].call(settings.url, vault.token)
+    def dineritos = @clients[:dineritos].call(settings.url, vault.token)
     def board = @board ||= Board.new(@ui, 'facturas del SAT', now: @timing[:now])
 
     def configure
@@ -73,10 +73,10 @@ module CfdiCli
 
     def sync
       efirma = opened
-      frijolero, latest = ledger(efirma)
+      dineritos, latest = ledger(efirma)
       requests = Requests.new(settings.folder)
       rows = download(efirma, requests, latest)
-      send_pending(frijolero, requests)
+      send_pending(dineritos, requests)
       raise Sat::Error, PARTIAL if rows.any? { |row| row.mark == :no }
     end
 
@@ -89,16 +89,16 @@ module CfdiCli
     end
 
     def named(efirma) = [efirma, "#{efirma.name} · #{efirma.rfc}"]
-    def connected = board.step('Frijolero', 'abriendo el token…') { [frijolero, URI(settings.url).host] }
+    def connected = board.step('Dineritos', 'abriendo el token…') { [dineritos, URI(settings.url).host] }
 
     # The client and the days of the ledger's latest documents. The token and the e.firma
     # must be of one person.
     def ledger(efirma)
-      board.step('Frijolero', 'preguntando qué le falta…') do
-        client = frijolero
+      board.step('Dineritos', 'preguntando qué le falta…') do
+        client = dineritos
         latest = client.latest
         unless latest['rfc'] == efirma.rfc
-          raise Frijolero::Error, "El token es del ledger de #{latest['rfc'] || 'nadie: falta su RFC'}, " \
+          raise Dineritos::Error, "El token es del ledger de #{latest['rfc'] || 'nadie: falta su RFC'}, " \
                                   "y la e.firma es de #{efirma.rfc}"
         end
         [[client, latest], URI(settings.url).host]
@@ -116,20 +116,20 @@ module CfdiCli
 
     def notify = system('osascript', '-e', NOTICE, err: File::NULL)
 
-    # The zips that Frijolero does not have: the ones of this run, and the ones that an
+    # The zips that Dineritos does not have: the ones of this run, and the ones that an
     # earlier run could not send.
-    def send_pending(frijolero, requests)
+    def send_pending(dineritos, requests)
       pending = requests.pending
       return board.note(:skip, 'Subida', 'nada nuevo que subir') if pending.empty?
 
-      send_all(frijolero, pending.map { |_, package| requests.zip(package) })
+      send_all(dineritos, pending.map { |_, package| requests.zip(package) })
       pending.each { |request, package| request['uploaded'] << package }
       requests.save
     end
 
-    # The list of what went is under the board, also when Frijolero stopped in the middle.
-    def send_all(frijolero, sources)
-      upload = Upload.new(frijolero: frijolero, board: board)
+    # The list of what went is under the board, also when Dineritos stopped in the middle.
+    def send_all(dineritos, sources)
+      upload = Upload.new(dineritos: dineritos, board: board)
       upload.send_all(sources)
     ensure
       board.close

@@ -45,7 +45,7 @@ COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /usr/local/bin/rledger /usr/local/bin/rledger
 COPY . .
 
-# /data is the Kamal volume: frijolero.sqlite3, and ledgers/<id>/ for each ledger.
+# /data is the Kamal volume: dineritos.sqlite3, and ledgers/<id>/ for each ledger.
 # A named volume copies this directory's ownership on first mount.
 RUN groupadd --system app && useradd --system --gid app --create-home app && \
     mkdir -p /data && chown -R app:app /data /app

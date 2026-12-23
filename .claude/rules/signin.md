@@ -24,9 +24,9 @@ paths:
 # Sign-in (`app/login.rb`, `lib/signin.rb`, `lib/passkeys.rb`)
 
 - `Login` (`app/login.rb`) is the outer middleware, in front of the rest. So its pages have no current ledger, and they must not read one. It owns `/login`, `/login/<token>`, `/login/challenge`, `/login/passkey` and `/logout`. It sends each request without a valid session to `/login`.
-  - A session is valid while its user is active and its `session_version` matches. Login puts the user in `env['frijolero.user']`.
+  - A session is valid while its user is active and its `session_version` matches. Login puts the user in `env['dineritos.user']`.
   - A request to `/api/` needs `Authorization: Bearer <token>` instead, with a token from `api_tokens` (`lib/api_tokens.rb`) whose ledger has an active owner, and gets a JSON 401 without it. The database keeps only the SHA-256 of a token, and the token names its ledger.
-  - A token has one scope: `upload` opens `/api/upload`, `read` opens `/api/mcp`, and `cfdi` opens `/api/cfdi`. Login puts the scope in `env['frijolero.api_scope']`, and each `/api/` route starts with `api_scope '<scope>'` (`app/app.rb`), which answers the same 401. The check is at the route because Sinatra unescapes a path before it picks a route: `/api/%6dcp` reaches the route of `/api/mcp`, and a check on the path in Login would miss it. A new `/api/` route without `api_scope` is open to every token.
+  - A token has one scope: `upload` opens `/api/upload`, `read` opens `/api/mcp`, and `cfdi` opens `/api/cfdi`. Login puts the scope in `env['dineritos.api_scope']`, and each `/api/` route starts with `api_scope '<scope>'` (`app/app.rb`), which answers the same 401. The check is at the route because Sinatra unescapes a path before it picks a route: `/api/%6dcp` reaches the route of `/api/mcp`, and a check on the path in Login would miss it. A new `/api/` route without `api_scope` is open to every token.
   - `App` and its tests see no other auth. A web test of an `/api/` route passes the scope in the env.
 - Sign-in is by email link (`lib/signin.rb`) or by passkey. There are no passwords.
   - A link works once, for 15 minutes. The database keeps only the SHA-256 of its token.

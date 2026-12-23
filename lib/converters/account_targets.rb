@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   module Converters
     # The accounts a brokerage statement posts to besides its own, from the account's
     # block in accounts.yaml (`<name>_account`, and `payee`). `tax` is the local (ISR)

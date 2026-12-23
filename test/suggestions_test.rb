@@ -6,7 +6,7 @@ require 'fileutils'
 class SuggestionsTest < Minitest::Test
   include TestHelpers
 
-  Suggestions = Frijolero::Suggestions
+  Suggestions = Dineritos::Suggestions
 
   PAST = <<~BEAN
     2026-09-02 * "NEGRONI ROMA MEXICO RFCCCN1010268M6 /REF000011"
@@ -61,7 +61,7 @@ class SuggestionsTest < Minitest::Test
                %w[Liabilities:Amex Assets:Bank Expenses:Food:Restaurants Expenses:Food:Coffee Expenses:Shopping
                   Income:Refunds Expenses:FIXME].map { |a| "2026-01-01 open #{a}\n" }.join)
     FileUtils.mkdir_p(File.join(@dir, 'config', 'rules'))
-    File.write(Frijolero::Config.rules_path('AMEX'), "start_with:\n  AMAZON:\n    payee: Amazon\n    narration: ''\n")
+    File.write(Dineritos::Config.rules_path('AMEX'), "start_with:\n  AMAZON:\n    payee: Amazon\n    narration: ''\n")
     write_statement('2609', PAST)
     write_statement('2610', STATEMENT)
   end
@@ -69,7 +69,7 @@ class SuggestionsTest < Minitest::Test
   def teardown = leave_test_ledger
 
   def write_statement(period, text)
-    path = Frijolero::Config.statement_path('AMEX', period, 'beancount')
+    path = Dineritos::Config.statement_path('AMEX', period, 'beancount')
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, text)
   end

@@ -9,7 +9,7 @@ class DefaultConverterTest < Minitest::Test
     with_temp_dir do |dir|
       output_path = File.join(dir, 'output.beancount')
 
-      Frijolero::Converters::Default.convert(
+      Dineritos::Converters::Default.convert(
         input: fixture_path('sample_transactions.json'),
         account: 'Liabilities:Amex',
         output: output_path
@@ -42,7 +42,7 @@ class DefaultConverterTest < Minitest::Test
       File.write(json_path, JSON.generate(json_content))
 
       output_path = File.join(dir, 'output.beancount')
-      Frijolero::Converters::Default.convert(
+      Dineritos::Converters::Default.convert(
         input: json_path,
         account: 'Liabilities:Amex',
         output: output_path
@@ -73,7 +73,7 @@ class DefaultConverterTest < Minitest::Test
       File.write(json_path, JSON.generate(json_content))
 
       output_path = File.join(dir, 'output.beancount')
-      Frijolero::Converters::Default.convert(
+      Dineritos::Converters::Default.convert(
         input: json_path,
         account: 'Liabilities:Amex',
         output: output_path
@@ -87,7 +87,7 @@ class DefaultConverterTest < Minitest::Test
 
   def test_raises_without_account
     assert_raises ArgumentError do
-      Frijolero::Converters::Default.new(input: 'test.json', account: nil)
+      Dineritos::Converters::Default.new(input: 'test.json', account: nil)
     end
   end
 end
@@ -109,7 +109,7 @@ class DefaultConverterSourcesTest < Minitest::Test
       File.write(json_path, JSON.generate('transactions' => rows))
       output_path = File.join(dir, 'output.beancount')
 
-      Frijolero::Converters::Default.convert(
+      Dineritos::Converters::Default.convert(
         input: json_path, account: 'Assets:Plata:Cuenta', output: output_path,
         sources: { 'Plata Cuenta' => 'Assets:Plata:Cuenta', 'Ahorro Flexible' => 'Assets:Plata:Ahorro' }
       )

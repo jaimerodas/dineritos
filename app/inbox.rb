@@ -4,7 +4,7 @@ require 'fileutils'
 require 'json'
 require 'securerandom'
 
-module Frijolero
+module Dineritos
   # The Bandeja: the uploads that wait for a person to confirm them. Each one is a
   # directory under incoming/, named by a random token, with the PDF under its original
   # name and, once the classifier answered, classification.json. All of it is on disk.

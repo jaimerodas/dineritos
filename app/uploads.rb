@@ -3,7 +3,7 @@
 require 'fileutils'
 require 'date'
 
-module Frijolero
+module Dineritos
   # Upload PDFs, from the web form or the iOS Shortcut. They wait in the Bandeja (Inbox),
   # where a thread classifies them, until a person confirms them and a job runs.
   class App

@@ -2,7 +2,7 @@
 
 require 'yaml'
 
-module Frijolero
+module Dineritos
   # A new `start_with` entry, written into the text of a rules file: text, not YAML.dump, so the
   # file keeps its comments, quotes and order. "Hacer regla" and Revisar write their rules here.
   module RulesText

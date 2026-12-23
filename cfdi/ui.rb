@@ -91,7 +91,7 @@ module CfdiCli
     end
 
     def title(text) = say("\n  #{brand(text)}\n\n")
-    def brand(text) = "#{paint('FRIJOLERO', :bold, :yellow)}  #{paint(text, :dim)}"
+    def brand(text) = "#{paint('DINERITOS', :bold, :yellow)}  #{paint(text, :dim)}"
     def heading(text) = say("\n  #{paint(text, :bold)}")
     def note(text) = say("  #{paint(text, :dim)}")
 

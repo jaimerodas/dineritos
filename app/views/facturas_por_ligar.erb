@@ -4,8 +4,8 @@
   unlinked ||= 0
   # What a row says was bought: a payment receipt says "Pago", so it shows its invoice.
   bought = ->(row) { paid_invoices.fetch(row['uuid'], []).first || row['uuid'] }
-  texts = Frijolero::CfdiMatch.texts((pairs.map(&:first) + moves.map { |move| move[:row] }).map { |row| bought.(row) })
-  concept = ->(row) { Frijolero::CfdiMatch.narration(texts.fetch(bought.(row), []))[/.+/] }
+  texts = Dineritos::CfdiMatch.texts((pairs.map(&:first) + moves.map { |move| move[:row] }).map { |row| bought.(row) })
+  concept = ->(row) { Dineritos::CfdiMatch.narration(texts.fetch(bought.(row), []))[/.+/] }
   transaction = ->(link) { %(<a href="#{h(link_path(link))}">#{h(link[:date])} #{h(link[:text])}</a>) }
   rest = lambda do |lead|
     next '' if unlinked.zero?

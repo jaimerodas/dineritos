@@ -37,7 +37,7 @@
     </details>
 
     <h2>Ledgers</h2>
-    <%= erb :_person_ledgers, layout: false, locals: { ledgers: Frijolero::Ledger.owned_by(user.id) } %>
+    <%= erb :_person_ledgers, layout: false, locals: { ledgers: Dineritos::Ledger.owned_by(user.id) } %>
     <p class="actions"><a class="button" href="/ledgers/new">Nuevo ledger</a></p>
 
     <h2>Uso del modelo</h2>

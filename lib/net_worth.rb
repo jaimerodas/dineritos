@@ -3,7 +3,7 @@
 require 'bigdecimal'
 require 'date'
 
-module Frijolero
+module Dineritos
   # One level of Patrimonio: the assets and the debts month by month, in groups that open down
   # the account tree. A snapshot is one Reports.worth, {account => {currency => BigDecimal}}.
   class NetWorth

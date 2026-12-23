@@ -3,7 +3,7 @@
 ## El respaldo diario
 
 Cada día a las 10:15 UTC, el servidor sube un respaldo al bucket, en
-`frijolero/daily/frijolero-<fecha y hora UTC>.tar.gz`. El archivo tiene:
+`frijolero/daily/dineritos-<fecha y hora UTC>.tar.gz`. El archivo tiene:
 
 - La base de datos: los usuarios, los ledgers, los tokens y el consumo de
   los modelos.
@@ -15,6 +15,10 @@ Antes de subirlo, el respaldo revisa la base de datos con
 `PRAGMA integrity_check` y cada bundle con `git bundle verify`. Si una
 revisión falla, no sube nada. Una regla del bucket borra cada respaldo a los
 30 días (ver [Las reglas del bucket](#las-reglas-del-bucket)).
+
+Un respaldo de antes del 24 de diciembre de 2026 trae la base con el primer nombre
+de la app, `frijolero.sqlite3`. Para restaurarlo, usa el código del commit `54ec2b7`
+y después cambia el nombre del archivo a `dineritos.sqlite3`.
 
 El respaldo no tiene:
 
@@ -30,16 +34,16 @@ El respaldo no tiene:
 `kamal deploy` instala el respaldo en el servidor, con
 `.kamal/hooks/post-deploy`:
 
-- El script, en `/usr/local/bin/frijolero-backup` (es `bin/backup-host`).
-- Las llaves del bucket, en `/etc/frijolero-backup.env`.
-- La entrada de cron, en `/etc/cron.d/frijolero-backup`.
+- El script, en `/usr/local/bin/dineritos-backup` (es `bin/backup-host`).
+- Las llaves del bucket, en `/etc/dineritos-backup.env`.
+- La entrada de cron, en `/etc/cron.d/dineritos-backup`.
 
 Cada corrida escribe una línea con el tamaño del archivo en
-`/var/log/frijolero-backup.log`. Para correr un respaldo a mano y ver el log:
+`/var/log/dineritos-backup.log`. Para correr un respaldo a mano y ver el log:
 
 ```bash
-ssh root@<servidor> /usr/local/bin/frijolero-backup
-ssh root@<servidor> tail /var/log/frijolero-backup.log
+ssh root@<servidor> /usr/local/bin/dineritos-backup
+ssh root@<servidor> tail /var/log/dineritos-backup.log
 ```
 
 ## Restaurar
@@ -61,7 +65,7 @@ El bucket y el endpoint están en `S3_BUCKET` y `S3_ENDPOINT` de
 ### 2. Restaura en un directorio vacío
 
 ```bash
-bin/restore <archivo> ~/frijolero-restaurado
+bin/restore <archivo> ~/dineritos-restaurado
 ```
 
 `bin/restore` escribe solo en un directorio vacío o que no existe. Copia la
@@ -73,7 +77,7 @@ remoto.
 ### 3. Revisa lo restaurado
 
 ```bash
-DATA_DIR=~/frijolero-restaurado bin/backup /tmp
+DATA_DIR=~/dineritos-restaurado bin/backup /tmp
 ```
 
 Este comando hace las revisiones del respaldo diario sobre lo restaurado. Si
@@ -83,7 +87,7 @@ Después, borra ese archivo.
 ### 4. Córrelo en la laptop
 
 ```bash
-PORT=3001 LEDGER_DIR=~/frijolero-restaurado/ledger bin/dev
+PORT=3001 LEDGER_DIR=~/dineritos-restaurado/ledger bin/dev
 ```
 
 `bin/dev` usa el padre de `LEDGER_DIR` como `DATA_DIR`. El directorio
@@ -91,7 +95,7 @@ PORT=3001 LEDGER_DIR=~/frijolero-restaurado/ledger bin/dev
 el arranque no adopta nada. Para entrar, en otra terminal:
 
 ```bash
-DATA_DIR=~/frijolero-restaurado APP_URL=http://localhost:3001 bin/signin-link <tu correo>
+DATA_DIR=~/dineritos-restaurado APP_URL=http://localhost:3001 bin/signin-link <tu correo>
 ```
 
 Abre el enlace y presiona "Entrar". Cuidado: un ledger con remoto hace pull y
@@ -112,15 +116,15 @@ ni guardes ediciones.
    en un volumen vacío.
 
    ```bash
-   mkdir /root/frijolero-antes
-   mv /var/lib/docker/volumes/frijolero_data/_data/* /root/frijolero-antes/
+   mkdir /root/dineritos-antes
+   mv /var/lib/docker/volumes/dineritos_data/_data/* /root/dineritos-antes/
    ```
 
 4. En el servidor, restaura con la imagen de la app, como su usuario:
 
    ```bash
-   IMAGE=$(docker ps -a --filter label=service=frijolero --format '{{.Image}}' | head -1)
-   docker run --rm -v frijolero_data:/data -v /root/respaldo.tar.gz:/tmp/respaldo.tar.gz:ro \
+   IMAGE=$(docker ps -a --filter label=service=dineritos --format '{{.Image}}' | head -1)
+   docker run --rm -v dineritos_data:/data -v /root/respaldo.tar.gz:/tmp/respaldo.tar.gz:ro \
      "$IMAGE" bin/restore /tmp/respaldo.tar.gz /data
    ```
 
@@ -138,7 +142,7 @@ Para cada ledger con remoto por SSH (`bin/restore` imprime su `git@…`):
 1. Crea la llave y muestra su parte pública:
 
    ```bash
-   kamal app exec --reuse 'ssh-keygen -q -t ed25519 -N "" -C frijolero -f /data/ledgers/<id>/deploy_key'
+   kamal app exec --reuse 'ssh-keygen -q -t ed25519 -N "" -C dineritos -f /data/ledgers/<id>/deploy_key'
    kamal app exec --reuse 'cat /data/ledgers/<id>/deploy_key.pub'
    ```
 
@@ -155,7 +159,7 @@ Un bucket de B2 guarda cada versión de un archivo. Cuando la app borra un PDF,
 B2 solo lo oculta, y lo sigue guardando y cobrando. Dos reglas del bucket
 hacen el borrado de verdad. Ponlas a mano en la página del bucket en
 Backblaze → Lifecycle Settings → Use custom lifecycle rules. El bucket es de
-varias apps, así que cada regla nombra un prefijo de Frijolero:
+varias apps, así que cada regla nombra un prefijo de Dineritos:
 
 | Prefijo | Ocultar a los | Borrar lo oculto a los |
 |---|---|---|

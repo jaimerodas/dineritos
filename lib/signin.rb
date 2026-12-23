@@ -4,7 +4,7 @@ require 'digest'
 require 'securerandom'
 require 'time'
 
-module Frijolero
+module Dineritos
   # Sign-in by email link. The link carries 32 random bytes, and the database keeps only
   # their SHA-256, so a copy of the database signs nobody in. A token works once. A link
   # with a new_email also changes the email of its user to that one.
@@ -39,8 +39,8 @@ module Frijolero
         end
         return unless raw
 
-        mailer.deliver(to: new_email, subject: 'Confirma tu correo nuevo de Frijolero', text: <<~TEXT)
-          Para usar este correo en Frijolero, entra con este enlace:
+        mailer.deliver(to: new_email, subject: 'Confirma tu correo nuevo de Dineritos', text: <<~TEXT)
+          Para usar este correo en Dineritos, entra con este enlace:
 
           #{link(raw)}
 
@@ -58,7 +58,7 @@ module Frijolero
 
         # The count and the insert in one transaction, so two requests at once send one link.
         raw = DB.transaction { issue(user, ttl: LOGIN_TTL, now: now) unless limited?(user, now) }
-        mailer.deliver(to: user.email, subject: 'Tu enlace para entrar a Frijolero', text: message(link(raw))) if raw
+        mailer.deliver(to: user.email, subject: 'Tu enlace para entrar a Dineritos', text: message(link(raw))) if raw
       end
 
       # Mails an invitation that lives INVITE_TTL. Only to an invited user: every other
@@ -67,8 +67,8 @@ module Frijolero
         return unless user.status == 'invited'
 
         raw = issue(user, ttl: INVITE_TTL, now: now)
-        mailer.deliver(to: user.email, subject: 'Te invitaron a Frijolero', text: <<~TEXT)
-          Te invitaron a Frijolero, la app que convierte tus estados de cuenta en un ledger de Beancount.
+        mailer.deliver(to: user.email, subject: 'Te invitaron a Dineritos', text: <<~TEXT)
+          Te invitaron a Dineritos, la app que convierte tus estados de cuenta en un ledger de Beancount.
 
           Entra con este enlace:
 
@@ -101,10 +101,10 @@ module Frijolero
       # The user with the new email. The change is done, so a failed notice only goes to the log.
       def move(user, new_email)
         moved = Users.change_email(user.id, new_email) || raise(EmailTaken)
-        mailer.deliver(to: user.email, subject: 'Tu correo de Frijolero cambió', text: <<~TEXT)
-          Tu cuenta de Frijolero ahora usa #{new_email}. Desde hoy, los enlaces para entrar llegan ahí.
+        mailer.deliver(to: user.email, subject: 'Tu correo de Dineritos cambió', text: <<~TEXT)
+          Tu cuenta de Dineritos ahora usa #{new_email}. Desde hoy, los enlaces para entrar llegan ahí.
 
-          Si no fuiste tú, avísale a quien te invitó a Frijolero.
+          Si no fuiste tú, avísale a quien te invitó a Dineritos.
         TEXT
         moved
       rescue Postmark::Error => e
@@ -122,7 +122,7 @@ module Frijolero
 
       def message(link)
         <<~TEXT
-          Entra a Frijolero con este enlace:
+          Entra a Dineritos con este enlace:
 
           #{link}
 

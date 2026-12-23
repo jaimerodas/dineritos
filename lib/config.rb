@@ -2,7 +2,7 @@
 
 require 'yaml'
 
-module Frijolero
+module Dineritos
   # The paths and settings of the current ledger (Ledger.current), and the few that are
   # global. Without a current ledger, a ledger path raises NoLedger.
   class Config

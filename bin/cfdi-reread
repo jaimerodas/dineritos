@@ -12,7 +12,7 @@ ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
 require 'bundler/setup' # the image installs the gems for Bundler, not for plain ruby
 require_relative '../app/app'
 
-Frijolero::Ledger.all.each do |ledger|
-  count = Frijolero::Ledger.with(ledger) { Frijolero::CfdiPayments.reread(ledger.id, pdfs: Frijolero::App.s3) }
+Dineritos::Ledger.all.each do |ledger|
+  count = Dineritos::Ledger.with(ledger) { Dineritos::CfdiPayments.reread(ledger.id, pdfs: Dineritos::App.s3) }
   puts "#{ledger.name}: #{count} recibos de pago"
 end

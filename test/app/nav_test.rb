@@ -12,26 +12,26 @@ class NavTest < Minitest::Test
     def list(_prefix) = []
   end
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def setup
     @dir = enter_db_ledger
     FileUtils.mkdir_p(File.join(@dir, 'config', 'rules'))
     File.write(File.join(@dir, 'config', 'accounts.yaml'), "AMEX:\n  beancount_account: \"Liabilities:Amex\"\n")
     File.write(File.join(@dir, 'config', 'rules', 'AMEX.yaml'), "start_with: {}\n")
-    beancount = Frijolero::Config.statement_path('AMEX', '2608', 'beancount')
+    beancount = Dineritos::Config.statement_path('AMEX', '2608', 'beancount')
     FileUtils.mkdir_p(File.dirname(beancount))
     File.write(beancount, '')
-    Frijolero::App.s3 = FakeS3.new
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(@dir, 'jobs.jsonl'))
-    Frijolero::App.inbox = Frijolero::Inbox.new(File.join(@dir, 'incoming'))
+    Dineritos::App.s3 = FakeS3.new
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(@dir, 'jobs.jsonl'))
+    Dineritos::App.inbox = Dineritos::Inbox.new(File.join(@dir, 'incoming'))
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.s3 = nil
-    Frijolero::App.jobs = nil
-    Frijolero::App.inbox = nil
+    Dineritos::App.s3 = nil
+    Dineritos::App.jobs = nil
+    Dineritos::App.inbox = nil
   end
 
   SECTIONS = %w[/ /upload /inbox /jobs /accounts /accounts/new /accounts/AMEX /accounts/AMEX/2608
@@ -52,8 +52,8 @@ class NavTest < Minitest::Test
   # The app writes `option "title"` for the other tools and never reads it.
   def test_brand_and_page_title_are_the_ledger_name
     File.write(File.join(@dir, 'main.beancount'), %(option "title" "Del archivo"\n))
-    Frijolero::Ledger.update('test', name: 'Casa <Rodas>')
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
+    Dineritos::Ledger.update('test', name: 'Casa <Rodas>')
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
 
     get '/'
 
@@ -87,7 +87,7 @@ class NavTest < Minitest::Test
 
   # Under /l/<id>/ each link carries the prefix, while the marks still compare the plain path.
   def test_topbar_and_title_row_link_inside_the_ledger
-    Frijolero::App.reports = OneError.new
+    Dineritos::App.reports = OneError.new
     get '/accounts/new', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
     body = last_response.body
@@ -98,7 +98,7 @@ class NavTest < Minitest::Test
     assert_includes body, '<form method="post" action="/logout">'
     assert_ledger_links(body)
   ensure
-    Frijolero::App.reports = nil
+    Dineritos::App.reports = nil
   end
 
   def test_accounts_page_without_accounts_says_so
@@ -127,7 +127,7 @@ class NavTest < Minitest::Test
   # The menu: a generic name, because the wordmark already names the ledger and a name can
   # be long; the settings, a new ledger and Salir, so the header fits on a phone.
   def test_ledger_menu_has_the_settings_a_new_ledger_and_salir
-    get '/accounts', {}, 'SCRIPT_NAME' => LEDGER_ROOT, 'frijolero.user' => owner
+    get '/accounts', {}, 'SCRIPT_NAME' => LEDGER_ROOT, 'dineritos.user' => owner
 
     assert_includes menu, '<summary>Opciones</summary>'
     assert_includes menu, %(<a href="#{LEDGER_ROOT}/ledger">Configuración</a>)
@@ -140,11 +140,11 @@ class NavTest < Minitest::Test
 
   # An own repo that is not connected yet has no pages: its link finishes it.
   def test_ledger_menu_switches_between_two_ledgers_or_more
-    other = Frijolero::Ledger.create(owner_id: owner.id, name: 'Negocio')
+    other = Dineritos::Ledger.create(owner_id: owner.id, name: 'Negocio')
     FileUtils.mkdir_p(other.repo_dir)
-    unconnected = Frijolero::Ledger.create(owner_id: owner.id, name: 'Mío')
+    unconnected = Dineritos::Ledger.create(owner_id: owner.id, name: 'Mío')
 
-    get '/', {}, 'frijolero.user' => owner
+    get '/', {}, 'dineritos.user' => owner
 
     assert_includes menu, '<a href="/l/test/" aria-current="true">Prueba</a>'
     assert_includes menu, %(<a href="/l/#{other.id}/">Negocio</a>)
@@ -152,16 +152,16 @@ class NavTest < Minitest::Test
   end
 
   def test_ledger_menu_marks_the_settings_page
-    get '/ledger', {}, 'frijolero.user' => owner
+    get '/ledger', {}, 'dineritos.user' => owner
 
     assert_includes menu, '<a href="/ledger" aria-current="page">Configuración</a>'
   end
 
   def test_ledger_menu_has_admin_only_for_an_admin
-    get '/', {}, 'frijolero.user' => owner
+    get '/', {}, 'dineritos.user' => owner
     assert_includes menu, '<a href="/admin">Usuarios</a>'
 
-    get '/', {}, 'frijolero.user' => owner.with(role: 'user')
+    get '/', {}, 'dineritos.user' => owner.with(role: 'user')
     refute_includes last_response.body, 'href="/admin"'
   end
 
@@ -220,7 +220,7 @@ class NavTest < Minitest::Test
 
   # A page under one of the three keeps it marked: the page has its own h1, so the name stays a link.
   def test_pages_under_cuentas_and_bitacora_keep_their_name_current
-    job = Frijolero::App.jobs.push(label: 'AMEX 2608') { nil }
+    job = Dineritos::App.jobs.push(label: 'AMEX 2608') { nil }
     { '/accounts/new' => %w[/accounts Cuentas], "/jobs/#{job.id}" => %w[/jobs Bitácora] }.each do |path, (href, label)|
       get path
 
@@ -293,7 +293,7 @@ class NavTest < Minitest::Test
   private
 
   # The owner of the test ledger, an admin, as Login puts the user in env.
-  def owner = Frijolero::Users.find_by_email('admin@example.com')
+  def owner = Dineritos::Users.find_by_email('admin@example.com')
 
   def menu = last_response.body[%r{<details class="menu">.*?</details>}m].to_s
 end

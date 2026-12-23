@@ -2,7 +2,7 @@
 
 require 'json'
 
-module Frijolero
+module Dineritos
   # Loads a prompt definition from prompts/<type>/, assembling the request spec from
   # spec.json (model + format metadata), instructions.txt, and schema.json. The
   # schema.json may be either the wrapped block exported from OpenAI ({name, strict, schema})

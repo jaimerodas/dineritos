@@ -2,7 +2,7 @@
 
 require 'rqrcode_core'
 
-module Frijolero
+module Dineritos
   # The printed representation of one tax document, /facturas/<uuid>/impresa: the document
   # in full with its seals and its QR code, which the browser prints or saves as a PDF.
   # Reopens App.

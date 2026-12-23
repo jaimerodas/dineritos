@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The payments of an invoice that is paid later (PPD), on its page: what its payment
   # receipts say (CfdiPayments). Reopens App.
   class App

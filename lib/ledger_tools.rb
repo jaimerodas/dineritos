@@ -3,7 +3,7 @@
 require 'date'
 require 'yaml'
 
-module Frijolero
+module Dineritos
   # The tools of /api/mcp: what Claude reads of the current ledger. None of them writes.
   # An answer is text, CSV where it has rows. Every amount keeps the sign of the ledger
   # (income, debts and equity are negative), so a figure of one tool adds up with a figure

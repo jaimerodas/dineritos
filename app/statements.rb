@@ -2,7 +2,7 @@
 
 require 'digest'
 
-module Frijolero
+module Dineritos
   # Statement page and its actions. Reopens App to keep app.rb a table of contents.
   class App
     # Matched on escaped text: a string is `&quot;…&quot;`, and a comment needs a space or a line start before

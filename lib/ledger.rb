@@ -5,7 +5,7 @@ require 'monitor'
 require 'securerandom'
 require 'time'
 
-module Frijolero
+module Dineritos
   # There is no current ledger on this thread. A request outside a ledger, or a thread
   # that forgot Ledger.with, gets this instead of another ledger's data.
   class NoLedger < StandardError; end
@@ -60,6 +60,7 @@ module Frijolero
       find(id).tap { |ledger| FileUtils.mkdir_p(ledger.dir) }
     end
 
+    # The first name of the app. It stays: a rename would move every PDF and XML.
     def self.own_prefix(id) = "frijolero/ledgers/#{id}"
 
     # A name from a form, in one line: it also goes into the main file as `option "title"`,
@@ -114,15 +115,15 @@ module Frijolero
 
     # The ledger of this request or job. Thread.current[] is fiber-local and nothing
     # inherits it. Fiber[] storage would be inherited by a thread that a request starts.
-    def self.current = Thread.current[:frijolero_ledger] || raise(NoLedger, 'No hay un ledger en curso')
+    def self.current = Thread.current[:dineritos_ledger] || raise(NoLedger, 'No hay un ledger en curso')
 
     def self.current=(ledger)
-      Thread.current[:frijolero_ledger] = ledger
+      Thread.current[:dineritos_ledger] = ledger
     end
 
     # Runs the block with `ledger` as the current ledger, and puts the previous one back.
     def self.with(ledger)
-      before = Thread.current[:frijolero_ledger]
+      before = Thread.current[:dineritos_ledger]
       self.current = ledger
       yield
     ensure

@@ -24,20 +24,20 @@ class PasskeysTest < Minitest::Test
   end
 
   def add_user(email)
-    Frijolero::Users.find(Frijolero::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)",
+    Dineritos::Users.find(Dineritos::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)",
                                                email, T.iso8601))
   end
 
   def register(user, passkey, **)
-    pending = Frijolero::Passkeys.challenge(T)
-    Frijolero::Passkeys.register(user, passkey.create(pending.first, **), pending, now: T)
+    pending = Dineritos::Passkeys.challenge(T)
+    Dineritos::Passkeys.register(user, passkey.create(pending.first, **), pending, now: T)
   end
 
-  def sign_in(passkey = @passkey, pending: Frijolero::Passkeys.challenge(T), now: T + 60, **)
-    Frijolero::Passkeys.authenticate(passkey.get(pending.first, **), pending, now: now)
+  def sign_in(passkey = @passkey, pending: Dineritos::Passkeys.challenge(T), now: T + 60, **)
+    Dineritos::Passkeys.authenticate(passkey.get(pending.first, **), pending, now: now)
   end
 
-  def assert_refused(&) = assert_raises(Frijolero::Passkeys::Error, &)
+  def assert_refused(&) = assert_raises(Dineritos::Passkeys::Error, &)
 
   def test_a_passkey_signs_in_its_user
     assert_equal @ana, sign_in
@@ -46,11 +46,11 @@ class PasskeysTest < Minitest::Test
   def test_a_sign_in_records_the_last_use
     sign_in
 
-    assert_equal (T + 60).iso8601, Frijolero::Passkeys.for_user(@ana.id).first['last_used_at']
+    assert_equal (T + 60).iso8601, Dineritos::Passkeys.for_user(@ana.id).first['last_used_at']
   end
 
   def test_another_origin_is_refused
-    assert_refused { sign_in(origin: 'https://frijolero.test.evil.test') }
+    assert_refused { sign_in(origin: 'https://dineritos.test.evil.test') }
   end
 
   def test_an_answer_to_create_does_not_sign_in
@@ -58,19 +58,19 @@ class PasskeysTest < Minitest::Test
   end
 
   def test_another_challenge_is_refused
-    answer = @passkey.get(Frijolero::Passkeys.challenge(T).first)
+    answer = @passkey.get(Dineritos::Passkeys.challenge(T).first)
 
-    assert_refused { Frijolero::Passkeys.authenticate(answer, Frijolero::Passkeys.challenge(T), now: T) }
+    assert_refused { Dineritos::Passkeys.authenticate(answer, Dineritos::Passkeys.challenge(T), now: T) }
   end
 
   # The session has no challenge: the answer was sent once already. An answer with no
   # challenge either must not match.
   def test_no_challenge_is_refused
-    assert_refused { Frijolero::Passkeys.authenticate(@passkey.get(nil), nil, now: T) }
+    assert_refused { Dineritos::Passkeys.authenticate(@passkey.get(nil), nil, now: T) }
   end
 
   def test_an_old_challenge_is_refused
-    assert_refused { sign_in(now: T + Frijolero::Passkeys::CHALLENGE_TTL + 1) }
+    assert_refused { sign_in(now: T + Dineritos::Passkeys::CHALLENGE_TTL + 1) }
   end
 
   def test_a_passkey_of_another_site_is_refused
@@ -91,7 +91,7 @@ class PasskeysTest < Minitest::Test
   end
 
   def test_a_blocked_user_is_refused
-    Frijolero::Users.block(@ana.id)
+    Dineritos::Users.block(@ana.id)
 
     assert_refused { sign_in }
   end
@@ -99,7 +99,7 @@ class PasskeysTest < Minitest::Test
   # A cancelled prompt in public/passkeys.js posts null.
   def test_an_answer_that_is_not_a_credential_is_refused
     ['nope', 'null', '[]', '{}', '{"id": 1}'].each do |answer|
-      assert_refused { Frijolero::Passkeys.authenticate(answer, Frijolero::Passkeys.challenge(T), now: T) }
+      assert_refused { Dineritos::Passkeys.authenticate(answer, Dineritos::Passkeys.challenge(T), now: T) }
     end
   end
 
@@ -132,13 +132,13 @@ class PasskeysTest < Minitest::Test
   end
 
   def test_the_options_name_the_host_of_app_url
-    assert_equal 'frijolero.test', Frijolero::Passkeys.request_options('c')[:rpId]
-    assert_equal 'frijolero.test', Frijolero::Passkeys.creation_options(@ana, 'c')[:rp][:id]
+    assert_equal 'dineritos.test', Dineritos::Passkeys.request_options('c')[:rpId]
+    assert_equal 'dineritos.test', Dineritos::Passkeys.creation_options(@ana, 'c')[:rp][:id]
   end
 
   # So one device does not make a second passkey for the same person.
   def test_the_creation_options_exclude_the_passkeys_of_the_user
-    excluded = Frijolero::Passkeys.creation_options(@ana, 'c')[:excludeCredentials]
+    excluded = Dineritos::Passkeys.creation_options(@ana, 'c')[:excludeCredentials]
 
     assert_equal([@passkey.id], excluded.map { |credential| credential[:id] })
   end
@@ -146,11 +146,11 @@ class PasskeysTest < Minitest::Test
   def test_a_user_deletes_only_their_own_passkeys
     beto = add_user('beto@example.com')
 
-    Frijolero::Passkeys.delete(beto.id, @passkey.id)
+    Dineritos::Passkeys.delete(beto.id, @passkey.id)
 
     assert_equal @ana, sign_in
 
-    Frijolero::Passkeys.delete(@ana.id, @passkey.id)
+    Dineritos::Passkeys.delete(@ana.id, @passkey.id)
 
     assert_refused { sign_in }
   end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The chart block of the reports. Ruby embeds the rows the page already has
   # as JSON; public/charts.js aggregates and draws them with d3. Reopens App.
   class App

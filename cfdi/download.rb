@@ -36,7 +36,7 @@ module CfdiCli
       @pause = pause
     end
 
-    # `latest` is the day of the ledger's latest document of each kind (Frijolero#latest).
+    # `latest` is the day of the ledger's latest document of each kind (Dineritos#latest).
     # Gives the rows, each with how it ended. One that ended :ok has zips in Requests#pending.
     def run(latest)
       @rows = KINDS.map { |kind| row(kind, latest[kind]) }

@@ -2,7 +2,7 @@
 
 require 'json'
 
-module Frijolero
+module Dineritos
   module Pipeline
     # An extraction is a model's account of what the PDF said, and the converters
     # trust it: a missing key surfaces either as a crash halfway through writing the

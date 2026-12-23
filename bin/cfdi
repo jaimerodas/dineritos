@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Baja tus CFDI del SAT, con tu e.firma, y los sube a Frijolero. Corre en tu computadora:
+# Baja tus CFDI del SAT, con tu e.firma, y los sube a Dineritos. Corre en tu computadora:
 # la e.firma no sale de ella. Sin argumentos hace todo; la primera vez pregunta dónde está
 # cada cosa. `bin/cfdi ayuda` dice el resto. Pide Ruby 3.2 o más nuevo, sin gemas.
 

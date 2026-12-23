@@ -64,29 +64,29 @@ class LedgerLockTest < Minitest::Test
     @order = []
     @s3 = FakeS3.new(@order)
     @client = FakeClient.new(@order)
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(@dir, '..', 'jobs.jsonl'))
-    Frijolero::App.inbox = Frijolero::Inbox.new(File.join(@dir, '..', 'incoming'))
-    Frijolero::App.repo = FakeRepo.new(@order)
-    Frijolero::App.s3 = @s3
-    Frijolero::App.client = @client
-    Frijolero::App.reports = CleanReports
-    Frijolero::Log.sink = StringIO.new
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(@dir, '..', 'jobs.jsonl'))
+    Dineritos::App.inbox = Dineritos::Inbox.new(File.join(@dir, '..', 'incoming'))
+    Dineritos::App.repo = FakeRepo.new(@order)
+    Dineritos::App.s3 = @s3
+    Dineritos::App.client = @client
+    Dineritos::App.reports = CleanReports
+    Dineritos::Log.sink = StringIO.new
   end
 
   def teardown
     leave_test_ledger
-    %i[jobs inbox repo s3 client reports].each { |name| Frijolero::App.public_send(:"#{name}=", nil) }
-    Frijolero::Log.sink = $stdout
+    %i[jobs inbox repo s3 client reports].each { |name| Dineritos::App.public_send(:"#{name}=", nil) }
+    Dineritos::Log.sink = $stdout
   end
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   # From the PDF's put on, after the pull, another thread holds the lock: the model call
   # still runs, and the statement waits to be written and committed.
   def test_a_job_calls_the_model_outside_the_lock_and_writes_under_it
     queue_job
     @s3.on_put = -> { @release = hold_lock }
-    worker = Thread.new { Frijolero::App.jobs.work_one }
+    worker = Thread.new { Dineritos::App.jobs.work_one }
 
     assert @client.extracted.pop(timeout: 2), 'the model call waited for the lock'
     refute worker.join(0.2), 'the job wrote while another thread held the lock'
@@ -102,21 +102,21 @@ class LedgerLockTest < Minitest::Test
 
   # git refuses to pull over the held saves of "Varios cambios", so the job commits them first.
   def test_a_job_commits_the_held_saves_before_its_pull
-    Frijolero::App.repo.define_singleton_method(:commit) { |message| @order << [:commit, message] }
-    Frijolero::Pending.start
-    Frijolero::Pending.add('Edición AMEX 2507: 2025-07-01 OXXO')
+    Dineritos::App.repo.define_singleton_method(:commit) { |message| @order << [:commit, message] }
+    Dineritos::Pending.start
+    Dineritos::Pending.add('Edición AMEX 2507: 2025-07-01 OXXO')
     queue_job
 
-    assert_equal 'ok', Frijolero::App.jobs.work_one.status
+    assert_equal 'ok', Dineritos::App.jobs.work_one.status
     assert_equal [[:commit, 'Edición AMEX 2507: 2025-07-01 OXXO'], :pull, :put, :extract, :commit_and_push], @order
-    assert_empty Frijolero::Pending.messages
-    assert_predicate Frijolero::Pending, :on?
+    assert_empty Dineritos::Pending.messages
+    assert_predicate Dineritos::Pending, :on?
   end
 
   def test_a_job_waits_for_the_lock_to_pull
     queue_job
 
-    job = assert_waits_for_the_lock { Frijolero::App.jobs.work_one }
+    job = assert_waits_for_the_lock { Dineritos::App.jobs.work_one }
 
     assert_equal 'ok', job.status
   end
@@ -148,21 +148,21 @@ class LedgerLockTest < Minitest::Test
   # check never saw.
   def test_a_report_and_the_check_wait_for_the_lock
     json = '{"rows": [], "diagnostics": []}'
-    Frijolero::Reports.stub(:capture, ->(*) { [json, '', 0] }) do
-      assert_nil(assert_waits_for_the_lock { Frijolero::Reports.first_date })
-      assert_empty(assert_waits_for_the_lock { Frijolero::Reports.check })
+    Dineritos::Reports.stub(:capture, ->(*) { [json, '', 0] }) do
+      assert_nil(assert_waits_for_the_lock { Dineritos::Reports.first_date })
+      assert_empty(assert_waits_for_the_lock { Dineritos::Reports.check })
     end
   end
 
   private
 
-  def statement = Frijolero::Config.statement_path('AMEX', '2508', 'beancount')
+  def statement = Dineritos::Config.statement_path('AMEX', '2508', 'beancount')
 
   # The job of one upload of AMEX 2508, queued as Procesar queues it.
   def queue_job
     pdf = File.join(@dir, '..', 'upload.pdf')
     File.write(pdf, "%PDF-1.4\n")
-    token = Frijolero::App.inbox.add(pdf, 'AMEX 2508.pdf').token
+    token = Dineritos::App.inbox.add(pdf, 'AMEX 2508.pdf').token
     post '/inbox/process', tokens: token, account: { token => 'AMEX' }, period: { token => '2508' }
     assert_equal 303, last_response.status
   end
@@ -173,7 +173,7 @@ class LedgerLockTest < Minitest::Test
     taken = Queue.new
     release = Queue.new
     holder = Thread.new do
-      Frijolero::Ledger.lock('test') do
+      Dineritos::Ledger.lock('test') do
         taken << true
         release.pop
       end
@@ -190,7 +190,7 @@ class LedgerLockTest < Minitest::Test
   # the lock is free. Returns its value.
   def assert_waits_for_the_lock(&)
     release = hold_lock
-    worker = Thread.new(Frijolero::Ledger.current) { |ledger| Frijolero::Ledger.with(ledger, &) }
+    worker = Thread.new(Dineritos::Ledger.current) { |ledger| Dineritos::Ledger.with(ledger, &) }
     refute worker.join(0.2), 'it ran while another thread held the lock'
     assert_empty @order, 'it reached the repo while another thread held the lock'
     release.call

@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   # The dollar rate of each closed month as a `price USD` line in the ledger: the FIX of Banco
   # de México, on the last day of the month. A statement's job writes the missing ones before
   # its commit, so nobody types them. A statement never fails for a rate: the next job tries again.

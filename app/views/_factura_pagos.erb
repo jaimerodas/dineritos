@@ -16,7 +16,7 @@
         <% named = own_links.fetch(payment['uuid'], []) %>
         <tr id="pago-<%= payment['uuid'] %>">
           <th scope="row"><%= h(payment['paid_on']) %></th>
-          <td data-label="Forma"><%= h(Frijolero::CfdiCatalogs::FORMS.fetch(payment['payment_form'], payment['payment_form'])) %></td>
+          <td data-label="Forma"><%= h(Dineritos::CfdiCatalogs::FORMS.fetch(payment['payment_form'], payment['payment_form'])) %></td>
           <td class="amount" data-label="Pagado"><%= pesos(payment['amount']) %></td>
           <td class="amount" data-label="Saldo"><%= pesos(payment['left']) %></td>
           <td data-label="En el ledger"><% if named.empty? && moving %><a href="<%= ledger_path("/facturas/por-ligar?period=#{year}") %>">Pasar la liga</a><% elsif named.empty? %><a href="<%= ledger_path("/facturas/#{payment['uuid']}") %>">Ligar</a><% else %><%= named.map { |link| %(<a href="#{h(link_path(link))}">#{h("#{link[:date]} #{link[:text]}".strip)}</a>) }.join(', ') %><% end %></td>

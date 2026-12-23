@@ -3,7 +3,7 @@
 require 'test_helper'
 
 class PeriodTest < Minitest::Test
-  Period = Frijolero::Period
+  Period = Dineritos::Period
 
   FIRST = Date.new(2024, 12, 1)
   TODAY = Date.new(2026, 9, 9)

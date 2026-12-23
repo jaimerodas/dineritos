@@ -3,7 +3,7 @@
 require 'sinatra/base'
 require_relative 'ledger_scope'
 
-module Frijolero
+module Dineritos
   # The pages outside any ledger: Ledgers (/ and /ledgers/…), Admin (/admin/…),
   # PasskeysPage (/passkeys…) and ProfilePage (/profile…). Each is a middleware between
   # Login and LedgerScope, and passes every other path down. They have no current ledger,
@@ -17,7 +17,7 @@ module Frijolero
 
     helpers LocalTime
     helpers do
-      def user = env['frijolero.user']
+      def user = env['dineritos.user']
 
       def h(text) = Rack::Utils.escape_html(text.to_s)
 

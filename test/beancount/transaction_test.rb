@@ -12,8 +12,8 @@ class BeancountTransactionTest < Minitest::Test
     with_temp_dir do |dir|
       path = File.join(dir, 'sample.beancount')
       File.write(path, text)
-      block = Frijolero::Beancount::Parser.parse(path).find { |b| b[:type] == :transaction }
-      return Frijolero::Beancount::Transaction.new(block)
+      block = Dineritos::Beancount::Parser.parse(path).find { |b| b[:type] == :transaction }
+      return Dineritos::Beancount::Transaction.new(block)
     end
   end
 
@@ -285,7 +285,7 @@ class BeancountTransactionTest < Minitest::Test
     assert_match(/\A2026-01-16 \* /, render(tx))
   end
 
-  SplitError = Frijolero::Beancount::Transaction::SplitError
+  SplitError = Dineritos::Beancount::Transaction::SplitError
 
   # The posting that a statement leaves without an amount takes what the others leave out.
   def test_split_takes_a_part_from_a_posting_without_an_amount_and_writes_both
@@ -381,7 +381,7 @@ class BeancountTransactionTest < Minitest::Test
       input = File.join(dir, 'in.json')
       output = File.join(dir, 'out.beancount')
       File.write(input, JSON.generate('transactions' => [transaction]))
-      Frijolero::Converters::Default.convert(input: input, account: 'Liabilities:BBVA', output: output)
+      Dineritos::Converters::Default.convert(input: input, account: 'Liabilities:BBVA', output: output)
       return File.read(output)
     end
   end

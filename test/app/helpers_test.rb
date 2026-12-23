@@ -6,7 +6,7 @@ class HelpersTest < Minitest::Test
   include TestHelpers
 
   def setup
-    @app = Frijolero::App.new!
+    @app = Dineritos::App.new!
   end
 
   def test_thousands_groups_the_digits_of_a_count

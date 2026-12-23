@@ -5,21 +5,21 @@ require 'test_helper'
 class CfdisTest < Minitest::Test
   include TestHelpers
 
-  Cfdis = Frijolero::Cfdis
+  Cfdis = Dineritos::Cfdis
   RFC = 'PEPJ800101AB1'
   ALL = %w[ingreso deduccion emitida nomina pago intereses renta].freeze
 
   def setup
     enter_db_ledger
     use_rfc('test', RFC)
-    @pdfs = Frijolero::LocalPdfs.new(File.join(ENV.fetch('DATA_DIR'), 'bucket'))
+    @pdfs = Dineritos::LocalPdfs.new(File.join(ENV.fetch('DATA_DIR'), 'bucket'))
   end
 
   def teardown = leave_test_ledger
 
   def use_rfc(ledger_id, rfc)
-    Frijolero::Ledger.update(ledger_id, rfc: rfc)
-    Frijolero::Ledger.current = Frijolero::Ledger.find(ledger_id)
+    Dineritos::Ledger.update(ledger_id, rfc: rfc)
+    Dineritos::Ledger.current = Dineritos::Ledger.find(ledger_id)
   end
 
   def xml(name) = File.binread(fixture_path("cfdi/#{name}.xml"))
@@ -49,7 +49,7 @@ class CfdisTest < Minitest::Test
     assert_equal ['recibido', 'vigente', 'TIE010101AB2', pesos(1044)],
                  row.values_at('direction', 'status', 'issuer_rfc', 'total')
     assert_equal [['Jabón de manos, 500 ml', 0], ['Papel, 12 rollos', 1]],
-                 Frijolero::DB.execute('SELECT description, position FROM cfdi_lines ORDER BY position').map(&:values)
+                 Dineritos::DB.execute('SELECT description, position FROM cfdi_lines ORDER BY position').map(&:values)
     assert_equal xml('ingreso'), File.binread(@pdfs.path("frijolero/cfdi/#{uuid(1)}.xml"))
   end
 
@@ -58,7 +58,7 @@ class CfdisTest < Minitest::Test
     FileUtils.rm_rf(File.join(ENV.fetch('DATA_DIR'), 'bucket'))
 
     assert_equal [Cfdis::Stored.new(uuid(4), false)], store('nomina')
-    counts = %w[cfdis cfdi_lines].map { |table| Frijolero::DB.first("SELECT COUNT(*) n FROM #{table}")['n'] }
+    counts = %w[cfdis cfdi_lines].map { |table| Dineritos::DB.first("SELECT COUNT(*) n FROM #{table}")['n'] }
     assert_equal [1, 9], counts
     assert_nil @pdfs.path("frijolero/cfdi/#{uuid(4)}.xml")
   end
@@ -72,12 +72,12 @@ class CfdisTest < Minitest::Test
   # A document of somebody else, or a ledger that has not said whose documents it takes.
   def test_a_document_of_another_rfc_is_refused_and_nothing_is_kept
     use_rfc('test', 'OTRA800101AB1')
-    error = assert_raises(Frijolero::CfdiDocument::Invalid) { store('ingreso') }
+    error = assert_raises(Dineritos::CfdiDocument::Invalid) { store('ingreso') }
     assert_includes error.message, 'no es de OTRA800101AB1'
 
-    Frijolero::DB.execute('UPDATE ledgers SET rfc = NULL')
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
-    assert_includes assert_raises(Frijolero::CfdiDocument::Invalid) { store('ingreso') }.message, 'Falta el RFC'
+    Dineritos::DB.execute('UPDATE ledgers SET rfc = NULL')
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
+    assert_includes assert_raises(Dineritos::CfdiDocument::Invalid) { store('ingreso') }.message, 'Falta el RFC'
 
     assert_empty Cfdis.years('test')
     refute_path_exists File.join(ENV.fetch('DATA_DIR'), 'bucket')
@@ -85,16 +85,16 @@ class CfdisTest < Minitest::Test
 
   def test_a_bucket_failure_keeps_no_row_so_a_second_try_works
     failing = Object.new
-    def failing.put(*, **) = raise(Frijolero::S3::Error, 'S3 PUT failed (503)')
+    def failing.put(*, **) = raise(Dineritos::S3::Error, 'S3 PUT failed (503)')
 
-    assert_raises(Frijolero::S3::Error) { Cfdis.store(xml('ingreso'), pdfs: failing) }
+    assert_raises(Dineritos::S3::Error) { Cfdis.store(xml('ingreso'), pdfs: failing) }
 
     assert_nil Cfdis.find('test', uuid(1))
     assert store('ingreso').first.created
   end
 
   def test_each_ledger_has_its_own_documents
-    other = Frijolero::Ledger.create(owner_id: 1, name: 'Otro')
+    other = Dineritos::Ledger.create(owner_id: 1, name: 'Otro')
     store('ingreso')
     use_rfc(other.id, RFC)
 
@@ -102,12 +102,12 @@ class CfdisTest < Minitest::Test
     assert_path_exists @pdfs.path("#{other.pdf_prefix}/cfdi/#{uuid(1)}.xml")
     assert_equal [2025], Cfdis.years('test')
 
-    Frijolero::Ledger.destroy(other, @pdfs)
+    Dineritos::Ledger.destroy(other, @pdfs)
 
     assert_nil Cfdis.find(other.id, uuid(1))
     assert_nil @pdfs.path("#{other.pdf_prefix}/cfdi/#{uuid(1)}.xml")
     assert Cfdis.find('test', uuid(1)), 'the first ledger keeps its own'
-    assert_equal 2, Frijolero::DB.first('SELECT COUNT(*) n FROM cfdi_lines')['n'],
+    assert_equal 2, Dineritos::DB.first('SELECT COUNT(*) n FROM cfdi_lines')['n'],
                  'the lines of the deleted one went too'
   end
 
@@ -185,7 +185,7 @@ class CfdisTest < Minitest::Test
 
   def test_a_cancelled_document_counts_in_nothing
     store(*ALL)
-    Frijolero::DB.execute("UPDATE cfdis SET status = 'cancelado'")
+    Dineritos::DB.execute("UPDATE cfdis SET status = 'cancelado'")
 
     assert_equal Cfdis::Year.new(payroll: [], retentions: [], issued: [], deductions: [], others: []),
                  Cfdis.year('test', 2025)

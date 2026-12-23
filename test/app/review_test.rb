@@ -63,7 +63,7 @@ class ReviewTest < Minitest::Test
 
     def commit_and_push(message)
       @messages << message
-      raise Frijolero::LedgerRepo::Error, failure if failure
+      raise Dineritos::LedgerRepo::Error, failure if failure
     end
   end
 
@@ -79,23 +79,23 @@ class ReviewTest < Minitest::Test
     File.write(File.join(@dir, 'main.beancount'), %w[Liabilities:Amex Expenses:Food:Delivery Expenses:Utilities:Phone
                                                      Expenses:Travel:Flights Expenses:Home:Supplies Expenses:FIXME]
                                                     .map { |a| "2026-01-01 open #{a}\n" }.join)
-    @path = Frijolero::Config.statement_path('AMEX', '2610', 'beancount')
+    @path = Dineritos::Config.statement_path('AMEX', '2610', 'beancount')
     FileUtils.mkdir_p(File.dirname(@path))
     File.write(@path, STATEMENT)
     FileUtils.mkdir_p(File.join(@dir, 'config', 'rules'))
-    @rules = Frijolero::Config.rules_path('AMEX')
+    @rules = Dineritos::Config.rules_path('AMEX')
     File.write(@rules, RULES)
-    Frijolero::App.repo = @repo = Repo.new
-    Frijolero::App.reports = @checker = Checker.new
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(@dir, 'jobs.jsonl'))
+    Dineritos::App.repo = @repo = Repo.new
+    Dineritos::App.reports = @checker = Checker.new
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(@dir, 'jobs.jsonl'))
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.repo = nil
-    Frijolero::App.reports = nil
-    Frijolero::App.jobs = nil
-    Frijolero::App.client = nil
+    Dineritos::App.repo = nil
+    Dineritos::App.reports = nil
+    Dineritos::App.jobs = nil
+    Dineritos::App.client = nil
   end
 
   # The model of "Sugerir cuentas": it answers the first row of the list.
@@ -106,13 +106,13 @@ class ReviewTest < Minitest::Test
   TELCEL = '2026-10-04 PORTAL TELCEL CLARO MEXICO RFCRDI841003QJ4 /REFE580559D7FA1'
 
   def guesses(map)
-    path = Frijolero::Suggestions.path('AMEX', '2610')
+    path = Dineritos::Suggestions.path('AMEX', '2610')
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, JSON.generate(map))
   end
 
   def app
-    Frijolero::App
+    Dineritos::App
   end
 
   def save(choice, digest = Digest::SHA256.hexdigest(File.read(@path)))
@@ -171,7 +171,7 @@ class ReviewTest < Minitest::Test
     assert_includes last_response.headers['Location'], 'linked=1'
     File.write(File.join(@dir, 'main.beancount'), %(include "accounts/AMEX/AMEX 2610.beancount"\n), mode: 'a')
     assert_equal([{ file: 'accounts/AMEX/AMEX 2610.beancount', line: 5, date: '2026-10-05', text: 'Amazon: Jabón' }],
-                 Frijolero::CfdiLinks.all[INVOICE])
+                 Dineritos::CfdiLinks.all[INVOICE])
 
     get '/accounts/AMEX/2610/review'
 
@@ -186,8 +186,8 @@ class ReviewTest < Minitest::Test
 
   # Its invoice came after the guesses of the statement, so the row has none.
   def test_sugerir_cuentas_comes_back_for_a_row_whose_invoice_has_no_guess
-    Frijolero::App.client = Object.new
-    File.write(Frijolero::Suggestions.path('AMEX', '2610').tap { |path| FileUtils.mkdir_p(File.dirname(path)) }, '{}')
+    Dineritos::App.client = Object.new
+    File.write(Dineritos::Suggestions.path('AMEX', '2610').tap { |path| FileUtils.mkdir_p(File.dirname(path)) }, '{}')
     get '/accounts/AMEX/2610/review'
 
     refute_includes last_response.body, 'Sugerir cuentas'
@@ -197,7 +197,7 @@ class ReviewTest < Minitest::Test
 
     assert_includes last_response.body, 'Sugerir cuentas'
   ensure
-    Frijolero::App.client = nil
+    Dineritos::App.client = nil
   end
 
   # The server writes the document that it matched: the form only ticks the box.
@@ -573,7 +573,7 @@ class ReviewTest < Minitest::Test
   end
 
   def test_review_is_404_where_the_pipeline_has_no_rules
-    path = Frijolero::Config.statement_path('CETES', '2610', 'beancount')
+    path = Dineritos::Config.statement_path('CETES', '2610', 'beancount')
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, "2026-10-01 * \"X\"\n  Expenses:FIXME 100 MXN\n  Assets:CETES -100 MXN\n")
 
@@ -617,7 +617,7 @@ class ReviewTest < Minitest::Test
   end
 
   def test_sugerir_shows_only_while_there_are_no_guesses_and_a_model
-    Frijolero::App.client = Client.new
+    Dineritos::App.client = Client.new
     get '/accounts/AMEX/2610/review'
     assert_includes last_response.body, 'action="/accounts/AMEX/2610/suggest"'
 
@@ -625,26 +625,26 @@ class ReviewTest < Minitest::Test
     get '/accounts/AMEX/2610/review'
     refute_includes last_response.body, '/suggest"'
 
-    Frijolero::App.client = nil
-    File.delete(Frijolero::Suggestions.path('AMEX', '2610'))
+    Dineritos::App.client = nil
+    File.delete(Dineritos::Suggestions.path('AMEX', '2610'))
     without_env('OPENAI_API_KEY') { get '/accounts/AMEX/2610/review' }
     refute_includes last_response.body, '/suggest"'
   end
 
   # The call runs as a corrida, never in the request; its page leads back to Revisar.
   def test_sugerir_queues_a_corrida_that_writes_the_guesses
-    Frijolero::App.client = Client.new
+    Dineritos::App.client = Client.new
 
     post '/accounts/AMEX/2610/suggest'
 
     assert_equal 303, last_response.status
-    job = Frijolero::App.jobs.find(last_response.location[%r{/jobs/(.+)\z}, 1])
+    job = Dineritos::App.jobs.find(last_response.location[%r{/jobs/(.+)\z}, 1])
     assert_equal 'Sugerencias AMEX 2610', job.label
     get '/accounts/AMEX/2610/review'
     assert_includes last_response.body, %(href="/jobs/#{job.id}">#{ORBIT}Sugiriendo cuentas</a>)
     refute_includes last_response.body, '/suggest"'
 
-    Frijolero::App.jobs.work_one
+    Dineritos::App.jobs.work_one
 
     assert_equal ['ok', "Sugerencias guardadas: 1\n"], [job.status, job.output]
     get "/jobs/#{job.id}"

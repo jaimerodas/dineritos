@@ -5,7 +5,7 @@ require 'test_helper'
 class NetWorthTest < Minitest::Test
   include TestHelpers
 
-  NetWorth = Frijolero::NetWorth
+  NetWorth = Dineritos::NetWorth
 
   def setup
     dir = enter_test_ledger

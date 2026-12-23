@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Re-runs detailer rules against an already-converted `.beancount` file, so
   # rules can be added and applied without going back to the JSON and redoing
   # the conversion and the merge.

@@ -9,10 +9,10 @@ require 'securerandom'
 # An authenticator in a test: an ES256 key and its credential id. It answers a challenge
 # as public/passkeys.js does, with the JSON of the credential field: create on the
 # passkeys page, get on the login page. Each keyword breaks one part of the answer, so a
-# test can fail one check at a time. The site is APP_URL https://frijolero.test.
+# test can fail one check at a time. The site is APP_URL https://dineritos.test.
 class FakePasskey
-  ORIGIN = 'https://frijolero.test'
-  RP_ID = 'frijolero.test'
+  ORIGIN = 'https://dineritos.test'
+  RP_ID = 'dineritos.test'
   # User present and user verified.
   FLAGS = 0x05
 

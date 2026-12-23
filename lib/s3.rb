@@ -7,7 +7,7 @@ require 'digest'
 require 'time'
 require 'cgi'
 
-module Frijolero
+module Dineritos
   # Any S3-compatible object store (Backblaze B2, AWS, Cloudflare R2, Hetzner,
   # DigitalOcean Spaces, MinIO), signed with SigV4 by hand. No aws-sdk: the
   # signature is sixty lines and the droplet has 1 GB of RAM.

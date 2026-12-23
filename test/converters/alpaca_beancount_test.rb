@@ -35,10 +35,10 @@ class AlpacaBeancountTest < Minitest::Test
 
   def generated
     io = StringIO.new
-    Frijolero::Converters::Alpaca.new(
+    Dineritos::Converters::Alpaca.new(
       input: fixture_path('sample_plata.json'),
       account: 'Assets:Investments:Plata',
-      targets: Frijolero::Converters::AccountTargets.new(
+      targets: Dineritos::Converters::AccountTargets.new(
         dividend: 'Income:Dividends:Plata',
         interest: 'Income:Interest',
         gains: 'Income:Gains:Plata',

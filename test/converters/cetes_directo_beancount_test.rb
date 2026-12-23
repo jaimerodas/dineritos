@@ -41,10 +41,10 @@ class CetesDirectoBeancountTest < Minitest::Test
 
   def generated
     io = StringIO.new
-    Frijolero::Converters::CetesDirecto.new(
+    Dineritos::Converters::CetesDirecto.new(
       input: fixture_path('sample_cetes_directo.json'),
       account: 'Assets:Investments:CETESDirecto',
-      targets: Frijolero::Converters::AccountTargets.new(
+      targets: Dineritos::Converters::AccountTargets.new(
         counterpart: 'Assets:BBVA', interest: 'Income:Interest',
         tax: 'Expenses:Taxes:ISR', gains: 'Income:Gains:CetesDirecto'
       )

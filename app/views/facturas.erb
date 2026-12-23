@@ -60,18 +60,18 @@
       <% unless summary.retentions.empty? %>
         <h2>Intereses y otras retenciones</h2>
         <% rows = summary.retentions.map { |row| row.merge(amount: row[:nominal] || row[:amount]) } %>
-        <%= table.(rows, 'Emisor', { amount: 'Monto', real: 'Interés real', loss: 'Pérdida', isr: 'ISR retenido', iva: 'IVA retenido' }) { |row| %(#{party.(row, tipo: 'R', rfc: row[:rfc])}<span class="note">#{h(Frijolero::App::RETENTION_TYPES.fetch(row[:type], row[:type]))}</span>) } %>
+        <%= table.(rows, 'Emisor', { amount: 'Monto', real: 'Interés real', loss: 'Pérdida', isr: 'ISR retenido', iva: 'IVA retenido' }) { |row| %(#{party.(row, tipo: 'R', rfc: row[:rfc])}<span class="note">#{h(Dineritos::App::RETENTION_TYPES.fetch(row[:type], row[:type]))}</span>) } %>
         <% if rows.any? { |row| row[:nominal] } %><p class="note">En los intereses, el monto es el interés nominal cuando la constancia lo dice, y el interés real es el que paga impuesto.</p><% end %>
       <% end %>
 
       <% unless summary.issued.empty? %>
         <h2>Facturas que emitiste</h2>
-        <%= table.(summary.issued, 'Cliente', { subtotal: 'Subtotal', tax: 'IVA', isr: 'ISR retenido', iva: 'IVA retenido', total: 'Total' }) { |row| party.(row, direccion: 'emitido', **(Frijolero::Cfdis::GENERIC_RFCS.include?(row[:rfc]) ? { q: row[:name] } : { rfc: row[:rfc] })) } %>
+        <%= table.(summary.issued, 'Cliente', { subtotal: 'Subtotal', tax: 'IVA', isr: 'ISR retenido', iva: 'IVA retenido', total: 'Total' }) { |row| party.(row, direccion: 'emitido', **(Dineritos::Cfdis::GENERIC_RFCS.include?(row[:rfc]) ? { q: row[:name] } : { rfc: row[:rfc] })) } %>
       <% end %>
 
       <% unless summary.deductions.empty? %>
         <h2>Deducciones personales</h2>
-        <%= table.(summary.deductions, 'Concepto', { total: 'Total', cash: 'En efectivo' }) { |row| %(<a href="#{h(list_path(year, uso: row[:use]))}">#{h(Frijolero::App::DEDUCTIONS.fetch(row[:use]))}</a>) } %>
+        <%= table.(summary.deductions, 'Concepto', { total: 'Total', cash: 'En efectivo' }) { |row| %(<a href="#{h(list_path(year, uso: row[:use]))}">#{h(Dineritos::App::DEDUCTIONS.fetch(row[:use]))}</a>) } %>
         <p class="note">Revisa lo pagado en efectivo: varias de estas deducciones solo cuentan con pago por tarjeta, transferencia o cheque.</p>
       <% end %>
 

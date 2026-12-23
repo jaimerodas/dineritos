@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # A person with an account. status is invited, active or blocked, and only an active
   # user has a session. The cookie keeps session_version: a new value signs out every device.
   User = Data.define(:id, :email, :name, :role, :status, :session_version) do

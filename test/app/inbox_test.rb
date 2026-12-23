@@ -10,7 +10,7 @@ class InboxTest < Minitest::Test
     @dir = Dir.mktmpdir
     @source = File.join(@dir, 'source.pdf')
     File.write(@source, "%PDF-1.4\n")
-    @inbox = Frijolero::Inbox.new(File.join(@dir, 'incoming'))
+    @inbox = Dineritos::Inbox.new(File.join(@dir, 'incoming'))
   end
 
   def teardown
@@ -79,7 +79,7 @@ class InboxTest < Minitest::Test
 
   def test_the_worker_records_the_answer_of_each_pushed_upload
     item = @inbox.add(@source, 'a.pdf')
-    worker = Frijolero::Inbox::Worker.new(@inbox) { |pdf| { account: 'AMEX', period: File.basename(pdf, '.pdf') } }
+    worker = Dineritos::Inbox::Worker.new(@inbox) { |pdf| { account: 'AMEX', period: File.basename(pdf, '.pdf') } }
 
     worker.push(item.token)
     worker.work_one
@@ -90,8 +90,8 @@ class InboxTest < Minitest::Test
   def test_an_error_becomes_the_answer_and_the_worker_goes_on
     bad = @inbox.add(@source, 'bad.pdf')
     good = @inbox.add(@source, 'good.pdf')
-    worker = Frijolero::Inbox::Worker.new(@inbox) do |pdf|
-      raise Frijolero::LLM::RateLimitError.new('rate limited', status: 429) if pdf.end_with?('bad.pdf')
+    worker = Dineritos::Inbox::Worker.new(@inbox) do |pdf|
+      raise Dineritos::LLM::RateLimitError.new('rate limited', status: 429) if pdf.end_with?('bad.pdf')
 
       { account: 'AMEX' }
     end
@@ -108,7 +108,7 @@ class InboxTest < Minitest::Test
   def test_an_upload_discarded_before_its_turn_is_skipped
     item = @inbox.add(@source, 'a.pdf')
     calls = 0
-    worker = Frijolero::Inbox::Worker.new(@inbox) { calls += 1 }
+    worker = Dineritos::Inbox::Worker.new(@inbox) { calls += 1 }
 
     worker.push(item.token)
     @inbox.discard(item.token)
@@ -121,7 +121,7 @@ class InboxTest < Minitest::Test
   # The job removes the directory when it ends well; the answer then has nowhere to go.
   def test_an_upload_removed_while_the_model_answers_does_not_stop_the_worker
     item = @inbox.add(@source, 'a.pdf')
-    worker = Frijolero::Inbox::Worker.new(@inbox) do
+    worker = Dineritos::Inbox::Worker.new(@inbox) do
       @inbox.discard(item.token)
       { account: 'AMEX' }
     end
@@ -137,7 +137,7 @@ class InboxTest < Minitest::Test
   def test_a_late_answer_keeps_the_choice_of_the_person
     item = @inbox.add(@source, 'a.pdf')
     after = []
-    worker = Frijolero::Inbox::Worker.new(@inbox, after: ->(token) { after << token }) do
+    worker = Dineritos::Inbox::Worker.new(@inbox, after: ->(token) { after << token }) do
       @inbox.record(item.token, account: 'AMEX', period: '2608')
       { account: 'BBVA', period: '2607' }
     end
@@ -153,7 +153,7 @@ class InboxTest < Minitest::Test
   def test_an_upload_answered_before_its_turn_costs_no_call
     item = @inbox.add(@source, 'a.pdf')
     calls = 0
-    worker = Frijolero::Inbox::Worker.new(@inbox) { calls += 1 }
+    worker = Dineritos::Inbox::Worker.new(@inbox) { calls += 1 }
     @inbox.record(item.token, account: 'AMEX', period: '2608')
 
     worker.work_one
@@ -164,7 +164,7 @@ class InboxTest < Minitest::Test
   # A request answers a "<Key> YYMM.pdf" at once, and does not wait behind the queue.
   def test_work_answers_one_upload_now
     after = []
-    worker = Frijolero::Inbox::Worker.new(@inbox, after: ->(token) { after << token }) { { account: 'AMEX' } }
+    worker = Dineritos::Inbox::Worker.new(@inbox, after: ->(token) { after << token }) { { account: 'AMEX' } }
     item = @inbox.add(@source, 'a.pdf') # after the worker, so its queue is empty
 
     assert_equal item.token, worker.work(item.token)
@@ -177,7 +177,7 @@ class InboxTest < Minitest::Test
     first = @inbox.add(@source, 'a.pdf')
     @inbox.record(first.token, 'account' => 'AMEX', 'period' => '2608', 'waits' => 'no es el siguiente')
     calls = 0
-    worker = Frijolero::Inbox::Worker.new(@inbox) { calls += 1 }
+    worker = Dineritos::Inbox::Worker.new(@inbox) { calls += 1 }
     twin = @inbox.add(@source, 'b.pdf')
 
     worker.work(twin.token)
@@ -190,7 +190,7 @@ class InboxTest < Minitest::Test
   def test_a_named_twin_keeps_the_answer_of_its_name
     first = @inbox.add(@source, 'a.pdf')
     @inbox.record(first.token, 'account' => 'AMEX', 'period' => '2608')
-    worker = Frijolero::Inbox::Worker.new(@inbox) { { account: 'BBVA', period: '2607' } } # as Classifier reads the name
+    worker = Dineritos::Inbox::Worker.new(@inbox) { { account: 'BBVA', period: '2607' } } # as Classifier reads the name
     named = @inbox.add(@source, 'BBVA 2607.pdf')
 
     worker.work(named.token)
@@ -201,7 +201,7 @@ class InboxTest < Minitest::Test
   def test_a_different_file_still_asks_the_model
     first = @inbox.add(@source, 'a.pdf')
     @inbox.record(first.token, 'account' => 'AMEX')
-    worker = Frijolero::Inbox::Worker.new(@inbox) { { account: 'BBVA' } }
+    worker = Dineritos::Inbox::Worker.new(@inbox) { { account: 'BBVA' } }
     item = @inbox.add(other_pdf, 'b.pdf')
 
     worker.work(item.token)
@@ -222,7 +222,7 @@ class InboxTest < Minitest::Test
     @inbox.add(@source, name).tap { |item| @inbox.record(item.token, 'account' => 'Zeus', 'period' => '2612') }
   end
 
-  def job(status, token) = Frijolero::Jobs::Job.new(id: SecureRandom.hex(8), label: 'Zeus 2612', token:, status:)
+  def job(status, token) = Dineritos::Jobs::Job.new(id: SecureRandom.hex(8), label: 'Zeus 2612', token:, status:)
 
   def statuses(jobs) = @inbox.rows(jobs).map { |row| [row.item.token, row.status] }
 
@@ -259,7 +259,7 @@ class InboxTest < Minitest::Test
     answered = @inbox.add(other_pdf, 'b.pdf') # another file: a twin would take its answer
     @inbox.record(answered.token, account: 'AMEX')
     seen = []
-    worker = Frijolero::Inbox::Worker.new(@inbox) do |pdf|
+    worker = Dineritos::Inbox::Worker.new(@inbox) do |pdf|
       seen << pdf
       { account: 'BBVA' }
     end

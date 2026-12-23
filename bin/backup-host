@@ -1,9 +1,10 @@
 #!/bin/bash
-# Copies a backup of Frijolero to the bucket: the database, a git bundle of each ledger
+# Copies a backup of Dineritos to the bucket: the database, a git bundle of each ledger
 # and each job log, in the one .tar.gz that bin/backup makes in the web container.
-# Installed on the server as /usr/local/bin/frijolero-backup by .kamal/hooks/post-deploy,
-# and run daily by /etc/cron.d/frijolero-backup. A lifecycle rule of the bucket deletes
-# each archive after 30 days.
+# Installed on the server as /usr/local/bin/dineritos-backup by .kamal/hooks/post-deploy,
+# and run daily by /etc/cron.d/dineritos-backup. A lifecycle rule of the bucket deletes
+# each archive after 30 days: it names frijolero/daily/, the first name of the app, and
+# dineritos/daily/ has the backups of the Rails app that had this name before.
 #
 # The PDFs are not in it: they are in the same bucket already. Nor are the uploads that
 # wait in the Bandeja (a person can upload them again), or the deploy keys (private
@@ -14,7 +15,7 @@ set -euo pipefail
 PATH="$PATH:/usr/local/bin"
 
 set -a
-source /etc/frijolero-backup.env
+source /etc/dineritos-backup.env
 set +a
 
 log() { echo "[$(date -u '+%F %T')] $*"; }
@@ -36,8 +37,8 @@ docker cp "$CONTAINER:$ARCHIVE" "$LOCAL"
 # Read it all once more on this side of the copy: an archive that uploads fine and
 # cannot be read is worse than a failure, because nothing tells you until you need it.
 CONTENTS=$(tar -tzf "$LOCAL")
-grep -qx './frijolero.sqlite3' <<<"$CONTENTS"
+grep -qx './dineritos.sqlite3' <<<"$CONTENTS"
 
-aws s3 cp --only-show-errors "$LOCAL" "s3://$B2_BUCKET/$SERVICE/daily/$(basename "$LOCAL")"
+aws s3 cp --only-show-errors "$LOCAL" "s3://$B2_BUCKET/frijolero/daily/$(basename "$LOCAL")"
 
 log "$(basename "$LOCAL"): $(du -h "$LOCAL" | cut -f1), $(grep -c '\.bundle$' <<<"$CONTENTS") ledgers"

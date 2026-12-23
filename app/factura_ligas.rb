@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The links of one tax document with the transactions of the ledger, from the page of
   # the document: POST /facturas/<uuid>/ligar writes the document in the `cfdi:` line of
   # each transaction that the person ticked, and /desligar takes it out. Reopens App.

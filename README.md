@@ -1,6 +1,6 @@
-# Frijolero
+# Dineritos
 
-Frijolero es una app web para la contabilidad personal. Convierte los estados
+Dineritos es una app web para la contabilidad personal. Convierte los estados
 de cuenta en PDF de bancos, tarjetas y casas de bolsa en archivos de Beancount.
 
 Así funciona:

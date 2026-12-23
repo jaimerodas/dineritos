@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Finds and swaps the raw text block of one top-level key in accounts.yaml,
   # so the file's comments survive an edit. Never parses YAML.
   module AccountBlock

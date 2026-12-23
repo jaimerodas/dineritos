@@ -11,7 +11,7 @@
                  'Tipo de comprobante' => (document_type(row) if invoice) }.compact
   terms = detail.facts.except('Fecha', 'Lugar de expedición', 'Folio fiscal', 'Timbrado')
   # The row of a payment receipt has what was paid, but the document's own Total is 0.
-  words = Frijolero::AmountWords.of(row['total'], row['currency']) if invoice && row['type'] != 'P'
+  words = Dineritos::AmountWords.of(row['total'], row['currency']) if invoice && row['type'] != 'P'
   check = { 'Certificado del emisor' => stamp[:certificate], 'Certificado del SAT' => stamp[:sat_certificate],
             'Fecha y hora de certificación' => detail.facts['Timbrado'],
             'RFC del proveedor de certificación' => stamp[:certifier] }.compact

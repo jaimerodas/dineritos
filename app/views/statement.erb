@@ -37,7 +37,7 @@
               <form method="post" action="<%= base %>/suggest"><button type="submit" data-busy="Pidiendo…">Sugerir cuentas</button></form>
             <% end %>
             <%# The rules touch only the unclassified postings, which are the rows of this page. %>
-            <% if File.exist?(Frijolero::Config.rules_path(account)) %><form method="post" action="<%= base %>/detail"><button type="submit">Aplicar reglas</button></form><% end %>
+            <% if File.exist?(Dineritos::Config.rules_path(account)) %><form method="post" action="<%= base %>/detail"><button type="submit">Aplicar reglas</button></form><% end %>
             <a href="<%= base %>">Cancelar</a>
           </div>
         <% end %>
@@ -98,7 +98,7 @@
                 given = review[:values][line]
                 given = {} unless given.is_a?(Hash)
                 error = review[:errors][line]
-                guessed = guesses[Frijolero::Suggestions.key(tx)] || []
+                guessed = guesses[Dineritos::Suggestions.key(tx)] || []
                 # The tax document that the row most likely paid. Its box starts ticked, and a form that came back keeps what the person left.
                 invoice = invoices[tx[:line]]
                 # What Cuenta classifies: the row's amount, or what an earlier split left without an account.
@@ -125,10 +125,10 @@
                     <label><input type="checkbox" name="choice[<%= line %>][rule]" value="1" class="remember"<% if given['rule'] %> checked<% end %>> Regla</label>
                     <button type="button" class="divide">Dividir</button>
                     <%# Shown only while Regla is ticked: the rule applies to every description that starts with it. %>
-                    <input name="choice[<%= line %>][pattern]" value="<%= h(given['pattern'] || Frijolero::StatementReview.pattern(tx[:description])) %>" class="pattern" aria-label="La regla aplica a lo que empieza con" spellcheck="false">
+                    <input name="choice[<%= line %>][pattern]" value="<%= h(given['pattern'] || Dineritos::StatementReview.pattern(tx[:description])) %>" class="pattern" aria-label="La regla aplica a lo que empieza con" spellcheck="false">
                   </div>
                   <%# What "Dividir" takes out of the row: each part is an account and an amount, and Cuenta keeps the rest. %>
-                  <div class="parts"><% Frijolero::TransactionFields.parts(given['parts']).each do |part_account, part_amount| %><%= erb :_review_part, layout: false, locals: { line: line, merchant: merchant, account: part_account, amount: part_amount } %><% end %></div>
+                  <div class="parts"><% Dineritos::TransactionFields.parts(given['parts']).each do |part_account, part_amount| %><%= erb :_review_part, layout: false, locals: { line: line, merchant: merchant, account: part_account, amount: part_amount } %><% end %></div>
                   <template><%= erb :_review_part, layout: false, locals: { line: line, merchant: merchant, account: '', amount: '' } %></template>
                   <%# reports.js shows it while the row has a part, with the subtraction. The server does the real one. %>
                   <p class="rest note" data-whole="<%= h(unclassified&.abs&.to_s('F')) %>" hidden>Cuenta se queda con <data></data> <%= h(tx[:currency]) %></p>

@@ -51,7 +51,7 @@ include:
     <form method="post" action="<%= h(ledger_path(action)) %>" data-yaml="<%= rules ? 'rules' : 'accounts' %>">
       <% if back %><input type="hidden" name="back" value="<%= h(back) %>"><% end %>
       <label for="content">Contenido</label>
-      <script type="application/json" class="accounts"><%= JSON.generate(Frijolero::LedgerAccounts.active).gsub('<', '\u003c') %></script>
+      <script type="application/json" class="accounts"><%= JSON.generate(Dineritos::LedgerAccounts.active).gsub('<', '\u003c') %></script>
       <textarea id="content" name="content" rows="30" spellcheck="false"<% if caret %> data-caret="<%= caret %>"<% end %>><%= h(content) %></textarea>
       <p class="actions"><button type="submit" class="primary">Guardar</button></p>
     </form>

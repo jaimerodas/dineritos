@@ -36,12 +36,12 @@ class DollarRatesTest < Minitest::Test
   def setup
     @dir = enter_test_ledger
     @log = StringIO.new
-    Frijolero::Log.sink = @log
+    Dineritos::Log.sink = @log
     @banxico = FakeBanxico.new(answer(ROWS))
   end
 
   def teardown
-    Frijolero::Log.sink = nil
+    Dineritos::Log.sink = nil
     leave_test_ledger
   end
 
@@ -55,8 +55,8 @@ class DollarRatesTest < Minitest::Test
 
   def update(token: 'secreto', today: TODAY)
     with_env('BANXICO_TOKEN' => token) do
-      Frijolero::LLM::Transport.stub(:new, ->(**options) { @banxico.open(**options) }) do
-        Frijolero::DollarRates.update(today: today)
+      Dineritos::LLM::Transport.stub(:new, ->(**options) { @banxico.open(**options) }) do
+        Dineritos::DollarRates.update(today: today)
       end
     end
   end
@@ -95,7 +95,7 @@ class DollarRatesTest < Minitest::Test
     update
 
     assert_equal %w[2026-08-31 2026-09-30 2026-10-31 2026-11-30],
-                 read('main.beancount').scan(Frijolero::DollarRates::PRICE).flatten
+                 read('main.beancount').scan(Dineritos::DollarRates::PRICE).flatten
   end
 
   # The app would write the same lines on each job into a file that rledger does not read.
@@ -138,7 +138,7 @@ class DollarRatesTest < Minitest::Test
 
   def test_a_failure_writes_nothing_and_goes_to_the_log
     write('main.beancount', OPENING)
-    failures = [Frijolero::LLM::NetworkError.new('sin red'), JSON::ParserError.new('no es JSON'), {},
+    failures = [Dineritos::LLM::NetworkError.new('sin red'), JSON::ParserError.new('no es JSON'), {},
                 answer(ROWS.first(2))]
     failures.each do |failure|
       @banxico = FakeBanxico.new(failure)

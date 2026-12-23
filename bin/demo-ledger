@@ -18,7 +18,7 @@ require 'yaml'
 require 'fileutils'
 
 $LOAD_PATH.unshift File.expand_path('../lib', __dir__)
-require 'frijolero'
+require 'dineritos'
 
 options = { persona: 'employee', income: 40_000, months: 24, seed: Random.new_seed % 100_000 }
 OptionParser.new do |o|
@@ -31,7 +31,7 @@ end.parse!(into: options)
 DIR = ARGV[0] or abort 'uso: bin/demo-ledger <dir> [opciones]'
 abort "#{DIR} ya existe" if File.exist?(DIR)
 
-Config = Frijolero::Config
+Config = Dineritos::Config
 
 # --- Catalog. Amounts are pesos at a 40,000 MXN take-home; `fixed` ones never scale.
 BASE_INCOME = 40_000
@@ -212,14 +212,14 @@ def statement(key, period, rows, uploaded_on)
   beancount = Config.statement_path(key, period, 'beancount')
   FileUtils.mkdir_p(File.dirname(json))
   File.write(json, JSON.pretty_generate({ 'transactions' => rows.sort_by { it['date'] } }))
-  stats = Frijolero::Detailer.new(json, Config.rules_path(key)).run
-  Frijolero::Pipeline.for(Config.accounts[key]).convert(json_path: json, output: beancount)
-  Frijolero::BeancountMerger.merge(beancount)
+  stats = Dineritos::Detailer.new(json, Config.rules_path(key)).run
+  Dineritos::Pipeline.for(Config.accounts[key]).convert(json_path: json, output: beancount)
+  Dineritos::BeancountMerger.merge(beancount)
   write_pdf(key, period)
   output = ["Extracted transactions (#{RNG.rand(20.0..90.0).round(1)}s)",
-            "Saved JSON: #{Frijolero::Log.short_path(json)}",
+            "Saved JSON: #{Dineritos::Log.short_path(json)}",
             "#{stats[:detailed].size} detailed", "#{stats[:remaining].size} remaining",
-            "Saved Beancount: #{Frijolero::Log.short_path(beancount)}", 'Merged into: main.beancount'].join("\n")
+            "Saved Beancount: #{Dineritos::Log.short_path(beancount)}", 'Merged into: main.beancount'].join("\n")
   started = Time.utc(uploaded_on.year, uploaded_on.month, uploaded_on.day, RNG.rand(8..22), RNG.rand(60))
   { id: SecureRandom.hex(8), label: "#{key} #{period}", status: 'ok', started_at: started.iso8601,
     finished_at: (started + RNG.rand(30..120)).iso8601, output: output }
@@ -233,7 +233,7 @@ git_env = ENV.keys.grep(/\AGIT_/).to_h { |k| [k, nil] }
 system(git_env, File.expand_path('new-ledger', __dir__), ledger, out: File::NULL, exception: true)
 # The single-user layout, with the job log and the PDFs next to the ledger: bin/dev
 # adopts it into DATA_DIR/ledgers/ on its first boot.
-Frijolero::Ledger.current = Frijolero::Ledger.new(id: 'demo', owner_id: 1, name: 'Demo', main_file: 'main.beancount',
+Dineritos::Ledger.current = Dineritos::Ledger.new(id: 'demo', owner_id: 1, name: 'Demo', main_file: 'main.beancount',
                                                   pdf_prefix: 'frijolero', dir: DIR, repo_dir: ledger)
 
 today = Date.today
@@ -242,12 +242,12 @@ months = (0...options[:months]).map { |i| last_month << (options[:months] - 1 - 
 first_date = Date.new(months.first.year, months.first.month, 21).prev_month # the first card statement starts here
 income_cents = options[:income] * 100
 
-accounts_yaml = ACCOUNTS.reduce('') { |text, (key, entry)| Frijolero::NewAccount.append_block(text, key, entry) }
+accounts_yaml = ACCOUNTS.reduce('') { |text, (key, entry)| Dineritos::NewAccount.append_block(text, key, entry) }
 File.write(Config.accounts_file, accounts_yaml)
 rules.each { |key, config| File.write(Config.rules_path(key), YAML.dump(config)) }
 opens = ACCOUNTS.values.map { it['beancount_account'] } + %w[Equity:Apertura Expenses:FIXME]
 opens += rules.values.flat_map { |c| c['start_with'].values.filter_map { it['account'] } }
-opens.uniq.sort.each { |account| Frijolero::NewAccount.add_open_line(Config.account_opens_file, first_date, account) }
+opens.uniq.sort.each { |account| Dineritos::NewAccount.add_open_line(Config.account_opens_file, first_date, account) }
 
 zeus = (income_cents * 1.5).round
 atenea = (income_cents * 3).round
@@ -313,11 +313,11 @@ failed = jobs.last.merge(id: SecureRandom.hex(8), status: 'failed', error: 'Runt
 jobs.insert(-2, failed)
 File.write(Config.jobs_file, "#{jobs.map { JSON.generate(it) }.join("\n")}\n")
 
-errors = Frijolero::Reports.check
+errors = Dineritos::Reports.check
 abort "rledger check: #{errors.map { "#{it[:message]} (#{it[:file]}:#{it[:line]})" }.join("\n")}" unless errors.empty?
 
 system(git_env, 'git', '-C', ledger, 'add', '-A', exception: true)
-system(git_env, 'git', '-C', ledger, '-c', 'user.name=Frijolero', '-c', 'user.email=frijolero@localhost',
+system(git_env, 'git', '-C', ledger, '-c', 'user.name=Dineritos', '-c', 'user.email=dineritos@localhost',
        '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Ledger de demostración', exception: true)
 puts "Ledger de demostración en #{ledger}: #{options[:persona]}, #{options[:income]} MXN al mes, " \
      "#{months.first.strftime('%Y-%m')} a #{last_month.strftime('%Y-%m')}, semilla #{options[:seed]}."

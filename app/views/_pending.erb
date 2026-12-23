@@ -4,19 +4,19 @@
   # A test that renders a view with no request has no params.
   answer = params && params[:pending]
 %>
-<% if Frijolero::Pending.on? %>
+<% if Dineritos::Pending.on? %>
   <%
-    held = Frijolero::Pending.messages
+    held = Dineritos::Pending.messages
     back = h(pending_here)
     failed = answer unless answer == 'ok'
   %>
   <aside class="held" aria-label="Varios cambios">
     <% if failed %><p class="status failed" role="alert">Guardado en el servidor, pero no se pudo subir: <%= h(failed) %></p><% end %>
     <% if held.empty? %>
-      <p><%= Frijolero::App::PENDING_ICON %> <b>Varios cambios.</b> <% unless failed %>Nada pendiente: cada cambio que guardes espera aquí.<% end %></p>
+      <p><%= Dineritos::App::PENDING_ICON %> <b>Varios cambios.</b> <% unless failed %>Nada pendiente: cada cambio que guardes espera aquí.<% end %></p>
     <% else %>
       <details>
-        <summary><%= Frijolero::App::PENDING_ICON %> <b>Varios cambios.</b> <span class="status pending"><%= held.size == 1 ? '1 pendiente' : "#{held.size} pendientes" %></span></summary>
+        <summary><%= Dineritos::App::PENDING_ICON %> <b>Varios cambios.</b> <span class="status pending"><%= held.size == 1 ? '1 pendiente' : "#{held.size} pendientes" %></span></summary>
         <ol><% held.each do |message| %><li><%= h(message.lines.first) %></li><% end %></ol>
       </details>
     <% end %>

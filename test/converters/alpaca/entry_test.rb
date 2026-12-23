@@ -6,7 +6,7 @@ require 'test_helper'
 # guarantees are what let the converter group corporate actions by adjacency and
 # keep reversal rows in the order the statement printed them.
 class AlpacaEntryTest < Minitest::Test
-  Entry = Frijolero::Converters::Alpaca::Entry
+  Entry = Dineritos::Converters::Alpaca::Entry
 
   def test_merges_all_four_tables
     stream = Entry.stream(

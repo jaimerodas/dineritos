@@ -3,7 +3,7 @@
 require 'date'
 require 'time'
 
-module Frijolero
+module Dineritos
   # One row in `usage` for each model call, with its cost. The owner of the ledger pays.
   module Usage
     # USD per 1 million tokens: input, cached input, output. That is the same number as

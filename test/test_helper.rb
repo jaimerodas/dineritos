@@ -31,9 +31,9 @@ module TestHelpers
   # Runs rustledger, the checker the app runs, and returns its output and status.
   # Skips the test when rustledger is not installed.
   def rledger(*args)
-    skip 'rledger not installed' unless system("command -v #{Frijolero::Config.rledger} > /dev/null 2>&1")
+    skip 'rledger not installed' unless system("command -v #{Dineritos::Config.rledger} > /dev/null 2>&1")
 
-    [IO.popen([Frijolero::Config.rledger, *args], err: %i[child out], &:read), $CHILD_STATUS]
+    [IO.popen([Dineritos::Config.rledger, *args], err: %i[child out], &:read), $CHILD_STATUS]
   end
 
   # Runs the block with `values` in ENV (nil unsets) and puts the old values back.
@@ -48,11 +48,11 @@ module TestHelpers
 
   def without_env(*keys, &) = with_env(keys.to_h { |k| [k, nil] }, &)
 
-  def s3_env = Frijolero::S3::ENV_KEYS.to_h { |k| [k, 'x'] }
+  def s3_env = Dineritos::S3::ENV_KEYS.to_h { |k| [k, 'x'] }
 
   # An App outside a request, for a test that renders one view. The views read the
   # request for ledger_path, so it gets an empty one.
-  def view_app = Frijolero::App.new!.tap { |app| app.request = Sinatra::Request.new(Rack::MockRequest.env_for('/')) }
+  def view_app = Dineritos::App.new!.tap { |app| app.request = Sinatra::Request.new(Rack::MockRequest.env_for('/')) }
 
   # The prefix that LedgerScope gives the requests of one ledger. A web test passes
   # 'SCRIPT_NAME' => LEDGER_ROOT in the env to get a page as production serves it.
@@ -70,7 +70,7 @@ module TestHelpers
   def assert_ledger_links(html)
     stray = html.scan(%r{(?:href|action|src)="(/[^"]*)"}).flatten.reject do |path|
       path.start_with?("#{LEDGER_ROOT}/") || path.match?(OUTSIDE_LEDGERS) ||
-        File.file?(File.join(Frijolero::App.public_folder, path[/\A[^?#]*/]))
+        File.file?(File.join(Dineritos::App.public_folder, path[/\A[^?#]*/]))
     end
     assert_empty stray, 'links outside the ledger'
   end
@@ -80,11 +80,11 @@ module TestHelpers
   # leave_test_ledger undoes it. The ledger has no row: with_db_ledger is for the
   # tests that need the database.
   def enter_test_ledger(main_file: 'main.beancount')
-    @test_ledger_before = [Thread.current[:frijolero_ledger], ENV.fetch('DATA_DIR', nil)]
+    @test_ledger_before = [Thread.current[:dineritos_ledger], ENV.fetch('DATA_DIR', nil)]
     @test_data_dir = Dir.mktmpdir
     ENV['DATA_DIR'] = @test_data_dir
     dir = File.join(@test_data_dir, 'ledgers', 'test')
-    Frijolero::Ledger.current = Frijolero::Ledger.new(id: 'test', owner_id: 1, name: 'Prueba', main_file: main_file,
+    Dineritos::Ledger.current = Dineritos::Ledger.new(id: 'test', owner_id: 1, name: 'Prueba', main_file: main_file,
                                                       pdf_prefix: 'frijolero', dir: dir,
                                                       repo_dir: File.join(dir, 'repo'))
     FileUtils.mkdir_p(File.join(dir, 'repo', 'config'))
@@ -94,7 +94,7 @@ module TestHelpers
   def leave_test_ledger
     FileUtils.rm_rf(@test_data_dir)
     ledger, data_dir = @test_ledger_before
-    Frijolero::Ledger.current = ledger
+    Dineritos::Ledger.current = ledger
     data_dir ? ENV['DATA_DIR'] = data_dir : ENV.delete('DATA_DIR')
   end
 
@@ -115,11 +115,11 @@ module TestHelpers
 
   def add_ledger_row(main_file = 'main.beancount')
     now = Time.now.utc.iso8601
-    owner = Frijolero::DB.insert("INSERT INTO users (email, role, status, created_at) VALUES (?, 'admin', 'active', ?)",
+    owner = Dineritos::DB.insert("INSERT INTO users (email, role, status, created_at) VALUES (?, 'admin', 'active', ?)",
                                  'admin@example.com', now)
-    Frijolero::DB.execute('INSERT INTO ledgers (id, owner_id, name, main_file, pdf_prefix, created_at) ' \
+    Dineritos::DB.execute('INSERT INTO ledgers (id, owner_id, name, main_file, pdf_prefix, created_at) ' \
                           "VALUES ('test', ?, 'Prueba', ?, 'frijolero', ?)", owner, main_file, now)
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
   end
 
   CFDI_RFC = 'PEPJ800101AB1'
@@ -127,11 +127,11 @@ module TestHelpers
   # Stores an invented tax document in the test ledger: fixtures/cfdi/<name>.xml with `changes`
   # ({ text => text }). The ledger gets its row and the RFC of the fixtures when it has none.
   def store_cfdi(name, changes = {})
-    add_ledger_row unless Frijolero::DB.first("SELECT 1 FROM ledgers WHERE id = 'test'")
-    Frijolero::Ledger.update('test', rfc: CFDI_RFC)
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
+    add_ledger_row unless Dineritos::DB.first("SELECT 1 FROM ledgers WHERE id = 'test'")
+    Dineritos::Ledger.update('test', rfc: CFDI_RFC)
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
     xml = changes.reduce(File.read(fixture_path("cfdi/#{name}.xml"))) { |text, (from, to)| text.sub(from, to) }
-    Frijolero::Cfdis.store(xml, pdfs: Frijolero::LocalPdfs.new(File.join(ENV.fetch('DATA_DIR'), 'pdfs')))
+    Dineritos::Cfdis.store(xml, pdfs: Dineritos::LocalPdfs.new(File.join(ENV.fetch('DATA_DIR'), 'pdfs')))
   end
 
   def with_db_ledger(**)

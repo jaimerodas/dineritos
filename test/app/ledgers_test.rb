@@ -14,25 +14,25 @@ class LedgersTest < Minitest::Test
   include LedgerRepoTestGit
   include FakeGithub
 
-  def app = Frijolero::Ledgers.new(->(_env) { [200, {}, ['abajo']] })
+  def app = Dineritos::Ledgers.new(->(_env) { [200, {}, ['abajo']] })
 
   def setup
-    @frijolero_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    @dineritos_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
     @tmp = Dir.mktmpdir
     enter_db_ledger # 'test', connected, owned by admin@example.com
-    Frijolero::Ledger.current = nil # the pages outside a ledger have none
-    @owner = Frijolero::Users.find_by_email('admin@example.com')
-    env 'frijolero.user', @owner
+    Dineritos::Ledger.current = nil # the pages outside a ledger have none
+    @owner = Dineritos::Users.find_by_email('admin@example.com')
+    env 'dineritos.user', @owner
   end
 
   def teardown
     leave_test_ledger
     FileUtils.remove_entry(@tmp)
-    assert_equal @frijolero_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    assert_equal @dineritos_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
   end
 
   def test_root_without_a_ledger_is_the_new_ledger_page
-    env 'frijolero.user', user('nuevo@example.com')
+    env 'dineritos.user', user('nuevo@example.com')
 
     get '/'
 
@@ -49,9 +49,9 @@ class LedgersTest < Minitest::Test
   end
 
   def test_root_with_several_ledgers_lists_them
-    other = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Negocio')
+    other = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Negocio')
     FileUtils.mkdir_p(other.repo_dir)
-    mine = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    mine = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
 
     get '/'
 
@@ -67,8 +67,8 @@ class LedgersTest < Minitest::Test
   # Its pages would break: the list says what is missing instead.
   def test_root_with_one_ledger_not_connected_lists_it
     newcomer = user('nuevo@example.com')
-    mine = Frijolero::Ledger.create(owner_id: newcomer.id, name: 'Mío')
-    env 'frijolero.user', newcomer
+    mine = Dineritos::Ledger.create(owner_id: newcomer.id, name: 'Mío')
+    env 'dineritos.user', newcomer
 
     get '/'
 
@@ -103,12 +103,12 @@ class LedgersTest < Minitest::Test
       assert_equal 422, last_response.status, path
       assert_includes last_response.body, 'class="error"', path
     end
-    assert_equal ['test'], Frijolero::Ledger.owned_by(@owner.id).map(&:id)
+    assert_equal ['test'], Dineritos::Ledger.owned_by(@owner.id).map(&:id)
   end
 
   # Each ledger holds two threads from boot, so one person cannot make them without end.
   def test_a_person_has_at_most_five_ledgers
-    4.times { |i| Frijolero::Ledger.create(owner_id: @owner.id, name: "L#{i}") }
+    4.times { |i| Dineritos::Ledger.create(owner_id: @owner.id, name: "L#{i}") }
 
     %w[/ledgers /ledgers/repo].each do |path|
       post path, name: 'Otro'
@@ -116,7 +116,7 @@ class LedgersTest < Minitest::Test
       assert_equal 422, last_response.status, path
       assert_includes last_response.body, 'class="error"', path
     end
-    assert_equal 5, Frijolero::Ledger.owned_by(@owner.id).size
+    assert_equal 5, Dineritos::Ledger.owned_by(@owner.id).size
   end
 
   def test_own_repo_makes_a_key_and_asks_for_the_url
@@ -136,7 +136,7 @@ class LedgersTest < Minitest::Test
 
   # Puma gives the path as a binary string, which SQLite would compare as a BLOB.
   def test_the_id_of_a_binary_path_finds_its_ledger
-    ledger = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    ledger = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
     path = "/ledgers/#{ledger.id}/connect"
 
     get path, {}, 'PATH_INFO' => path.b
@@ -147,26 +147,26 @@ class LedgersTest < Minitest::Test
   # A repo just made on GitHub: the template goes up as its first commit.
   def test_connect_an_empty_repo_pushes_the_template
     run_git(@tmp, 'init', '-q', '--bare', '-b', 'main', 'vacio.git')
-    ledger = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    ledger = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
 
     with_fake_ssh { post "/ledgers/#{ledger.id}/connect", url: ' git@github.com:vacio.git ' }
 
     assert_equal 303, last_response.status
     assert_equal "/l/#{ledger.id}/", URI(last_response.location).path
-    assert_equal 'Configuración de Frijolero', run_git(File.join(@tmp, 'vacio.git'), 'log', '-1', '--format=%s').strip
+    assert_equal 'Configuración de Dineritos', run_git(File.join(@tmp, 'vacio.git'), 'log', '-1', '--format=%s').strip
     assert_equal({ 'main_file' => 'main.beancount', 'remote_url' => 'git@github.com:vacio.git' }, row(ledger))
   end
 
   # A ledger that exists keeps its main file, and gets the config files on top.
   def test_connect_a_ledger_keeps_its_main_file
     seed_repo('ledger.git', 'ledger.beancount' => "2020-01-01 open Assets:Banco\n")
-    ledger = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    ledger = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
 
     with_fake_ssh { post "/ledgers/#{ledger.id}/connect", url: 'git@github.com:ledger.git' }
 
     assert_equal 303, last_response.status
     assert_equal 'ledger.beancount', row(ledger)['main_file']
-    assert_equal "Configuración de Frijolero\nmío\n",
+    assert_equal "Configuración de Dineritos\nmío\n",
                  run_git(File.join(@tmp, 'ledger.git'), 'log', '--format=%s')
     assert_path_exists File.join(ledger.repo_dir, 'config', 'accounts.yaml')
   end
@@ -174,7 +174,7 @@ class LedgersTest < Minitest::Test
   # The name that the person typed wins over the title of the repo.
   def test_connect_writes_the_name_as_the_title
     seed_repo('ledger.git', 'ledger.beancount' => %(option "title" "Viejo"\n2020-01-01 open Assets:Banco\n))
-    ledger = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    ledger = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
 
     with_fake_ssh { post "/ledgers/#{ledger.id}/connect", url: 'git@github.com:ledger.git' }
 
@@ -184,7 +184,7 @@ class LedgersTest < Minitest::Test
 
   # The usual failure: the deploy key is not in the repo yet. The person can try again.
   def test_a_failed_clone_shows_the_form_again
-    ledger = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    ledger = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
 
     with_fake_ssh { post "/ledgers/#{ledger.id}/connect", url: 'git@github.com:no-existe.git' }
 
@@ -200,7 +200,7 @@ class LedgersTest < Minitest::Test
   end
 
   def test_a_url_that_is_not_ssh_to_a_known_host_shows_the_form_again
-    ledger = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    ledger = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
     seed_repo('ledger.git', 'main.beancount' => '')
 
     with_fake_ssh { post "/ledgers/#{ledger.id}/connect", url: File.join(@tmp, 'ledger.git') }
@@ -220,7 +220,7 @@ class LedgersTest < Minitest::Test
 
   # The same answer as an unknown id, so a guess learns nothing.
   def test_another_users_ledger_is_the_same_404_as_an_unknown_id
-    foreign = Frijolero::Ledger.create(owner_id: user('b@example.com').id, name: 'Ajeno')
+    foreign = Dineritos::Ledger.create(owner_id: user('b@example.com').id, name: 'Ajeno')
 
     %i[get post].each do |method|
       send(method, '/ledgers/nope0000/connect', url: 'git@github.com:vacio.git')
@@ -237,15 +237,15 @@ class LedgersTest < Minitest::Test
   private
 
   # The owner's one ledger besides 'test'. Both can have the same created_at.
-  def new_ledger = Frijolero::Ledger.owned_by(@owner.id).find { |ledger| ledger.id != 'test' }
+  def new_ledger = Dineritos::Ledger.owned_by(@owner.id).find { |ledger| ledger.id != 'test' }
 
   def user(email)
-    Frijolero::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)", email,
+    Dineritos::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)", email,
                          Time.now.utc.iso8601)
-    Frijolero::Users.find_by_email(email)
+    Dineritos::Users.find_by_email(email)
   end
 
-  def row(ledger) = Frijolero::DB.first('SELECT main_file, remote_url FROM ledgers WHERE id = ?', ledger.id)
+  def row(ledger) = Dineritos::DB.first('SELECT main_file, remote_url FROM ledgers WHERE id = ?', ledger.id)
 
   # A bare repo in @tmp with one commit of `files`, as the person's own repo on GitHub.
   def seed_repo(name, files)

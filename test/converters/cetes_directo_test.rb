@@ -120,7 +120,7 @@ class CetesDirectoConverterTest < Minitest::Test
   def test_unset_targets_post_to_fixme
     io = StringIO.new
     input = fixture_path('sample_cetes_directo.json')
-    Frijolero::Converters::CetesDirecto.new(input: input, account: ACCOUNT).run_to(io)
+    Dineritos::Converters::CetesDirecto.new(input: input, account: ACCOUNT).run_to(io)
 
     assert_includes io.string, "  Income:FIXME  -500.00 MXN\n"
     assert_includes io.string, "  Expenses:FIXME  75.00 MXN\n"
@@ -128,7 +128,7 @@ class CetesDirectoConverterTest < Minitest::Test
 
   def test_initializer_raises_without_account
     assert_raises ArgumentError do
-      Frijolero::Converters::CetesDirecto.new(input: 'test.json', account: nil)
+      Dineritos::Converters::CetesDirecto.new(input: 'test.json', account: nil)
     end
   end
 
@@ -143,13 +143,13 @@ class CetesDirectoConverterTest < Minitest::Test
       input = File.join(dir, 'in.json')
       File.write(input, JSON.generate(data))
       io = StringIO.new
-      Frijolero::Converters::CetesDirecto.new(input: input, account: ACCOUNT, targets: targets).run_to(io)
+      Dineritos::Converters::CetesDirecto.new(input: input, account: ACCOUNT, targets: targets).run_to(io)
       io.string
     end
   end
 
   def targets
-    Frijolero::Converters::AccountTargets.new(
+    Dineritos::Converters::AccountTargets.new(
       counterpart: 'Assets:BBVA',
       interest: 'Income:Interest',
       tax: 'Expenses:Taxes:ISR',

@@ -2,7 +2,7 @@
 
 require 'bigdecimal'
 
-module Frijolero
+module Dineritos
   module Beancount
     # Transaction's "Dividir": one posting becomes two, and the transaction balances as before.
     module Splitting

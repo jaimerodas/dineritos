@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The files that rledger reads for the current ledger: the main file and every file that
   # it includes, recursively, as real paths. Every ledger of the volume is its owner's data,
   # so this runs before each rledger call: a path that leaves the ledger (symlinks resolved)
@@ -160,7 +160,7 @@ module Frijolero
       def odd!(path, where, glob)
         return unless path.match?(glob ? ODD_GLOB : ODD_PATH)
 
-        raise Unsafe.new(*where, %("#{path}" usa [ ] { } o \\, que Frijolero no revisa))
+        raise Unsafe.new(*where, %("#{path}" usa [ ] { } o \\, que Dineritos no revisa))
       end
 
       def real(path, dir)

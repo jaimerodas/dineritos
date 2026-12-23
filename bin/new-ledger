@@ -1,11 +1,11 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Crea un ledger para Frijolero, o prepara uno que ya existe. Agrega lo que
+# Crea un ledger para Dineritos, o prepara uno que ya existe. Agrega lo que
 # falte: config/accounts.yaml, config/rules/, accounts/ y, si el directorio no
 # tiene ningún .beancount, main.beancount. Nunca toca un archivo que ya está.
 # Hace git init si hace falta y un commit con lo agregado. Los prompts son de la
-# app (prompts/), no del ledger. El trabajo lo hace Frijolero::NewLedger, el mismo
+# app (prompts/), no del ledger. El trabajo lo hace Dineritos::NewLedger, el mismo
 # que usa la app.
 #
 # Uso: bin/new-ledger <directorio>
@@ -20,7 +20,7 @@ abort 'uso: bin/new-ledger <directorio>' if dir.empty?
 
 fresh = !File.directory?(dir)
 message = nil
-main = Frijolero::NewLedger.prepare(dir) { |committed| message = committed }
+main = Dineritos::NewLedger.prepare(dir) { |committed| message = committed }
 unless message
   puts "#{dir} ya tiene todo: nada que agregar."
   exit

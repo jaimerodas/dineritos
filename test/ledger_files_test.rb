@@ -5,8 +5,8 @@ require 'test_helper'
 class LedgerFilesTest < Minitest::Test
   include TestHelpers
 
-  LedgerFiles = Frijolero::LedgerFiles
-  Reports = Frijolero::Reports
+  LedgerFiles = Dineritos::LedgerFiles
+  Reports = Dineritos::Reports
 
   # A temp ledger as the current ledger, with `main` as its main file. Yields the repo
   # directory as a real path, the way LedgerFiles answers.
@@ -154,7 +154,7 @@ class LedgerFilesTest < Minitest::Test
   end
 
   def test_a_path_with_a_nul_is_refused
-    with_main(%(include "a\0b"\n2020-01-02 document Assets:A "a\0b"\n)) { assert_refused 'Frijolero no revisa' }
+    with_main(%(include "a\0b"\n2020-01-02 document Assets:A "a\0b"\n)) { assert_refused 'Dineritos no revisa' }
   end
 
   # A payee, a comment and a metadata line are not directives.
@@ -179,7 +179,7 @@ class LedgerFilesTest < Minitest::Test
   # rledger and Ruby read these differently, so the files that the walk reads could be others.
   def test_a_path_with_brackets_braces_or_a_backslash_is_refused
     ['{a,b}*.beancount', '[ab].beancount', 'a\\/b.beancount'].each do |pattern|
-      with_main(%(include "#{pattern}"\n)) { assert_refused 'Frijolero no revisa' }
+      with_main(%(include "#{pattern}"\n)) { assert_refused 'Dineritos no revisa' }
     end
   end
 

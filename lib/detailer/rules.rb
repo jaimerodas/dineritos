@@ -5,7 +5,7 @@ require 'yaml'
 
 require_relative '../period'
 
-module Frijolero
+module Dineritos
   class Detailer
     # Pure matching engine for detailer YAML. Knows nothing about where a
     # transaction came from, so both the JSON detailer and the beancount

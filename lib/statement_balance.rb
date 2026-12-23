@@ -3,7 +3,7 @@
 require 'date'
 require 'json'
 
-module Frijolero
+module Dineritos
   # The `balance` line at the end of a Default or Multi statement, from the closing balance that
   # the PDF prints. 22 AMEX statements (November 2026) showed why it is not the day after the
   # close: the next statement can hold a charge dated on the closing day, and in 3 of 20 months

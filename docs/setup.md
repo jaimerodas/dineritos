@@ -21,9 +21,9 @@ muestran el error y lo demás funciona.
 6. Presiona "Dar de alta una cuenta" y llena la forma.
 
 `bin/dev` no necesita `.env`. La primera vez, crea un ledger en
-`~/.local/share/frijolero/ledger` con `bin/new-ledger`. Ese ledger no tiene
+`~/.local/share/dineritos/ledger` con `bin/new-ledger`. Ese ledger no tiene
 remoto, así que cada commit se queda en él. Los PDF quedan en
-`~/.local/share/frijolero/pdfs`.
+`~/.local/share/dineritos/pdfs`.
 
 ### Extraer estados de cuenta
 
@@ -42,7 +42,7 @@ el PDF, con la cuenta y el periodo que elijas.
 
 ### Si ya tienes un ledger
 
-Un ledger de Beancount que ya existe sirve tal cual. Frijolero le agrega
+Un ledger de Beancount que ya existe sirve tal cual. Dineritos le agrega
 `config/` y no toca lo demás.
 
 1. Corre `bin/new-ledger <ruta de tu ledger>`.
@@ -159,7 +159,7 @@ El servidor recibe un commit del ledger en la siguiente corrida. El botón
 mismo:
 
 ```bash
-kamal app exec --reuse 'bundle exec ruby -Ilib -e "require %q(frijolero); Frijolero::Ledger.all.each { |l| Frijolero::LedgerRepo.for(l).pull }"'
+kamal app exec --reuse 'bundle exec ruby -Ilib -e "require %q(dineritos); Dineritos::Ledger.all.each { |l| Dineritos::LedgerRepo.for(l).pull }"'
 ```
 
 ### Respaldos
@@ -176,11 +176,11 @@ todos. Si el volumen todavía no tiene un ledger, crea `/data/ledger` antes
 con `bin/new-ledger`. El primer arranque lo adopta.
 
 ```bash
-docker build -t frijolero .
-mkdir -p ~/.local/share/frijolero && chmod 777 ~/.local/share/frijolero
-docker run --rm -p 9292:9292 -v ~/.local/share/frijolero:/data \
+docker build -t dineritos .
+mkdir -p ~/.local/share/dineritos && chmod 777 ~/.local/share/dineritos
+docker run --rm -p 9292:9292 -v ~/.local/share/dineritos:/data \
   -e SESSION_SECRET="$(openssl rand -hex 64)" -e APP_URL=http://localhost:9292 \
-  -e DATA_DIR=/data -e ADMIN_EMAIL=yo@example.com -e OPENAI_API_KEY=... frijolero
+  -e DATA_DIR=/data -e ADMIN_EMAIL=yo@example.com -e OPENAI_API_KEY=... dineritos
 ```
 
 Sin `POSTMARK_API_TOKEN`, el enlace para entrar sale en la salida del contenedor.
@@ -306,9 +306,9 @@ Facturas muestra tus CFDI: las facturas que emitiste y recibiste, tus recibos
 de nómina y tus constancias de retenciones (intereses, dividendos). El SAT los
 entrega con su servicio de Descarga Masiva, que pide tu e.firma. Por eso
 `bin/cfdi` corre en tu computadora: baja los documentos del SAT y los sube a
-Frijolero.
+Dineritos.
 
-La app no guarda tu e.firma ni su contraseña, y no las recibe. A Frijolero solo
+La app no guarda tu e.firma ni su contraseña, y no las recibe. A Dineritos solo
 llegan los XML.
 
 ### Antes de empezar
@@ -332,17 +332,17 @@ bin/cfdi
 Hace cuatro preguntas y revisa cada respuesta en el momento. En las de sí o no
 y en las listas, Enter toma la opción marcada y las flechas la cambian:
 
-1. La dirección de tu Frijolero. Propone la de `config/deploy.yml`, y Enter la
+1. La dirección de tu Dineritos. Propone la de `config/deploy.yml`, y Enter la
    acepta.
 2. Tu e.firma. Si está en 1Password, dices una parte del nombre del elemento, y
    `bin/cfdi` encuentra ahí el certificado (.cer), la llave (.key) y la
    contraseña. Si no, das las rutas de los dos archivos, y la contraseña te la
    pide en cada corrida. Luego abre la llave, para confirmar que todo coincide.
-3. El token de Frijolero: su lugar en 1Password, o el token mismo. Revisa que
+3. El token de Dineritos: su lugar en 1Password, o el token mismo. Revisa que
    el ledger del token sea el de tu RFC.
 4. La carpeta donde se guardan los zips del SAT.
 
-Las respuestas quedan en `~/.config/frijolero/cfdi.json`. Ahí no está tu
+Las respuestas quedan en `~/.config/dineritos/cfdi.json`. Ahí no está tu
 e.firma ni su contraseña: solo las rutas o los lugares de 1Password. Un token
 que no está en 1Password sí queda en ese archivo, que solo tú puedes leer.
 
@@ -357,7 +357,7 @@ bin/cfdi
 
 Con 1Password, lo único que haces es desbloquearlo. Cada corrida:
 
-1. Pregunta a Frijolero la fecha de tu última factura recibida, emitida y
+1. Pregunta a Dineritos la fecha de tu última factura recibida, emitida y
    constancia de retenciones. Pide al SAT desde tres días antes de esa fecha,
    porque una factura puede timbrarse hasta 72 horas después, y hasta ayer. Si
    el ledger no tiene documentos, pide seis años, que es lo más que el SAT
@@ -365,7 +365,7 @@ Con 1Password, lo único que haces es desbloquearlo. Cada corrida:
 2. Presenta una solicitud por cada tipo y muestra cómo va cada una: qué pasa,
    cuánto lleva y cuándo vuelve a consultar. El SAT tarda de segundos a días.
 3. Baja los zips y los guarda en tu carpeta.
-4. Sube cada XML a Frijolero, con una barra que dice cuántos van, a qué ritmo y
+4. Sube cada XML a Dineritos, con una barra que dice cuántos van, a qué ritmo y
    cuánto falta, y lista los documentos nuevos.
 
 Toda la corrida es una sola pantalla que se actualiza en su lugar, con el

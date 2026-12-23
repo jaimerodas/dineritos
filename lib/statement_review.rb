@@ -3,7 +3,7 @@
 require 'yaml'
 require_relative 'review_row'
 
-module Frijolero
+module Dineritos
   # Revisar's save, on the parsed blocks of one statement: the account, payee and narration that the
   # person chose for each unclassified row, the rules to remember, and then the account's rules, old
   # and new, on the rows left. It writes nothing: the route checks the ledger and commits.

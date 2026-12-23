@@ -12,7 +12,7 @@ module CfdiCli
   #
   # A request is a hash: 'kind' (recibidos, emitidos, retenciones), 'from', 'to', 'id',
   # 'at', 'state' (waiting, done, empty, failed), 'documents', 'packages', and 'uploaded',
-  # the packages that Frijolero has.
+  # the packages that Dineritos has.
   class Requests
     def initialize(folder)
       @folder = folder
@@ -38,7 +38,7 @@ module CfdiCli
       end
     end
 
-    # The zips that the SAT gave and Frijolero does not have yet.
+    # The zips that the SAT gave and Dineritos does not have yet.
     def pending
       @all.flat_map { |request| (request['packages'] - request['uploaded']).map { |package| [request, package] } }
     end

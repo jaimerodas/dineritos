@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Accounts list, per-account config, and the per-account PDF history.
   # Reopens App to keep app.rb a table of contents.
   class App

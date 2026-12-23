@@ -4,7 +4,7 @@ require 'fileutils'
 require 'open3'
 require 'shellwords'
 
-module Frijolero
+module Dineritos
   # The ledger clone on the volume. `git` as a shell command, nothing clever.
   class LedgerRepo
     class Error < StandardError; end
@@ -17,7 +17,7 @@ module Frijolero
     # core.symlinks=false on every call, not only in the config of a clone: the first ledger
     # and a template ledger with a remote added later have none, and a pull from the
     # person's remote must not make a symlink there either.
-    CONFIG_FLAGS = ['-c', 'user.name=Frijolero', '-c', 'user.email=frijolero@localhost', '-c', 'commit.gpgsign=false',
+    CONFIG_FLAGS = ['-c', 'user.name=Dineritos', '-c', 'user.email=dineritos@localhost', '-c', 'commit.gpgsign=false',
                     '-c', 'core.symlinks=false'].freeze
     KNOWN_HOSTS = File.expand_path('../config/known_hosts', __dir__)
     HOSTS = File.readlines(KNOWN_HOSTS, chomp: true).reject { |line| line.empty? || line.start_with?('#') }
@@ -35,7 +35,7 @@ module Frijolero
       # which the person has given to GitHub already. Returns the public key line.
       def keygen(path)
         _out, err, status = Open3.capture3(ENV.slice(*CLEAN_ENV), 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '',
-                                           '-C', 'frijolero', '-f', path, unsetenv_others: true)
+                                           '-C', 'dineritos', '-f', path, unsetenv_others: true)
         raise Error, "ssh-keygen: #{err.strip}" unless status.success?
 
         File.read("#{path}.pub").chomp
@@ -66,7 +66,7 @@ module Frijolero
         return if repo.git('rev-list', '-n1', '--all').empty?
 
         files = repo.git('ls-tree', '-r', '-l', 'HEAD').lines.sum { |line| line.split[3].to_i }
-        raise Error, 'El repo pesa más de 100 MB: Frijolero no lo clona' if files + bytes(dir) > MAX_CLONE_BYTES
+        raise Error, 'El repo pesa más de 100 MB: Dineritos no lo clona' if files + bytes(dir) > MAX_CLONE_BYTES
 
         repo.git('checkout', '-q')
       rescue Error

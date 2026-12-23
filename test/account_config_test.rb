@@ -10,10 +10,10 @@ class AccountConfigTest < Minitest::Test
 
   # The closing whose 15 days before fall in the month: the classifier's rule, backwards.
   def test_closing_is_the_cutoff_that_closes_the_statement_of_a_month
-    assert_equal Date.new(2026, 10, 3), Frijolero::AccountConfig.closing('2609', 3)
-    assert_equal Date.new(2026, 9, 16), Frijolero::AccountConfig.closing('2609', 16)
-    assert_equal Date.new(2026, 9, 30), Frijolero::AccountConfig.closing('2609', nil)
-    assert_equal Date.new(2026, 2, 28), Frijolero::AccountConfig.closing('2602', 30)
+    assert_equal Date.new(2026, 10, 3), Dineritos::AccountConfig.closing('2609', 3)
+    assert_equal Date.new(2026, 9, 16), Dineritos::AccountConfig.closing('2609', 16)
+    assert_equal Date.new(2026, 9, 30), Dineritos::AccountConfig.closing('2609', nil)
+    assert_equal Date.new(2026, 2, 28), Dineritos::AccountConfig.closing('2602', 30)
   end
 
   def test_record_cutoff_writes_the_day_once_and_keeps_the_rest_of_the_file
@@ -21,8 +21,8 @@ class AccountConfigTest < Minitest::Test
       path = File.join(dir, 'config', 'accounts.yaml')
       File.write(path, "# top\nAMEX:\n  beancount_account: \"Liabilities:Amex\"\n# tail\nBBVA:\n  cutoff_day: 22\n")
 
-      Frijolero::AccountConfig.record_cutoff('AMEX', Date.new(2026, 9, 3))
-      Frijolero::AccountConfig.record_cutoff('BBVA', Date.new(2026, 8, 23))
+      Dineritos::AccountConfig.record_cutoff('AMEX', Date.new(2026, 9, 3))
+      Dineritos::AccountConfig.record_cutoff('BBVA', Date.new(2026, 8, 23))
 
       expected = "# top\nAMEX:\n  beancount_account: \"Liabilities:Amex\"\n  cutoff_day: 3\n" \
                  "# tail\nBBVA:\n  cutoff_day: 22\n"
@@ -34,34 +34,34 @@ class AccountConfigTest < Minitest::Test
     with_ledger_dir do |dir|
       File.write(File.join(dir, 'config', 'accounts.yaml'), "CETES:\n  beancount_account: \"Assets:Cetes\"\n")
 
-      Frijolero::AccountConfig.record_cutoff('CETES', Date.new(2026, 2, 28))
+      Dineritos::AccountConfig.record_cutoff('CETES', Date.new(2026, 2, 28))
 
-      assert_equal 31, Frijolero::Config.accounts['CETES']['cutoff_day']
+      assert_equal 31, Dineritos::Config.accounts['CETES']['cutoff_day']
     end
   end
 
   def test_parse_filename_with_space_separator
-    result = Frijolero::AccountConfig.parse_filename('Amex 2501.pdf')
+    result = Dineritos::AccountConfig.parse_filename('Amex 2501.pdf')
     assert_equal %w[Amex 2501], result
   end
 
   def test_parse_filename_with_multi_word_account
-    result = Frijolero::AccountConfig.parse_filename('BBVA TDC 2501.pdf')
+    result = Dineritos::AccountConfig.parse_filename('BBVA TDC 2501.pdf')
     assert_equal ['BBVA TDC', '2501'], result
   end
 
   def test_parse_filename_with_underscore_separator_is_unparseable
-    result = Frijolero::AccountConfig.parse_filename('Amex_2501.json')
+    result = Dineritos::AccountConfig.parse_filename('Amex_2501.json')
     assert_nil result
   end
 
   def test_parse_filename_with_invalid_format
-    result = Frijolero::AccountConfig.parse_filename('invalid.pdf')
+    result = Dineritos::AccountConfig.parse_filename('invalid.pdf')
     assert_nil result
   end
 
   def test_parse_filename_strips_path
-    result = Frijolero::AccountConfig.parse_filename('/path/to/Amex 2501.pdf')
+    result = Dineritos::AccountConfig.parse_filename('/path/to/Amex 2501.pdf')
     assert_equal %w[Amex 2501], result
   end
 
@@ -75,15 +75,15 @@ class AccountConfigTest < Minitest::Test
           closed: true
       YAML
 
-      assert_equal ['AMEX'], Frijolero::AccountConfig.active.keys
-      assert_equal ['AMEX'], Frijolero::AccountConfig.descriptions.keys
-      assert_equal 'Liabilities:OldCard', Frijolero::Config.accounts['Old Card']['beancount_account']
+      assert_equal ['AMEX'], Dineritos::AccountConfig.active.keys
+      assert_equal ['AMEX'], Dineritos::AccountConfig.descriptions.keys
+      assert_equal 'Liabilities:OldCard', Dineritos::Config.accounts['Old Card']['beancount_account']
     end
   end
 
   def test_descriptions_fall_back_to_key
     with_accounts_config do
-      descriptions = Frijolero::AccountConfig.descriptions
+      descriptions = Dineritos::AccountConfig.descriptions
       assert_equal 'Amex credit card, MXN', descriptions['Amex']
       assert_equal 'BBVA', descriptions['BBVA']
     end

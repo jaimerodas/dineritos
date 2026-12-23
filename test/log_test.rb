@@ -8,26 +8,26 @@ class LogTest < Minitest::Test
 
   def setup
     @sink = StringIO.new
-    Frijolero::Log.sink = @sink
+    Dineritos::Log.sink = @sink
   end
 
   def teardown
-    Frijolero::Log.sink = $stdout
+    Dineritos::Log.sink = $stdout
   end
 
   def test_short_path_is_relative_to_the_ledger
     with_ledger_dir do |dir|
       path = File.join(dir, 'accounts/AMEX/AMEX 2508.json')
-      assert_equal 'accounts/AMEX/AMEX 2508.json', Frijolero::Log.short_path(path)
+      assert_equal 'accounts/AMEX/AMEX 2508.json', Dineritos::Log.short_path(path)
     end
   end
 
   def test_short_path_leaves_a_path_outside_the_ledger_unchanged
-    with_ledger_dir { assert_equal '/tmp/file.txt', Frijolero::Log.short_path('/tmp/file.txt') }
+    with_ledger_dir { assert_equal '/tmp/file.txt', Dineritos::Log.short_path('/tmp/file.txt') }
   end
 
   def test_puts_writes_to_the_sink
-    Frijolero::Log.puts('✗ done')
+    Dineritos::Log.puts('✗ done')
     assert_equal "✗ done\n", @sink.string
   end
 
@@ -36,7 +36,7 @@ class LogTest < Minitest::Test
       detailed: [{ 'amount' => -100 }],
       remaining: [{ 'amount' => 50 }]
     }
-    Frijolero::Log.detailer_stats(stats)
+    Dineritos::Log.detailer_stats(stats)
     assert_equal "1 detailed: 1 debits (100.00)\n1 remaining: 1 credits (50.00)\n", @sink.string
   end
 end

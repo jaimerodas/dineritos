@@ -21,10 +21,10 @@ class PendingRoutesTest < Minitest::Test
     include "b.beancount"
   BEANCOUNT
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def setup
-    @frijolero_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    @dineritos_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
     @dir = enter_test_ledger
     @tmp = Dir.mktmpdir
     @origin = File.join(@tmp, 'origin.git')
@@ -42,7 +42,7 @@ class PendingRoutesTest < Minitest::Test
   def teardown
     leave_test_ledger
     FileUtils.remove_entry(@tmp)
-    assert_equal @frijolero_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    assert_equal @dineritos_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
   end
 
   def commit_all(dir, message)
@@ -68,7 +68,7 @@ class PendingRoutesTest < Minitest::Test
 
     assert_equal 303, last_response.status
     assert_equal '/journal?account=Expenses&period=2026', URI(last_response.location).request_uri
-    assert_predicate Frijolero::Pending, :on?
+    assert_predicate Dineritos::Pending, :on?
   end
 
   def test_edits_in_two_files_wait_and_guardar_todo_is_one_commit_and_one_push
@@ -89,7 +89,7 @@ class PendingRoutesTest < Minitest::Test
     assert_equal "Edición a.beancount: 2026-02-01 OXXO\nEdición b.beancount: 2026-02-02 RENTA",
                  run_git(@origin, 'log', '-1', '--format=%b').strip
     assert_empty dirty
-    refute_predicate Frijolero::Pending, :on?
+    refute_predicate Dineritos::Pending, :on?
     get '/jobs?pending=ok'
     assert_includes last_response.body, 'Cambios guardados'
   end
@@ -114,7 +114,7 @@ class PendingRoutesTest < Minitest::Test
     post '/edit', file: 'a.beancount', line: 1, original: OXXO, content: OXXO.sub('Expenses:Comida', 'Expenses:Nada')
 
     assert_equal 422, last_response.status
-    assert_empty Frijolero::Pending.messages
+    assert_empty Dineritos::Pending.messages
     assert_empty dirty
   end
 
@@ -129,7 +129,7 @@ class PendingRoutesTest < Minitest::Test
     assert_equal OXXO, File.read(File.join(@dir, 'a.beancount'))
     assert_empty dirty
     assert_equal ['inicio'], subjects(@origin)
-    refute_predicate Frijolero::Pending, :on?
+    refute_predicate Dineritos::Pending, :on?
   end
 
   # A stale tab: the mode ended in another one, so nothing is there to lose.
@@ -157,13 +157,13 @@ class PendingRoutesTest < Minitest::Test
     assert_equal '/journal?pull=ok', URI(last_response.location).request_uri
     assert_equal ['Edición a.beancount: 2026-02-01 OXXO', 'laptop', 'inicio'], subjects(@dir)
     assert_equal %w[laptop inicio], subjects(@origin)
-    assert_empty Frijolero::Pending.messages
-    assert_predicate Frijolero::Pending, :on?
+    assert_empty Dineritos::Pending.messages
+    assert_predicate Dineritos::Pending, :on?
 
     post '/pending/save'
 
     assert_equal 'Edición a.beancount: 2026-02-01 OXXO', subjects(@origin).first
-    refute_predicate Frijolero::Pending, :on?
+    refute_predicate Dineritos::Pending, :on?
   end
 
   def test_a_push_that_fails_keeps_the_commit_and_the_bar_offers_to_try_again
@@ -175,7 +175,7 @@ class PendingRoutesTest < Minitest::Test
 
     assert_match(%r{\A/jobs\?pending=git\+pull}, URI(last_response.location).request_uri)
     assert_equal 'Edición a.beancount: 2026-02-01 OXXO', subjects(@dir).first
-    assert_predicate Frijolero::Pending, :on?
+    assert_predicate Dineritos::Pending, :on?
     get URI(last_response.location).request_uri
     assert_includes last_response.body, 'Guardado en el servidor, pero no se pudo subir: git pull'
     assert_includes last_response.body, '<button type="submit">Reintentar</button>'
@@ -184,7 +184,7 @@ class PendingRoutesTest < Minitest::Test
     post '/pending/save'
 
     assert_equal 'Edición a.beancount: 2026-02-01 OXXO', subjects(@origin).first
-    refute_predicate Frijolero::Pending, :on?
+    refute_predicate Dineritos::Pending, :on?
   end
 
   def test_back_is_a_plain_path_of_the_ledger_or_the_start

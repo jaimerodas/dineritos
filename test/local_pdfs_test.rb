@@ -10,7 +10,7 @@ class LocalPdfsTest < Minitest::Test
 
   def setup
     @dir = Dir.mktmpdir
-    @store = Frijolero::LocalPdfs.new(@dir)
+    @store = Dineritos::LocalPdfs.new(@dir)
     @pdf = File.join(@dir, 'in.pdf')
     File.write(@pdf, 'pdf')
   end
@@ -28,8 +28,8 @@ class LocalPdfsTest < Minitest::Test
     @store.put(KEY, @pdf)
 
     assert_equal 'pdf', @store.get(KEY)
-    assert_raises(Frijolero::S3::Error) { @store.get('frijolero/no.pdf') }
-    assert_raises(Frijolero::S3::Error) { @store.get('../in.pdf') }
+    assert_raises(Dineritos::S3::Error) { @store.get('frijolero/no.pdf') }
+    assert_raises(Dineritos::S3::Error) { @store.get('../in.pdf') }
   end
 
   def test_list_gives_the_entries_under_a_prefix_in_s3_shape

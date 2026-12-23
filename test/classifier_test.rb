@@ -37,7 +37,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({})
-      result = Frijolero::Classifier.new(client: client, today: TODAY).classify('AMEX 2508.pdf')
+      result = Dineritos::Classifier.new(client: client, today: TODAY).classify('AMEX 2508.pdf')
 
       assert_equal 'AMEX', result.account
       assert_equal '2508', result.period
@@ -49,7 +49,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({ 'account' => 'unknown', 'period_start' => '2026-08-01', 'period_end' => '2026-08-31' })
-      Frijolero::Classifier.new(client: client, today: TODAY).classify('Foo 2508.pdf')
+      Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo 2508.pdf')
 
       refute_empty client.requests
     end
@@ -59,7 +59,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({ 'account' => 'AMEX', 'period_start' => '2026-08-01', 'period_end' => '2026-08-31' })
-      Frijolero::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
+      Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
 
       spec = client.requests.first
       assert_equal %w[AMEX BBVA unknown], spec['format']['schema']['properties']['account']['enum']
@@ -81,7 +81,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({ 'account' => 'AMEX', 'period_start' => '2026-08-01', 'period_end' => '2026-08-31' })
-      result = Frijolero::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
+      result = Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
 
       assert_equal '2026-08-01', result.period_start
       assert_equal '2026-08-31', result.period_end
@@ -104,7 +104,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({ 'account' => 'AMEX', 'period_start' => '2026-08-01', 'period_end' => '2026-09-05' })
-      result = Frijolero::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
+      result = Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
 
       assert_equal 'AMEX', result.account
       assert_equal '2608', result.period
@@ -119,7 +119,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({ 'account' => 'HSBC', 'period_start' => '2026-08-01', 'period_end' => '2026-08-31' })
-      result = Frijolero::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
+      result = Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
 
       assert_equal 'unknown', result.account
       assert_equal '2608', result.period
@@ -130,7 +130,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({ 'account' => 'AMEX', 'period_start' => '2026-08-01', 'period_end' => '2026-08-31' })
-      classifier = Frijolero::Classifier.new(client: client, today: TODAY)
+      classifier = Dineritos::Classifier.new(client: client, today: TODAY)
       classifier.classify('Foo.pdf')
       classifier.classify('Foo.pdf')
 
@@ -145,7 +145,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new({ 'account' => 'AMEX', 'period_start' => start, 'period_end' => finish })
-      Frijolero::Classifier.new(client: client, today: TODAY).classify('Foo.pdf').period
+      Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo.pdf').period
     end
   end
 
@@ -153,7 +153,7 @@ class ClassifierTest < Minitest::Test
     with_ledger_dir do |dir|
       setup_accounts(dir)
       client = FakeClient.new(response)
-      result = Frijolero::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
+      result = Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
 
       assert_equal 'unknown', result.account
       assert_nil result.period

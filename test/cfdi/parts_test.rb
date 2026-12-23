@@ -159,16 +159,16 @@ class PartsTest < Minitest::Test
     now = Time.new(2026, 12, 10, 12, 0, 0)
     out = StringIO.new
     board = Board.new(Ui.new(output: out), 'prueba', now: -> { now })
-    fast = board.row('Frijolero', 'preguntando…')
-    board.finish(fast, :ok, 'frijolero.example.com')
+    fast = board.row('Dineritos', 'preguntando…')
+    board.finish(fast, :ok, 'dineritos.example.com')
     slow = board.row('Recibidas', 'el SAT la prepara')
     slow.extra = -> { 'consulta 2 en 0:10' }
     board.note(:skip, 'Subida', 'nada nuevo que subir')
     now += 100
 
     lines = board.lines
-    assert_match(/\A  FRIJOLERO  prueba +1:40\z/, lines[1])
-    assert_equal '  ✓ Frijolero     frijolero.example.com', lines[3], 'a row that took no time has no clock'
+    assert_match(/\A  DINERITOS  prueba +1:40\z/, lines[1])
+    assert_equal '  ✓ Dineritos     dineritos.example.com', lines[3], 'a row that took no time has no clock'
     assert_match(/\A  ⠙ Recibidas     el SAT la prepara +1:40\z/, lines[4])
     assert_equal "#{' ' * 18}consulta 2 en 0:10", lines[5]
     assert_equal ['  – Subida        nada nuevo que subir', '', "  #{Board::HINT}", ''], lines[6..]
@@ -181,32 +181,32 @@ class PartsTest < Minitest::Test
     assert_includes out.string, "  · Recibidas     el SAT la prepara\n"
   end
 
-  def test_frijolero_reads_the_days_and_says_when_the_token_is_not_one_for_invoices
+  def test_dineritos_reads_the_days_and_says_when_the_token_is_not_one_for_invoices
     calls = []
     answers = [[200, '{"rfc":"PEPJ800101AB1","recibidos":"2026-12-04"}'], [401, '{"error":"unauthorized"}'],
                [500, 'boom']]
-    frijolero = Frijolero.new('https://x.example', 'tok', request: lambda { |method, body|
+    dineritos = Dineritos.new('https://x.example', 'tok', request: lambda { |method, body|
       calls << [method, body]
       answers[calls.size - 1]
     })
 
-    assert_equal({ 'rfc' => 'PEPJ800101AB1', 'recibidos' => '2026-12-04' }, frijolero.latest)
-    assert_includes assert_raises(Frijolero::Error) { frijolero.latest }.message, 'debe ser uno para «Subir facturas»'
-    assert_equal 'Frijolero respondió 500: boom', assert_raises(Frijolero::Error) { frijolero.latest }.message
+    assert_equal({ 'rfc' => 'PEPJ800101AB1', 'recibidos' => '2026-12-04' }, dineritos.latest)
+    assert_includes assert_raises(Dineritos::Error) { dineritos.latest }.message, 'debe ser uno para «Subir facturas»'
+    assert_equal 'Dineritos respondió 500: boom', assert_raises(Dineritos::Error) { dineritos.latest }.message
     assert_equal [[:get, nil]] * 3, calls
   end
 
-  # The bucket of Frijolero fails now and then: the same document goes again, three times at most.
+  # The bucket of Dineritos fails now and then: the same document goes again, three times at most.
   def test_an_upload_tries_a_502_three_times
     codes = [502, 502, 201, 422, 502, 502, 502]
-    frijolero = Frijolero.new('https://x.example', 'tok', pause: 0, request: lambda { |_, _|
+    dineritos = Dineritos.new('https://x.example', 'tok', pause: 0, request: lambda { |_, _|
       code = codes.shift
       [code, code == 422 ? '{"error":"no es XML"}' : '{"uuid":"a"}']
     })
 
-    assert_equal Frijolero::Sent.new(:new, { 'uuid' => 'a' }), frijolero.upload('<a/>')
-    assert_equal Frijolero::Sent.new(:rejected, { 'error' => 'no es XML' }), frijolero.upload('hola')
-    assert_includes assert_raises(Frijolero::Error) { frijolero.upload('<a/>') }.message, 'Frijolero respondió 502'
+    assert_equal Dineritos::Sent.new(:new, { 'uuid' => 'a' }), dineritos.upload('<a/>')
+    assert_equal Dineritos::Sent.new(:rejected, { 'error' => 'no es XML' }), dineritos.upload('hola')
+    assert_includes assert_raises(Dineritos::Error) { dineritos.upload('<a/>') }.message, 'Dineritos respondió 502'
     assert_empty codes
   end
 
@@ -226,17 +226,17 @@ class PartsTest < Minitest::Test
     out = StringIO.new
     detail = { 'fecha' => '2026-12-08', 'clase' => 'retencion', 'tipo' => '16', 'direccion' => 'recibido',
                'nombre' => 'BANCO DE EJEMPLO CON UN NOMBRE MUY LARGO, S.A.', 'total' => '600.00', 'moneda' => 'USD' }
-    results = Hash.new { |_, xml| Frijolero::Sent.new(:new, detail.merge('fecha' => "2026-11-#{xml[/\d+/]}")) }
-    results['<malo/>'] = Frijolero::Sent.new(:rejected, { 'error' => 'El documento no es de PEPJ800101AB1' })
-    results['<viejo/>'] = Frijolero::Sent.new(:known, {})
-    frijolero = Object.new
-    frijolero.define_singleton_method(:upload) { |xml| results[xml] }
+    results = Hash.new { |_, xml| Dineritos::Sent.new(:new, detail.merge('fecha' => "2026-11-#{xml[/\d+/]}")) }
+    results['<malo/>'] = Dineritos::Sent.new(:rejected, { 'error' => 'El documento no es de PEPJ800101AB1' })
+    results['<viejo/>'] = Dineritos::Sent.new(:known, {})
+    dineritos = Object.new
+    dineritos.define_singleton_method(:upload) { |xml| results[xml] }
 
     Dir.mktmpdir do |folder|
       (10..41).each { |day| File.write(File.join(folder, "#{day}.xml"), "<doc#{day}/>") }
       File.write(File.join(folder, 'malo.xml'), '<malo/>')
       File.write(File.join(folder, 'viejo.xml'), '<viejo/>')
-      upload = Upload.new(frijolero: frijolero, board: Board.new(Ui.new(output: out), 'prueba'))
+      upload = Upload.new(dineritos: dineritos, board: Board.new(Ui.new(output: out), 'prueba'))
       upload.send_all([folder])
       upload.summary
     end

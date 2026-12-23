@@ -2,10 +2,10 @@
   # `keep` are the filters as the URL names them: the year menu, the form and each link to a
   # document carry them. A list of one party (`rfc`) has the name of that party as its title.
   keep = list_keep
-  types = Frijolero::App::INVOICE_TYPES.slice('I', 'E', 'P', 'N').merge('R' => 'Retenciones')
+  types = Dineritos::App::INVOICE_TYPES.slice('I', 'E', 'P', 'N').merge('R' => 'Retenciones')
   rfc = filters[:party]
   party = rfc && ((first = rows.first) && first[first['issuer_rfc'] == rfc ? 'issuer_name' : 'receiver_name'] || rfc)
-  texts = Frijolero::CfdiMatch.texts(rows.map { |row| row['uuid'] })
+  texts = Dineritos::CfdiMatch.texts(rows.map { |row| row['uuid'] })
   # The total of a filtered list, in pesos: a credit note takes away, and a cancelled document
   # counts in nothing. Neither does a payment receipt, whose amount is in the invoice that it
   # pays, unless the list is only receipts. Issued and received documents do not add up, so
@@ -13,7 +13,7 @@
   receipt = ->(row) { filters[:type] != 'P' && row['kind'] == 'cfdi' && row['type'] == 'P' }
   valid = rows.reject { |row| row['status'] == 'cancelado' || receipt.(row) }
   total = !keep.empty? && rows.size > 1 && rows.map { |row| row['direction'] }.uniq.one? &&
-          valid.sum { |row| (row['type'] == 'E' && row['kind'] == 'cfdi' ? -1 : 1) * Frijolero::Cfdis.pesos(row, 'total') }
+          valid.sum { |row| (row['type'] == 'E' && row['kind'] == 'cfdi' ? -1 : 1) * Dineritos::Cfdis.pesos(row, 'total') }
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -56,14 +56,14 @@
               <% rows.each do |row| %>
                 <% issued = row['direction'] == 'emitido' %>
                 <% side = issued ? 'receiver' : 'issuer' %>
-                <% concept = Frijolero::CfdiMatch.narration(texts.fetch(row['uuid'], []))[/.+/] %>
+                <% concept = Dineritos::CfdiMatch.narration(texts.fetch(row['uuid'], []))[/.+/] %>
                 <% flags = [('emitida' if issued), ('cancelada' if row['status'] == 'cancelado')] %>
                 <%# Every row of the list of one party has the same name, so there the concept leads. %>
                 <% lead, note = party ? [concept || other_party(row), flags] : [other_party(row), [row["#{side}_rfc"], *flags, concept]] %>
                 <tr>
                   <th scope="row"><a href="<%= h(document_path(row['uuid'], **keep)) %>"><%= h(lead) %></a><% unless note.none? %><span class="note"><%= h(note.compact.join(' · ')) %></span><% end %></th>
                   <td class="date" data-label="Fecha"><%= h(row['issued_at'][0, 10]) %></td>
-                  <td data-label="Tipo"><%= h(document_type(row)) %><% if row['use'].to_s.match?(Frijolero::Cfdis::DEDUCTION) %> · <%= h(row['use']) %><% end %></td>
+                  <td data-label="Tipo"><%= h(document_type(row)) %><% if row['use'].to_s.match?(Dineritos::Cfdis::DEDUCTION) %> · <%= h(row['use']) %><% end %></td>
                   <td class="amount" data-label="Total"><%= pesos(row['total']) %><% unless %w[MXN XXX].include?(row['currency']) %> <%= h(row['currency']) %><% end %></td>
                   <td><% if (link = cfdi_links[row['uuid']]&.first) %><a class="status ok" href="<%= h(link_path(link)) %>">en el ledger</a><% end %></td>
                   <td><a href="<%= ledger_path("/facturas/#{row['uuid']}/xml") %>" aria-label="XML de <%= h(other_party(row)) %>, <%= h(row['issued_at'][0, 10]) %>">XML</a></td>

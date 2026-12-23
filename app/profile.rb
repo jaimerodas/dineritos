@@ -3,7 +3,7 @@
 require 'uri'
 require_relative 'page'
 
-module Frijolero
+module Dineritos
   # /profile, "Mi cuenta": the name and the email of the signed-in user, their ledgers, the
   # use of the model month by month, and the link to their passkeys. Each action redirects
   # back to /profile with the code of its message.

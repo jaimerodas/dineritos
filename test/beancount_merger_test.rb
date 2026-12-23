@@ -9,7 +9,7 @@ class BeancountMergerTest < Minitest::Test
     with_ledger_dir do |dir|
       File.write(File.join(dir, 'main.beancount'), "; Main ledger\n")
 
-      Frijolero::BeancountMerger.merge(File.join(dir, 'accounts', 'Amex', 'Amex 2501.beancount'))
+      Dineritos::BeancountMerger.merge(File.join(dir, 'accounts', 'Amex', 'Amex 2501.beancount'))
 
       assert_equal "; Main ledger\ninclude \"accounts/Amex/Amex 2501.beancount\"\n",
                    File.read(File.join(dir, 'main.beancount'))
@@ -20,7 +20,7 @@ class BeancountMergerTest < Minitest::Test
     with_ledger_dir(main_file: 'ledger/main.beancount') do |dir|
       FileUtils.mkdir_p(File.join(dir, 'ledger'))
 
-      Frijolero::BeancountMerger.merge(File.join(dir, 'accounts', 'Amex', 'Amex 2508.beancount'))
+      Dineritos::BeancountMerger.merge(File.join(dir, 'accounts', 'Amex', 'Amex 2508.beancount'))
 
       assert_equal "include \"../accounts/Amex/Amex 2508.beancount\"\n",
                    File.read(File.join(dir, 'ledger', 'main.beancount'))
@@ -32,7 +32,7 @@ class BeancountMergerTest < Minitest::Test
       main = File.join(dir, 'main.beancount')
       File.write(main, "include \"accounts/Amex/Amex 2501.beancount\"\n")
 
-      Frijolero::BeancountMerger.merge(File.join(dir, 'accounts', 'Amex', 'Amex 2501.beancount'))
+      Dineritos::BeancountMerger.merge(File.join(dir, 'accounts', 'Amex', 'Amex 2501.beancount'))
 
       assert_equal "include \"accounts/Amex/Amex 2501.beancount\"\n", File.read(main)
     end

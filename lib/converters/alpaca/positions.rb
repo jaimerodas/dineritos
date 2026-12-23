@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   module Converters
     class Alpaca < Base
       # Which commodity accounts the statement says came into existence this period,

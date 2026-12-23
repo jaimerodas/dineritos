@@ -755,7 +755,7 @@ body.login main { width: 100%; max-width: 39rem; box-sizing: border-box; contain
   margin: 0 0 2rem;
   padding: 0.1em 0.15em 0.125em;
   background: var(--band);
-  /* FRIJOLERO in Plex Sans Bold is 5.6em wide with the padding, so the letters fill the column. */
+  /* DINERITOS in Plex Sans Bold is 5.6em wide with the padding, so the letters fill the column. */
   font-size: calc(100cqi / 5.6);
   font-weight: 700;
   line-height: 1;

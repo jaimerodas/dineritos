@@ -5,7 +5,7 @@ require 'date'
 require 'json'
 require 'open3'
 
-module Frijolero
+module Dineritos
   # Whole-ledger reports through rustledger: one BQL query per page, JSON back.
   # The binary only reads the ledger. Dates arrive as Date objects, so nothing
   # from the request reaches the query string unparsed.

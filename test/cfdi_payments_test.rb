@@ -7,15 +7,15 @@ require 'test_helper'
 class CfdiPaymentsTest < Minitest::Test
   include TestHelpers
 
-  Payments = Frijolero::CfdiPayments
+  Payments = Dineritos::CfdiPayments
   OTHER = 'bbbbbbbb-0000-4000-8000-000000000099'
 
   def setup
     enter_db_ledger
-    Frijolero::Ledger.update('test', rfc: 'PEPJ800101AB1')
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
-    @pdfs = Frijolero::LocalPdfs.new(File.join(ENV.fetch('DATA_DIR'), 'bucket'))
-    %w[ingreso pago].each { |name| Frijolero::Cfdis.store(File.binread(fixture_path("cfdi/#{name}.xml")), pdfs: @pdfs) }
+    Dineritos::Ledger.update('test', rfc: 'PEPJ800101AB1')
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
+    @pdfs = Dineritos::LocalPdfs.new(File.join(ENV.fetch('DATA_DIR'), 'bucket'))
+    %w[ingreso pago].each { |name| Dineritos::Cfdis.store(File.binread(fixture_path("cfdi/#{name}.xml")), pdfs: @pdfs) }
   end
 
   def teardown = leave_test_ledger
@@ -25,7 +25,7 @@ class CfdiPaymentsTest < Minitest::Test
   def test_all_gives_each_invoice_that_a_receipt_pays
     assert_equal [[uuid(5), '2025-05-02', '03', 499_000_000, 'MXN', uuid(1), 499_000_000],
                   [uuid(5), '2025-05-02', '03', 499_000_000, 'MXN', OTHER, 0]], Payments.all('test').map(&:values)
-    Frijolero::DB.execute("UPDATE cfdis SET status = 'cancelado' WHERE uuid = ?", uuid(5))
+    Dineritos::DB.execute("UPDATE cfdis SET status = 'cancelado' WHERE uuid = ?", uuid(5))
 
     assert_empty Payments.all('test')
   end
@@ -47,15 +47,15 @@ class CfdiPaymentsTest < Minitest::Test
   # A receipt from before the rows kept the payment: its row and its lines come from its XML
   # in the bucket, once.
   def test_reread_fills_the_receipts_of_before
-    Frijolero::DB.execute("UPDATE cfdis SET total = 0, currency = 'XXX', paid_on = NULL, payment_form = NULL " \
+    Dineritos::DB.execute("UPDATE cfdis SET total = 0, currency = 'XXX', paid_on = NULL, payment_form = NULL " \
                           "WHERE type = 'P'")
-    Frijolero::DB.execute("DELETE FROM cfdi_lines WHERE kind = 'pagado'")
+    Dineritos::DB.execute("DELETE FROM cfdi_lines WHERE kind = 'pagado'")
 
     assert_equal 1, Payments.reread('test', pdfs: @pdfs)
     assert_equal [499_000_000, 'MXN', '2025-05-02', '03'],
-                 Frijolero::Cfdis.find('test', uuid(5)).values_at('total', 'currency', 'paid_on', 'payment_form')
+                 Dineritos::Cfdis.find('test', uuid(5)).values_at('total', 'currency', 'paid_on', 'payment_form')
     assert_equal([uuid(1), OTHER], Payments.all('test').map { |row| row['invoice'] })
-    kinds = Frijolero::DB.execute('SELECT kind FROM cfdi_lines WHERE uuid = ? ORDER BY position', uuid(5))
+    kinds = Dineritos::DB.execute('SELECT kind FROM cfdi_lines WHERE uuid = ? ORDER BY position', uuid(5))
 
     assert_equal(%w[concepto pagado pagado], kinds.map { |row| row['kind'] })
     assert_equal 0, Payments.reread('test', pdfs: @pdfs)

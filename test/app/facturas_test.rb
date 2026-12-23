@@ -13,21 +13,21 @@ class FacturasTest < Minitest::Test
 
   def setup
     enter_db_ledger
-    Frijolero::Ledger.update('test', rfc: RFC)
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
-    without_env(*Frijolero::S3::ENV_KEYS) { @pdfs = Frijolero::App.s3 }
-    Frijolero::App.s3 = @pdfs
+    Dineritos::Ledger.update('test', rfc: RFC)
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
+    without_env(*Dineritos::S3::ENV_KEYS) { @pdfs = Dineritos::App.s3 }
+    Dineritos::App.s3 = @pdfs
   end
 
   def teardown
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
     leave_test_ledger
   end
 
-  def app = Frijolero::App
+  def app = Dineritos::App
   def in_ledger = { 'SCRIPT_NAME' => LEDGER_ROOT }
   def xml(name) = File.binread(fixture_path("cfdi/#{name}.xml"))
-  def store(*names) = names.each { |name| Frijolero::Cfdis.store(xml(name), pdfs: @pdfs) }
+  def store(*names) = names.each { |name| Dineritos::Cfdis.store(xml(name), pdfs: @pdfs) }
   def main = last_response.body[%r{<main\b.*</main>}m]
   def cell(label, text) = %(<td class="amount" data-label="#{label}">#{text}</td>)
 
@@ -35,12 +35,12 @@ class FacturasTest < Minitest::Test
   def rents(count)
     count.times do |i|
       xml = xml('renta').sub('FON010101AB7', "FON0101#{i + 10}AB7").sub('8000-000000000007', "8000-0000000001#{i + 10}")
-      Frijolero::Cfdis.store(xml, pdfs: @pdfs)
+      Dineritos::Cfdis.store(xml, pdfs: @pdfs)
     end
   end
 
   def send_xml(body, scope: 'cfdi')
-    post '/api/cfdi', body, 'CONTENT_TYPE' => 'application/xml', 'frijolero.api_scope' => scope
+    post '/api/cfdi', body, 'CONTENT_TYPE' => 'application/xml', 'dineritos.api_scope' => scope
     JSON.parse(last_response.body)
   end
 
@@ -56,20 +56,20 @@ class FacturasTest < Minitest::Test
 
     assert_equal payroll.merge('nueva' => false), send_xml(xml('nomina'))
     assert_equal 200, last_response.status
-    assert_equal [2025], Frijolero::Cfdis.years('test')
+    assert_equal [2025], Dineritos::Cfdis.years('test')
     assert_equal 'Acme, Inc.', send_xml(xml('emitida'))['nombre'], 'the client of an issued one'
   end
 
   # What bin/cfdi asks before it goes to the SAT: whose documents the ledger takes, and the
   # day of the latest one of each request that it presents.
   def test_the_api_says_the_day_of_the_latest_document_of_each_kind
-    get '/api/cfdi', {}, 'frijolero.api_scope' => 'cfdi'
+    get '/api/cfdi', {}, 'dineritos.api_scope' => 'cfdi'
 
     assert_equal({ 'rfc' => RFC, 'recibidos' => nil, 'emitidos' => nil, 'retenciones' => nil },
                  JSON.parse(last_response.body))
 
     store(*ALL)
-    get '/api/cfdi', {}, 'frijolero.api_scope' => 'cfdi'
+    get '/api/cfdi', {}, 'dineritos.api_scope' => 'cfdi'
 
     assert_equal 'application/json', last_response.content_type
     assert_equal({ 'rfc' => RFC, 'recibidos' => '2026-01-02', 'emitidos' => '2025-04-01',
@@ -78,7 +78,7 @@ class FacturasTest < Minitest::Test
 
   def test_the_dates_need_a_token_of_the_scope_too
     %w[upload read].each do |scope|
-      get '/api/cfdi', {}, 'frijolero.api_scope' => scope
+      get '/api/cfdi', {}, 'dineritos.api_scope' => scope
 
       assert_equal 401, last_response.status
     end
@@ -91,26 +91,26 @@ class FacturasTest < Minitest::Test
 
       assert_equal 401, last_response.status
     end
-    assert_empty Frijolero::Cfdis.years('test')
+    assert_empty Dineritos::Cfdis.years('test')
   end
 
   def test_the_api_refuses_what_is_not_a_document_of_the_ledger_with_a_reason
     { 'hola' => 'no es XML', xml('ingreso').sub(RFC, 'OTRA800101AB1') => 'no es de PEPJ800101AB1',
-      'x' * (Frijolero::CfdiDocument::MAX_BYTES + 5) => '512 KB' }.each do |body, reason|
+      'x' * (Dineritos::CfdiDocument::MAX_BYTES + 5) => '512 KB' }.each do |body, reason|
       assert_includes send_xml(body).fetch('error'), reason
       assert_equal 422, last_response.status
     end
-    assert_empty Frijolero::Cfdis.years('test')
+    assert_empty Dineritos::Cfdis.years('test')
   end
 
   def test_a_bucket_failure_is_a_502_and_keeps_nothing
     failing = Object.new
-    def failing.put(*, **) = raise(Frijolero::S3::Error, 'S3 PUT failed (503)')
-    Frijolero::App.s3 = failing
+    def failing.put(*, **) = raise(Dineritos::S3::Error, 'S3 PUT failed (503)')
+    Dineritos::App.s3 = failing
 
     assert_equal({ 'error' => 'S3 PUT failed (503)' }, send_xml(xml('nomina')))
     assert_equal 502, last_response.status
-    assert_empty Frijolero::Cfdis.years('test')
+    assert_empty Dineritos::Cfdis.years('test')
   end
 
   def test_an_empty_page_says_what_to_do_next
@@ -120,8 +120,8 @@ class FacturasTest < Minitest::Test
     assert_includes main, '<code>bin/cfdi</code>'
     assert_includes main, %(href="#{LEDGER_ROOT}/tokens")
 
-    Frijolero::DB.execute('UPDATE ledgers SET rfc = NULL')
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
+    Dineritos::DB.execute('UPDATE ledgers SET rfc = NULL')
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
     get '/facturas/lista', {}, in_ledger
 
     assert_includes main, %(Pon el RFC en la <a href="#{LEDGER_ROOT}/ledger">configuración</a>)
@@ -255,7 +255,7 @@ class FacturasTest < Minitest::Test
   # The year of the URL when the ledger has documents of it, else the latest.
   def test_the_year_menu_offers_the_years_with_documents
     store('ingreso')
-    Frijolero::Cfdis.store(xml('deduccion').sub('Fecha="2025', 'Fecha="2024'), pdfs: @pdfs)
+    Dineritos::Cfdis.store(xml('deduccion').sub('Fecha="2025', 'Fecha="2024'), pdfs: @pdfs)
 
     get '/facturas', {}, in_ledger
 
@@ -363,7 +363,7 @@ class FacturasTest < Minitest::Test
     assert_includes main, '<tr class="total"><th scope="row">Total</th><td></td><td></td>' \
                           '<td class="amount" data-label="Total">10,767.24</td><td></td><td></td></tr>'
 
-    Frijolero::DB.execute("UPDATE cfdis SET status = 'cancelado' WHERE uuid LIKE '%2'")
+    Dineritos::DB.execute("UPDATE cfdis SET status = 'cancelado' WHERE uuid LIKE '%2'")
     get '/facturas/lista', { direccion: 'recibido' }, in_ledger
 
     assert_includes main, '<td class="amount" data-label="Total">9,967.24</td>', 'a cancelled one counts in nothing'
@@ -431,7 +431,7 @@ class FacturasTest < Minitest::Test
   # A search looks in the year of the page, and says which other years have results.
   def test_a_search_says_which_other_years_have_results
     store(*ALL)
-    Frijolero::DB.execute("UPDATE cfdis SET year = 2024 WHERE uuid LIKE '%1'")
+    Dineritos::DB.execute("UPDATE cfdis SET year = 2024 WHERE uuid LIKE '%1'")
 
     get '/facturas/lista', { period: '2025', q: 'rollos', direccion: 'recibido' }, in_ledger
 
@@ -451,7 +451,7 @@ class FacturasTest < Minitest::Test
 
   def test_a_cancelled_document_says_so_in_the_list
     store('ingreso')
-    Frijolero::DB.execute("UPDATE cfdis SET status = 'cancelado'")
+    Dineritos::DB.execute("UPDATE cfdis SET status = 'cancelado'")
 
     get '/facturas/lista', {}, in_ledger
 
@@ -476,9 +476,9 @@ class FacturasTest < Minitest::Test
 
   def test_the_xml_of_an_unknown_or_malformed_uuid_is_a_404
     store('ingreso')
-    other = Frijolero::Ledger.create(owner_id: 1, name: 'Otro')
-    Frijolero::Ledger.update(other.id, rfc: RFC)
-    Frijolero::Ledger.with(Frijolero::Ledger.find(other.id)) { store('nomina') }
+    other = Dineritos::Ledger.create(owner_id: 1, name: 'Otro')
+    Dineritos::Ledger.update(other.id, rfc: RFC)
+    Dineritos::Ledger.with(Dineritos::Ledger.find(other.id)) { store('nomina') }
 
     ['aaaaaaaa-0000-4000-8000-000000000004', 'aaaaaaaa-0000-4000-8000-000000000099', '..%2F..%2Fx'].each do |uuid|
       get "/facturas/#{uuid}/xml", {}, in_ledger
@@ -519,7 +519,7 @@ class FacturasTest < Minitest::Test
 
   # A column that no row fills does not show.
   def test_a_document_hides_a_column_that_is_empty
-    Frijolero::Cfdis.store(xml('ingreso').gsub(' Descuento="100.00"', ''), pdfs: @pdfs)
+    Dineritos::Cfdis.store(xml('ingreso').gsub(' Descuento="100.00"', ''), pdfs: @pdfs)
 
     get '/facturas/aaaaaaaa-0000-4000-8000-000000000001', {}, in_ledger
 
@@ -532,7 +532,7 @@ class FacturasTest < Minitest::Test
   # The other documents of the party in the year are one click away.
   def test_a_document_links_to_the_other_documents_of_its_party
     store('ingreso')
-    Frijolero::Cfdis.store(xml('ingreso').sub('8000-000000000001', '8000-0000000000A1'), pdfs: @pdfs)
+    Dineritos::Cfdis.store(xml('ingreso').sub('8000-000000000001', '8000-0000000000A1'), pdfs: @pdfs)
 
     get '/facturas/aaaaaaaa-0000-4000-8000-000000000001', {}, in_ledger
 
@@ -551,7 +551,7 @@ class FacturasTest < Minitest::Test
                           'Deducción personal: Honorarios médicos, dentales y hospitalarios · ' \
                           '<span class="status missing">Pagada en efectivo</span></p>'
 
-    Frijolero::DB.execute("UPDATE cfdis SET payment_form = '04', status = 'cancelado'")
+    Dineritos::DB.execute("UPDATE cfdis SET payment_form = '04', status = 'cancelado'")
     get '/facturas/aaaaaaaa-0000-4000-8000-000000000002', {}, in_ledger
 
     assert_includes main, 'hospitalarios · Tarjeta de crédito · <span class="status blocked">Cancelada</span></p>'
@@ -751,14 +751,14 @@ class FacturasTest < Minitest::Test
       { date: Date.iso8601(date), text: words, file: STATEMENT, line: (index * 4) + 2, account: 'Liabilities:BBVA',
         amount: BigDecimal(amount), currency: 'MXN' }
     end)
-    Frijolero::App.reports = books
-    Frijolero::App.repo = commits = Commits.new
-    yield books, commits, transactions.each_index.map { |index| Frijolero::CfdiCandidates.pick(STATEMENT, (index * 4) + 1) }
+    Dineritos::App.reports = books
+    Dineritos::App.repo = commits = Commits.new
+    yield books, commits, transactions.each_index.map { |index| Dineritos::CfdiCandidates.pick(STATEMENT, (index * 4) + 1) }
   ensure
-    Frijolero::App.reports = Frijolero::App.repo = nil
+    Dineritos::App.reports = Dineritos::App.repo = nil
   end
 
-  def statement_text = File.read(File.join(Frijolero::Config.ledger_dir, STATEMENT))
+  def statement_text = File.read(File.join(Dineritos::Config.ledger_dir, STATEMENT))
 
   # A document without a link shows the transactions that it can explain, and the one with
   # its amount comes ticked.
@@ -814,7 +814,7 @@ class FacturasTest < Minitest::Test
       post "/facturas/#{DOC}/ligar", { pick: [picks[0]] }, in_ledger
       get "/facturas/#{DOC}", {}, in_ledger
 
-      linked = Frijolero::CfdiCandidates.pick(STATEMENT, 1)
+      linked = Dineritos::CfdiCandidates.pick(STATEMENT, 1)
       assert_includes main, '<details class="linker">'
       assert_includes main, '<summary>Cambiar las ligas</summary>'
       assert_includes main, %(<form method="post" action="#{LEDGER_ROOT}/facturas/#{DOC}/desligar">)
@@ -835,9 +835,9 @@ class FacturasTest < Minitest::Test
     with_books(['2025-03-11', '-1044.00', 'TIENDA']) do
       other = 'aaaaaaaa-0000-4000-8000-000000000042'
       linked = statement_text.sub("\n", %(\n  cfdi: "#{other}"\n))
-      File.write(File.join(Frijolero::Config.ledger_dir, STATEMENT), linked)
+      File.write(File.join(Dineritos::Config.ledger_dir, STATEMENT), linked)
 
-      post "/facturas/#{DOC}/ligar", { pick: [Frijolero::CfdiCandidates.pick(STATEMENT, 1)] }, in_ledger
+      post "/facturas/#{DOC}/ligar", { pick: [Dineritos::CfdiCandidates.pick(STATEMENT, 1)] }, in_ledger
 
       assert_equal 302, last_response.status
       assert_includes statement_text, %(\n  cfdi: "#{other} #{DOC}"\n)
@@ -849,7 +849,7 @@ class FacturasTest < Minitest::Test
   def test_ligar_refuses_a_transaction_that_changed
     with_books(['2025-03-11', '-1044.00', 'TIENDA'], ['2025-03-12', '-1100.00', 'RESTAURANTE']) do |_, commits, picks|
       changed = statement_text.sub('"TIENDA"', '"TIENDA" "Jabón"')
-      File.write(File.join(Frijolero::Config.ledger_dir, STATEMENT), changed)
+      File.write(File.join(Dineritos::Config.ledger_dir, STATEMENT), changed)
 
       post "/facturas/#{DOC}/ligar", { pick: picks }, in_ledger
 
@@ -986,8 +986,8 @@ class FacturasTest < Minitest::Test
   # The invoice that it pays is no pair of its own, and it is not counted as left.
   def test_por_ligar_pairs_a_receipt_and_not_its_invoice
     with_books(['2025-03-11', '-1044.00', 'TIENDA'], ['2025-04-25', '-499.00', 'ABONO']) do |_, commits, picks|
-      Frijolero::DB.execute('DELETE FROM cfdi_lines')
-      Frijolero::DB.execute('DELETE FROM cfdis')
+      Dineritos::DB.execute('DELETE FROM cfdi_lines')
+      Dineritos::DB.execute('DELETE FROM cfdis')
       store_deferred
       get '/facturas/por-ligar', { period: '2025' }, in_ledger
 
@@ -1010,14 +1010,14 @@ class FacturasTest < Minitest::Test
   # when the transaction is the one that the receipt finds, and not when it is another.
   def test_por_ligar_passes_a_link_from_an_invoice_to_its_receipt
     with_books(['2025-03-11', '-1044.00', 'TIENDA'], ['2025-04-30', '-499.00', 'ABONO']) do |_, commits|
-      Frijolero::DB.execute('DELETE FROM cfdi_lines')
-      Frijolero::DB.execute('DELETE FROM cfdis')
+      Dineritos::DB.execute('DELETE FROM cfdi_lines')
+      Dineritos::DB.execute('DELETE FROM cfdis')
       store_deferred
       text = statement_text.sub(%(2025-04-30 * "ABONO"\n), %(2025-04-30 * "ABONO"\n  cfdi: "#{DOC}"\n))
                            .sub(%(2025-03-11 * "TIENDA"\n), %(2025-03-11 * "TIENDA"\n  cfdi: "#{DOC}"\n))
-      File.write(File.join(Frijolero::Config.ledger_dir, STATEMENT), text)
-      wrong = "#{DOC}|#{PAGO}|#{Frijolero::CfdiCandidates.pick(STATEMENT, 1)}"
-      right = "#{DOC}|#{PAGO}|#{Frijolero::CfdiCandidates.pick(STATEMENT, 6)}"
+      File.write(File.join(Dineritos::Config.ledger_dir, STATEMENT), text)
+      wrong = "#{DOC}|#{PAGO}|#{Dineritos::CfdiCandidates.pick(STATEMENT, 1)}"
+      right = "#{DOC}|#{PAGO}|#{Dineritos::CfdiCandidates.pick(STATEMENT, 6)}"
 
       get '/facturas/por-ligar', { period: '2025' }, in_ledger
 
@@ -1055,7 +1055,7 @@ class FacturasTest < Minitest::Test
 
   def test_por_ligar_says_when_the_ledger_cannot_be_read
     with_books do |books|
-      books.define_singleton_method(:own_postings) { |*, **| raise Frijolero::Reports::Error, 'sin rledger' }
+      books.define_singleton_method(:own_postings) { |*, **| raise Dineritos::Reports::Error, 'sin rledger' }
       get '/facturas/por-ligar', {}, in_ledger
 
       assert_equal 502, last_response.status
@@ -1067,7 +1067,7 @@ class FacturasTest < Minitest::Test
   # other party. A UUID that the ledger has no document for is text.
   def test_a_row_of_a_statement_links_to_its_documents
     store('ingreso')
-    File.write(File.join(Frijolero::Config.ledger_dir, 'config', 'accounts.yaml'),
+    File.write(File.join(Dineritos::Config.ledger_dir, 'config', 'accounts.yaml'),
                %(BBVA TDC:\n  beancount_account: "Liabilities:BBVA"\n))
     write_statement(<<~BEAN)
       2025-03-11 * "Tienda" "Jabón"
@@ -1091,7 +1091,7 @@ class FacturasTest < Minitest::Test
 
   # One statement of BBVA TDC, which the main file includes.
   def write_statement(text)
-    dir = Frijolero::Config.ledger_dir
+    dir = Dineritos::Config.ledger_dir
     FileUtils.mkdir_p(File.join(dir, 'accounts', 'BBVA TDC'))
     File.write(File.join(dir, 'accounts', 'BBVA TDC', 'BBVA TDC 2503.beancount'), text)
     File.write(File.join(dir, 'main.beancount'), %(include "accounts/BBVA TDC/BBVA TDC 2503.beancount"\n))
@@ -1125,12 +1125,12 @@ class FacturasTest < Minitest::Test
   # receipt that pays 499.00 of its 1,044.00.
   def store_deferred
     deferred = xml('ingreso').sub('MetodoPago="PUE"', 'MetodoPago="PPD"').sub('FormaPago="04"', 'FormaPago="99"')
-    Frijolero::Cfdis.store(deferred, pdfs: @pdfs)
-    Frijolero::Cfdis.store(xml('pago').sub(/<pago20:DoctoRelacionado IdDocumento="BBBB[^>]*>/, ''), pdfs: @pdfs)
+    Dineritos::Cfdis.store(deferred, pdfs: @pdfs)
+    Dineritos::Cfdis.store(xml('pago').sub(/<pago20:DoctoRelacionado IdDocumento="BBBB[^>]*>/, ''), pdfs: @pdfs)
   end
 
   def write_payment(uuid)
-    File.write(File.join(Frijolero::Config.ledger_dir, 'config', 'accounts.yaml'),
+    File.write(File.join(Dineritos::Config.ledger_dir, 'config', 'accounts.yaml'),
                %(BBVA TDC:\n  beancount_account: "Liabilities:BBVA"\n))
     write_statement(<<~BEAN)
       2025-05-02 * "Tienda" "Abono"
@@ -1238,7 +1238,7 @@ class FacturasTest < Minitest::Test
     assert_includes main, cell('Total', '499.00')
     assert_includes main, %(<tr class="total"><th scope="row">Total</th><td></td><td></td>#{cell('Total', '1,044.00')})
 
-    Frijolero::Cfdis.store(xml('pago').sub('8000-000000000005"/>', '8000-000000000015"/>'), pdfs: @pdfs)
+    Dineritos::Cfdis.store(xml('pago').sub('8000-000000000005"/>', '8000-000000000015"/>'), pdfs: @pdfs)
     get '/facturas/lista', { tipo: 'P' }, in_ledger
 
     assert_includes main, %(<tr class="total"><th scope="row">Total</th><td></td><td></td>#{cell('Total', '998.00')}),
@@ -1247,9 +1247,9 @@ class FacturasTest < Minitest::Test
 
   def test_the_page_of_an_unknown_or_malformed_uuid_is_a_404
     store('ingreso')
-    other = Frijolero::Ledger.create(owner_id: 1, name: 'Otro')
-    Frijolero::Ledger.update(other.id, rfc: RFC)
-    Frijolero::Ledger.with(Frijolero::Ledger.find(other.id)) { store('nomina') }
+    other = Dineritos::Ledger.create(owner_id: 1, name: 'Otro')
+    Dineritos::Ledger.update(other.id, rfc: RFC)
+    Dineritos::Ledger.with(Dineritos::Ledger.find(other.id)) { store('nomina') }
 
     ['aaaaaaaa-0000-4000-8000-000000000004', 'aaaaaaaa-0000-4000-8000-000000000099', '..%2F..%2Fx'].each do |uuid|
       get "/facturas/#{uuid}", {}, in_ledger

@@ -4,7 +4,7 @@ Guidance for Claude Code in this repository. The code shows what each part does.
 
 ## What this is
 
-Frijolero is a Ruby 4.0 web app. It turns statement PDFs from banks, cards and brokers into Beancount. It runs Sinatra on Puma in one process. Each ledger is a git repo. A SQLite file holds the users, the ledgers and the model usage.
+Dineritos is a Ruby 4.0 web app. It turns statement PDFs from banks, cards and brokers into Beancount. It runs Sinatra on Puma in one process. Each ledger is a git repo. A SQLite file holds the users, the ledgers and the model usage.
 
 The flow:
 
@@ -39,7 +39,7 @@ kamal deploy                                     # deploy a code change; needs 1
 kamal app exec --reuse '<cmd>'                   # run a command in the production container
 ```
 
-Without `LEDGER_REPO` in `.env`, `bin/dev` keeps its data in `~/.local/share/frijolero`, and the first run creates a ledger there. With it, the data is in `tmp/dev`. The boot stops, and lists the `.beancount` files that it sees, when a ledger that waits for adoption (see "Outside the ledger") has no main file.
+Without `LEDGER_REPO` in `.env`, `bin/dev` keeps its data in `~/.local/share/dineritos`, and the first run creates a ledger there. With it, the data is in `tmp/dev`. The boot stops, and lists the `.beancount` files that it sees, when a ledger that waits for adoption (see "Outside the ledger") has no main file.
 
 ## Where things live
 
@@ -49,7 +49,7 @@ This repo:
 config.ru     runs the migration, then starts App behind Login, Admin, Ledgers and LedgerScope
 app/          the Sinatra process: App, its route files, Dashboard, Jobs, views/
 public/       style.css, reports.js, editor.js, charts.js, poll.js, passkeys.js, the app icon (icon.svg, favicon.ico, apple-touch-icon.png), and the vendored d3 files
-lib/          the pipeline, with no Sinatra; lib/frijolero.rb requires the rest
+lib/          the pipeline, with no Sinatra; lib/dineritos.rb requires the rest
 prompts/      one directory per prompt type: spec.json, instructions.txt, schema.json
 db/           the SQLite schema, one <n>_*.sql per version
 templates/    ledger/, the seed that bin/new-ledger copies
@@ -97,14 +97,14 @@ A ledger made before the prompts moved into the app still has `config/prompts/`.
 A change to the rules or the accounts is a commit in the ledger, not a deploy. The app reads those files on each request and each job. The droplet gets the change at its next pull. A change to a prompt or a model name is a deploy: the prompts are in `prompts/` of this repo, the same for every ledger, because the app pays for the model and so it chooses the models. To pull every ledger from the shell:
 
 ```bash
-kamal app exec --reuse 'bundle exec ruby -Ilib -e "require %q(frijolero); Frijolero::Ledger.all.each { |l| Frijolero::LedgerRepo.for(l).pull }"'
+kamal app exec --reuse 'bundle exec ruby -Ilib -e "require %q(dineritos); Dineritos::Ledger.all.each { |l| Dineritos::LedgerRepo.for(l).pull }"'
 ```
 
 ### Outside the ledger
 
 On the volume (`DATA_DIR`, which is `/data` in production):
 
-- `frijolero.sqlite3`: the users, the ledgers, the sign-in and API tokens, the passkeys, one usage row per model call, and the tax documents of each ledger. The schema is `db/*.sql`.
+- `dineritos.sqlite3`: the users, the ledgers, the sign-in and API tokens, the passkeys, one usage row per model call, and the tax documents of each ledger. The schema is `db/*.sql`.
 - `ledgers/<id>/repo/`: the clone of each ledger.
 - `ledgers/<id>/jobs.jsonl`: the append-only job log of that ledger.
 - `ledgers/<id>/pending.jsonl`: the held saves of "Varios cambios". The mode is on while the file exists.
@@ -114,7 +114,7 @@ On the volume (`DATA_DIR`, which is `/data` in production):
 
 Before the database, the volume held one ledger: `ledger/`, with `jobs.jsonl`, `incoming/` and `pdfs/` next to it. At boot, `Migration` makes the admin from `ADMIN_EMAIL` when there is no admin. When there is no ledger, it also adopts that old ledger (`LEDGER_DIR`, by default `DATA_DIR/ledger`): one row, and each file moved by a rename. A second boot does nothing.
 
-In the bucket, which other apps share: `<pdf_prefix>/accounts/<Key>/<Key> YYMM.pdf`. The adopted ledger has the prefix `frijolero`, the one that every key had before. A new ledger gets `frijolero/ledgers/<id>`. `Config.pdf_key` is the only formula for that key. The XML of a tax document is at `<pdf_prefix>/cfdi/<uuid>.xml` (`Config.cfdi_key`).
+In the bucket, which other apps share: `<pdf_prefix>/accounts/<Key>/<Key> YYMM.pdf`. The app was called Frijolero until December 2026, and its folder in the bucket keeps that name, because a rename would move every PDF and XML. The adopted ledger has the prefix `frijolero`, the one that every key had before. A new ledger gets `frijolero/ledgers/<id>`. `Config.pdf_key` is the only formula for that key. The XML of a tax document is at `<pdf_prefix>/cfdi/<uuid>.xml` (`Config.cfdi_key`).
 
 ## The rest of the guidance (`.claude/rules/`)
 

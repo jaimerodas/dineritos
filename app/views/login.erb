@@ -6,7 +6,7 @@
 </head>
 <body class="login">
   <main>
-    <h1 class="wordmark">Frijolero</h1>
+    <h1 class="wordmark">Dineritos</h1>
     <% if error %>
       <p class="error" role="alert"><%= error %></p>
     <% end %>
@@ -20,7 +20,7 @@
       <section class="sent" role="status">
         <h2>Revisa tu correo</h2>
         <p>Si <strong><%= Rack::Utils.escape_html(sent) %></strong> tiene una cuenta, te llega un enlace para entrar. El enlace sirve 15 minutos.</p>
-        <p class="note">Frijolero es por invitación. Si no te llega, usa el correo en el que te invitaron.</p>
+        <p class="note">Dineritos es por invitación. Si no te llega, usa el correo en el que te invitaron.</p>
         <a href="/login">Usar otro correo</a>
       </section>
     <% else %>

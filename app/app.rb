@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require 'sinatra/base'
-require_relative '../lib/frijolero'
+require_relative '../lib/dineritos'
 require_relative 'jobs'
 require_relative 'dashboard'
 require_relative 'inbox'
 
-module Frijolero
+module Dineritos
   # A helper of App and of the pages outside a ledger (Page).
   module LocalTime
     # UTC ISO 8601 → local time, e.g. '4 sep 2026, 06:22'. TZ is the Dockerfile's job.
@@ -89,7 +89,7 @@ module Frijolero
       # but the check is here, where Sinatra has matched the path: /api/%6dcp reaches the
       # route of /api/mcp, so a check on the path in Login would miss it.
       def api_scope(scope)
-        halt(*API_UNAUTHORIZED) unless env['frijolero.api_scope'] == scope
+        halt(*API_UNAUTHORIZED) unless env['dineritos.api_scope'] == scope
       end
 
       # The <head> every page shares. With `refresh`, poll.js fetches the page again every that many

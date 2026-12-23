@@ -20,7 +20,7 @@ class StatementRowsTest < Minitest::Test
           Expenses:FIXME
       BEANCOUNT
 
-      rows = Frijolero::StatementRows.read(path, CONFIG)
+      rows = Dineritos::StatementRows.read(path, CONFIG)
 
       assert_equal([1, 5], rows.map { |row| row[:line] })
     end
@@ -51,7 +51,7 @@ class StatementRowsTest < Minitest::Test
           Expenses:Food
       BEANCOUNT
 
-      rows = Frijolero::StatementRows.read(path, CONFIG)
+      rows = Dineritos::StatementRows.read(path, CONFIG)
 
       split = [BigDecimal('-520'), BigDecimal('-330')]
       assert_equal([split, split, [nil, nil], nil], rows.map { |row| row[:shares] })
@@ -76,7 +76,7 @@ class StatementRowsTest < Minitest::Test
           Expenses:FIXME
       BEANCOUNT
 
-      split, foreign = Frijolero::StatementRows.read(path, CONFIG)
+      split, foreign = Dineritos::StatementRows.read(path, CONFIG)
 
       assert_equal([{ account: 'Expenses:FIXME', amount: BigDecimal('520'), currency: 'MXN' },
                     { account: 'Assets:Por-cobrar:Ana', amount: BigDecimal('330'), currency: 'MXN' }], split[:postings])
@@ -100,10 +100,10 @@ class StatementRowsTest < Minitest::Test
           Expenses:Food
       BEANCOUNT
 
-      assert_equal([nil, 'Assets:BBVA'], Frijolero::StatementRows.read(path, CONFIG).map { |row| row[:source] })
+      assert_equal([nil, 'Assets:BBVA'], Dineritos::StatementRows.read(path, CONFIG).map { |row| row[:source] })
       multi = CONFIG.merge('accounts' => { 'Amex' => 'Liabilities:Amex', 'Débito' => 'Assets:BBVA' })
       assert_equal(%w[Liabilities:Amex Assets:BBVA],
-                   Frijolero::StatementRows.read(path, multi).map { |row| row[:source] })
+                   Dineritos::StatementRows.read(path, multi).map { |row| row[:source] })
     end
   end
 end

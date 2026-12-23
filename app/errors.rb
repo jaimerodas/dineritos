@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # What `rledger check` says about the ledger: the red lines of the editors, and
   # what the badge, the error page and the journal read. Reopens App.
   class App

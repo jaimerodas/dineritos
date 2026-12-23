@@ -2,7 +2,7 @@
 
 require 'uri'
 
-module Frijolero
+module Dineritos
   # What the page of one tax document shows, read from its XML when the page opens. The
   # rows of `cfdis` keep only what the sums of the year need, and the XML has the rest:
   # the folio, the concepts with their prices, the pay period, the invoices that a

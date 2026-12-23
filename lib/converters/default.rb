@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   module Converters
     class Default < Base
       include Amounts

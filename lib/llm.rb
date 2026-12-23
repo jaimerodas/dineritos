@@ -6,7 +6,7 @@ require 'uri'
 require 'openssl'
 require 'base64'
 
-module Frijolero
+module Dineritos
   # What the app needs from a model: a PDF or a text and a prompt spec in, JSON out.
   # Each provider is one class with `extract(pdf_path, spec)` and `ask(text, spec)`.
   # LLM_PROVIDER picks it and the key comes from that provider's own variable. The spec is the app's

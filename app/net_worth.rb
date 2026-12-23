@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Patrimonio: what the person has and owes, month by month. Each level is its own page, so
   # the back button closes it. Reopens App.
   class App

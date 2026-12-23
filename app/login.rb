@@ -3,12 +3,12 @@
 require 'json'
 require 'sinatra/base'
 
-module Frijolero
+module Dineritos
   # Middleware in config.ru, outside LedgerScope, so its pages have no current ledger.
   # Owns the sign-in routes (an email link or a passkey) and gates everything else
   # behind a signed cookie session that holds user_id and session_version. httponly is
   # the rack-session default. secure: production? because bin/dev is plain http. The
-  # App finds the user in env['frijolero.user'].
+  # App finds the user in env['dineritos.user'].
   #
   # /api/ is for a client with no cookie (the iOS Shortcut, Claude): it sends a token of
   # ApiTokens as a bearer token instead, and the token names the ledger and its scope.
@@ -31,11 +31,11 @@ module Frijolero
         halt(*App::API_UNAUTHORIZED) unless ledger_id
         # LedgerScope serves /api/ in the ledger that the token names. The route checks the
         # scope (App#api_scope), because only Sinatra knows which route a path reaches.
-        env['frijolero.api_ledger'] = ledger_id
-        env['frijolero.api_scope'] = scope
+        env['dineritos.api_ledger'] = ledger_id
+        env['dineritos.api_scope'] = scope
       elsif !OPEN.match?(request.path_info)
-        env['frijolero.user'] = session_user
-        sign_out unless env['frijolero.user']
+        env['dineritos.user'] = session_user
+        sign_out unless env['dineritos.user']
       end
     end
 

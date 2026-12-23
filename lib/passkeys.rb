@@ -8,7 +8,7 @@ require 'securerandom'
 require 'time'
 require 'uri'
 
-module Frijolero
+module Dineritos
   # Passkeys (WebAuthn): sign-in with Face ID, Touch ID or a PIN, and no email. The site
   # is the host of APP_URL and the origin is APP_URL, never the request's Host header.
   #
@@ -43,7 +43,7 @@ module Frijolero
       def creation_options(user, challenge)
         {
           challenge: challenge,
-          rp: { id: rp_id, name: 'Frijolero' },
+          rp: { id: rp_id, name: 'Dineritos' },
           user: { id: b64(user.id.to_s), name: user.email, displayName: user.name || user.email },
           pubKeyCredParams: ALGORITHMS.map { |alg| { type: 'public-key', alg: alg } },
           authenticatorSelection: { residentKey: 'required', userVerification: 'required' },

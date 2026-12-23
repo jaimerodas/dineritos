@@ -96,10 +96,10 @@ class FintualConverterTest < Minitest::Test
   def test_run_to_writes_to_io
     io = StringIO.new
 
-    Frijolero::Converters::Fintual.new(
+    Dineritos::Converters::Fintual.new(
       input: fixture_path('sample_fintual.json'),
       account: 'Assets:Fintual',
-      targets: Frijolero::Converters::AccountTargets.new(
+      targets: Dineritos::Converters::AccountTargets.new(
         counterpart: 'Assets:BBVA',
         dividend: 'Income:Fintual:Dividends',
         interest: 'Income:Fintual:Interest',
@@ -113,7 +113,7 @@ class FintualConverterTest < Minitest::Test
 
   def test_initializer_raises_without_account
     assert_raises ArgumentError do
-      Frijolero::Converters::Fintual.new(input: 'test.json', account: nil)
+      Dineritos::Converters::Fintual.new(input: 'test.json', account: nil)
     end
   end
 
@@ -122,11 +122,11 @@ class FintualConverterTest < Minitest::Test
   def convert_fixture(dir)
     output_path = File.join(dir, 'output.beancount')
 
-    Frijolero::Converters::Fintual.convert(
+    Dineritos::Converters::Fintual.convert(
       input: fixture_path('sample_fintual.json'),
       account: 'Assets:Fintual',
       output: output_path,
-      targets: Frijolero::Converters::AccountTargets.new(
+      targets: Dineritos::Converters::AccountTargets.new(
         counterpart: 'Assets:BBVA',
         dividend: 'Income:Fintual:Dividends',
         interest: 'Income:Fintual:Interest',

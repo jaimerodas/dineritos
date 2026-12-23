@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   # Which statements exist for the two latest closed periods, per account.
   # Computed on each request from the filesystem; nothing is stored.
   class Dashboard

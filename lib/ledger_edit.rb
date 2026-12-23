@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # One directive in one ledger file, found by file and line and edited as raw
   # text, or the whole file when `line` is nil. The journal hands over a
   # posting's line; the block is the header line above it plus the indented

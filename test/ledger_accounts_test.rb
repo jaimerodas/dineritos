@@ -18,7 +18,7 @@ class LedgerAccountsTest < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, 'accounts'))
       File.write(File.join(dir, 'accounts', 'x.beancount'), "2020-01-01 open Assets:Glob\n")
 
-      assert_equal %w[Assets:Deeper Assets:Glob Assets:Main Liabilities:TDC], Frijolero::LedgerAccounts.active
+      assert_equal %w[Assets:Deeper Assets:Glob Assets:Main Liabilities:TDC], Dineritos::LedgerAccounts.active
     end
   end
 
@@ -40,7 +40,7 @@ class LedgerAccountsTest < Minitest::Test
         2020-01-07 txn "Rest \\"El Fogón\\"" "Cena"
       BEAN
 
-      assert_equal ['Uber', 'Plata', 'Rest "El Fogón"'], Frijolero::LedgerAccounts.payees
+      assert_equal ['Uber', 'Plata', 'Rest "El Fogón"'], Dineritos::LedgerAccounts.payees
     end
   end
 
@@ -49,7 +49,7 @@ class LedgerAccountsTest < Minitest::Test
     with_ledger_dir do |dir|
       File.write(File.join(dir, 'main.beancount'), %(2020-01-01 open Assets:Main\ninclude "/etc/hosts"\n))
 
-      assert_empty Frijolero::LedgerAccounts.active
+      assert_empty Dineritos::LedgerAccounts.active
     end
   end
 
@@ -65,7 +65,7 @@ class LedgerAccountsTest < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, 'config', 'rules'))
       File.write(File.join(dir, 'config', 'rules', 'Bank.yaml'), "include:\n  BOOK: { account: Expenses:Books }\n")
 
-      assert_equal %w[Assets:Bank], Frijolero::LedgerAccounts.active
+      assert_equal %w[Assets:Bank], Dineritos::LedgerAccounts.active
     end
   end
 
@@ -77,7 +77,7 @@ class LedgerAccountsTest < Minitest::Test
         2020-01-01 open Assets:Old
         2021-03-01 close Assets:Old
       BEAN
-      accounts = Frijolero::LedgerAccounts
+      accounts = Dineritos::LedgerAccounts
 
       assert_equal({ 'Assets:Old' => '2021-03-01' }, accounts.closed)
       assert_equal %w[Assets:Main], accounts.active
@@ -91,8 +91,8 @@ class LedgerAccountsTest < Minitest::Test
   end
 
   def test_the_messages_of_an_account_that_cannot_take_a_posting
-    assert_equal 'No existe la cuenta Assets:New', Frijolero::LedgerAccounts.missing('Assets:New')
+    assert_equal 'No existe la cuenta Assets:New', Dineritos::LedgerAccounts.missing('Assets:New')
     assert_equal 'La cuenta Assets:Old se cerró el 2021-03-01',
-                 Frijolero::LedgerAccounts.closed_on('Assets:Old', '2021-03-01')
+                 Dineritos::LedgerAccounts.closed_on('Assets:Old', '2021-03-01')
   end
 end

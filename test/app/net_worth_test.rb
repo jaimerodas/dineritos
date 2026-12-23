@@ -19,7 +19,7 @@ class NetWorthPageTest < Minitest::Test
     def first_date = first
 
     def worth(at)
-      raise Frijolero::Reports::Error, error if error
+      raise Dineritos::Reports::Error, error if error
 
       @asked << at
       { 'Assets:Banco' => { 'MXN' => BigDecimal('1000.5') },
@@ -31,18 +31,18 @@ class NetWorthPageTest < Minitest::Test
     def check = []
   end
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def setup
     @dir = enter_db_ledger
     File.write(File.join(@dir, 'config', 'accounts.yaml'), %(Banco:\n  beancount_account: "Assets:Banco"\n))
     File.write(File.join(@dir, 'main.beancount'), '')
-    Frijolero::App.reports = @reports = FakeReports.new
+    Dineritos::App.reports = @reports = FakeReports.new
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.reports = nil
+    Dineritos::App.reports = nil
   end
 
   def body = last_response.body

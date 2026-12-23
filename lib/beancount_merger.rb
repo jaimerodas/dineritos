@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Puts a statement's file into the ledger: `include "<path>"` at the end of the
   # main file, relative to its directory, unless the main file already has it.
   module BeancountMerger

@@ -11,11 +11,11 @@ class McpTest < Minitest::Test
   def setup = enter_test_ledger
   def teardown = leave_test_ledger
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def rpc(method, id: 1, scope: 'read', **params)
     post '/api/mcp', JSON.generate({ jsonrpc: '2.0', id: id, method: method, params: params }.compact),
-         'CONTENT_TYPE' => 'application/json', 'frijolero.api_scope' => scope
+         'CONTENT_TYPE' => 'application/json', 'dineritos.api_scope' => scope
     JSON.parse(last_response.body) unless last_response.body.empty?
   end
 
@@ -52,13 +52,13 @@ class McpTest < Minitest::Test
       assert_equal 'object', tool.dig('inputSchema', 'type'), tool['name']
       assert_equal({ 'readOnlyHint' => true }, tool['annotations'], tool['name'])
       refute_empty tool['title']
-      assert_respond_to Frijolero::LedgerTools, tool['name']
+      assert_respond_to Dineritos::LedgerTools, tool['name']
     end
   end
 
   def test_a_tool_call_answers_its_text
     csv = "account,total\nExpenses:Comida,120.50 MXN\n"
-    answer = Frijolero::Reports.stub(:capture, ->(*) { [csv, '', 0] }) do
+    answer = Dineritos::Reports.stub(:capture, ->(*) { [csv, '', 0] }) do
       rpc('tools/call', name: 'consulta', arguments: { bql: 'SELECT account, sum(position) AS total' })
     end
 
@@ -68,7 +68,7 @@ class McpTest < Minitest::Test
   # The model reads the reason and tries again: a refusal, a failed query, a tool that does not exist.
   def test_a_failed_tool_call_is_an_answer_with_the_reason
     refused = rpc('tools/call', name: 'consulta', arguments: { bql: 'CREATE TABLE t (a int)' })
-    failed = Frijolero::Reports.stub(:capture, ->(*) { ['', 'error: syntax error at position 7', 1] }) do
+    failed = Dineritos::Reports.stub(:capture, ->(*) { ['', 'error: syntax error at position 7', 1] }) do
       rpc('tools/call', name: 'consulta', arguments: { bql: 'SELECT ,' })
     end
     unknown = rpc('tools/call', name: 'send', arguments: {})
@@ -84,7 +84,7 @@ class McpTest < Minitest::Test
 
   def test_a_body_that_is_not_one_message_is_refused
     ['{', '[]', '"ping"'].each do |body|
-      post '/api/mcp', body, 'frijolero.api_scope' => 'read'
+      post '/api/mcp', body, 'dineritos.api_scope' => 'read'
 
       assert_equal 400, last_response.status, body
       assert_equal(-32_700, JSON.parse(last_response.body).dig('error', 'code'))
@@ -93,7 +93,7 @@ class McpTest < Minitest::Test
 
   # The client asks for a stream; the protocol wants a 405 when there is none.
   def test_get_is_not_allowed
-    get '/api/mcp', {}, 'frijolero.api_scope' => 'read'
+    get '/api/mcp', {}, 'dineritos.api_scope' => 'read'
 
     assert_equal 405, last_response.status
     assert_equal 'POST', last_response.headers['allow']
@@ -101,7 +101,7 @@ class McpTest < Minitest::Test
 
   def test_a_token_that_uploads_reads_nothing
     [-> { rpc('tools/list', scope: 'upload') }, -> { rpc('tools/list', scope: nil) },
-     -> { get '/api/mcp', {}, 'frijolero.api_scope' => 'upload' }].each do |request|
+     -> { get '/api/mcp', {}, 'dineritos.api_scope' => 'upload' }].each do |request|
       request.call
 
       assert_equal 401, last_response.status

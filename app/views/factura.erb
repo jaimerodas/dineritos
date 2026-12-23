@@ -55,7 +55,7 @@
         <p class="note"><%= about.map { |text| h(text) }.join(' · ') %><% if count > 1 %> · <a href="<%= h(others) %>"><%= count %> documentos en <%= row['year'] %></a><% end %></p>
         <p class="note states"><%= document_states(row, links, paid).join(' · ') %></p>
       </hgroup>
-      <% unless row['currency'] == 'XXX' %><data value="<%= row['total'] %>"><%= pesos(row['total']) %> <%= h(row['currency']) %><% unless row['currency'] == 'MXN' %><span class="note"><%= pesos(Frijolero::Cfdis.pesos(row, 'total')) %> MXN</span><% end %></data><% end %>
+      <% unless row['currency'] == 'XXX' %><data value="<%= row['total'] %>"><%= pesos(row['total']) %> <%= h(row['currency']) %><% unless row['currency'] == 'MXN' %><span class="note"><%= pesos(Dineritos::Cfdis.pesos(row, 'total')) %> MXN</span><% end %></data><% end %>
     </header>
     <% if paid.empty? || own.any? %><%= erb :_factura_ligas, layout: false, locals: { row: row, links: own } %><% end %>
     <% if detail %>

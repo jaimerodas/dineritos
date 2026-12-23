@@ -3,7 +3,7 @@
 require 'date'
 require_relative '../beancount/quoting'
 
-module Frijolero
+module Dineritos
   module Converters
     # Alpaca monthly brokerage statements, held through an investment advisor.
     # USD, English labels, and — unlike the advisor's own summary statement this

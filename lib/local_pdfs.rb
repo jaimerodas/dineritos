@@ -3,7 +3,7 @@
 require 'fileutils'
 require 'rack/utils'
 
-module Frijolero
+module Dineritos
   # Where the PDFs and the XML of the tax documents go when no bucket is set: the calls the
   # app makes on S3, over one directory. `presigned_url` is the app's own /pdfs route.
   class LocalPdfs

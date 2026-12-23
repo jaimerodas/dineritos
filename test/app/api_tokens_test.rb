@@ -9,16 +9,16 @@ class ApiTokensPageTest < Minitest::Test
   include Rack::Test::Methods
   include TestHelpers
 
-  Tokens = Frijolero::ApiTokens
+  Tokens = Dineritos::ApiTokens
 
   def setup
     enter_db_ledger
-    @other = Frijolero::Ledger.create(owner_id: 1, name: 'Otro').id
+    @other = Dineritos::Ledger.create(owner_id: 1, name: 'Otro').id
   end
 
   def teardown = leave_test_ledger
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def in_ledger = { 'SCRIPT_NAME' => LEDGER_ROOT }
 
@@ -60,17 +60,17 @@ class ApiTokensPageTest < Minitest::Test
 
   # A token for Claude: the page says where it goes, and the list says what each token opens.
   def test_a_token_to_read_shows_the_connector_url
-    with_env('APP_URL' => 'https://frijolero.test') { post '/tokens', { name: 'Claude', scope: 'read' }, in_ledger }
+    with_env('APP_URL' => 'https://dineritos.test') { post '/tokens', { name: 'Claude', scope: 'read' }, in_ledger }
 
     raw = last_response.body[/value="([A-Za-z0-9_-]{43,})"/, 1]
     assert_equal %w[test read], Tokens.find(raw)
-    assert_includes last_response.body, 'https://frijolero.test/api/mcp'
+    assert_includes last_response.body, 'https://dineritos.test/api/mcp'
     refute_includes last_response.body, '/api/upload'
     assert_includes last_response.body, '<td data-label="Sirve para">Leer el ledger</td>'
   end
 
   def test_a_token_to_send_invoices_shows_the_command
-    with_env('APP_URL' => 'https://frijolero.test') { post '/tokens', { name: 'Laptop', scope: 'cfdi' }, in_ledger }
+    with_env('APP_URL' => 'https://dineritos.test') { post '/tokens', { name: 'Laptop', scope: 'cfdi' }, in_ledger }
 
     raw = last_response.body[/value="([A-Za-z0-9_-]{43,})"/, 1]
     assert_equal %w[test cfdi], Tokens.find(raw)

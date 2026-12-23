@@ -4,7 +4,7 @@ require 'json'
 
 require_relative 'detailer/rules'
 
-module Frijolero
+module Dineritos
   # Applies an account's rules to an extraction's JSON, in place. The other keys stay:
   # StatementBalance reads the printed closing balance from the same file.
   class Detailer

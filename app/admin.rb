@@ -3,7 +3,7 @@
 require 'uri'
 require_relative 'page'
 
-module Frijolero
+module Dineritos
   # /admin: the users, for the admin only. There is no sign-up: the admin invites each
   # person. Any other user gets, on every /admin path and method, the 404 of a page that
   # does not exist. Each action redirects back to /admin with the code of its message, or

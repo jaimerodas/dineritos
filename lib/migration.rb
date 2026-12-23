@@ -4,7 +4,7 @@ require 'digest'
 require 'fileutils'
 require 'time'
 
-module Frijolero
+module Dineritos
   # From the single-user layout to ledgers/<id>/. Before, DATA_DIR held one ledger
   # (LEDGER_DIR, by default DATA_DIR/ledger) with jobs.jsonl, incoming/ and pdfs/ next
   # to it. At boot, this makes the admin from ADMIN_EMAIL when there is none, and adopts

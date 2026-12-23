@@ -2,7 +2,7 @@
   journal_href = ->(name) { ledger_path("/journal?account=#{Rack::Utils.escape(name)}&#{report_query(period, sort: nil)}") }
   cell = lambda do |row, currency|
     value = figure(row[:amounts][currency] * sign)
-    next value if value.empty? || Frijolero::Reports::SYNTHETIC.include?(row[:name])
+    next value if value.empty? || Dineritos::Reports::SYNTHETIC.include?(row[:name])
 
     %(<a href="#{h(journal_href.(row[:name]))}">#{value}</a>)
   end

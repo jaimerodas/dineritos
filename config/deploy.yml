@@ -2,19 +2,19 @@
 # servers.web.hosts, proxy.host, image, registry.username, and S3_ENDPOINT and
 # S3_BUCKET under env.clear (any S3-compatible bucket; S3_REGION and S3_PATH_STYLE
 # when the provider needs them, see docs/setup.md). The secrets come from .kamal/secrets.
-service: frijolero
-image: jaimerodas/frijolero
+service: dineritos
+image: jaimerodas/dineritos
 
 servers:
   web:
     hosts:
-      - 146.190.35.4 # maia
+      - 161.35.236.224 # electra
     options:
       memory: 256m # 35-42 MiB after a boot, ~100 MiB after two weeks (Ruby keeps its heap), plus a ~18 MB rledger child per report
 
 proxy:
   ssl: true
-  host: frijolero.pati.to
+  host: dineritos.mx
   app_port: 9292
   # One request carries at most 100 MB: a batch of statements fits, and one upload cannot
   # fill the disk that every app on the host shares. kamal-proxy's default is 1 GB.
@@ -37,13 +37,13 @@ builder:
   arch: amd64
 
 volumes:
-  - frijolero_data:/data
+  - dineritos_data:/data
 
 env:
   clear:
     DATA_DIR: /data
-    APP_URL: https://frijolero.pati.to # the links in the sign-in emails, never from the request's Host
-    MAIL_FROM: "Frijolero <frijolero@pati.to>"
+    APP_URL: https://dineritos.mx # the links in the sign-in emails, never from the request's Host
+    MAIL_FROM: "Dineritos <noreply@dineritos.mx>"
     # Read once, at the first boot with the database: that ledger moves under /data/ledgers/.
     LEDGER_DIR: /data/ledger
     LEDGER_MAIN_FILE: moneys.beancount

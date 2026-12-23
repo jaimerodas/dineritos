@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Between Login and App. Each ledger page is under /l/<id>/: LedgerScope checks that
   # the signed-in user owns that ledger, makes it the current ledger, and calls App with
   # /l/<id> moved into SCRIPT_NAME, so App's routes keep their plain paths. Ledger.with
@@ -22,7 +22,7 @@ module Frijolero
       path = env['PATH_INFO']
       if path.start_with?('/api/')
         # Login put the ledger of the bearer token in env.
-        ledger = Ledger.find(env['frijolero.api_ledger'].to_s)
+        ledger = Ledger.find(env['dineritos.api_ledger'].to_s)
         ledger ? Ledger.with(ledger) { @app.call(env) } : not_found
       elsif path == '/l' || path.start_with?('/l/')
         in_ledger(env, path)
@@ -50,13 +50,13 @@ module Frijolero
     # id: hence the encode.
     def owned_ledger(env, id)
       ledger = id && Ledger.find(id.encode(Encoding::UTF_8))
-      ledger if ledger && ledger.owner_id == env['frijolero.user']&.id
+      ledger if ledger && ledger.owner_id == env['dineritos.user']&.id
     end
 
     # The paths from before /l/<id>/ go to the user's first ledger (Ledgers owns /). Only a
     # GET goes: once a user has several ledgers, a stale form must not post to the wrong one.
     def bookmark(env, path)
-      ledger = Ledger.owned_by(env['frijolero.user']&.id).first
+      ledger = Ledger.owned_by(env['dineritos.user']&.id).first
       return not_found unless ledger && %w[GET HEAD].include?(env['REQUEST_METHOD'])
 
       query = "?#{env['QUERY_STRING']}" unless env['QUERY_STRING'].to_s.empty?

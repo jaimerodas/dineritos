@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   module AccountConfig
     class << self
       # Parses a filename to extract account key and period.

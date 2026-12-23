@@ -9,22 +9,22 @@ class LedgerScopeTest < Minitest::Test
 
   def setup
     enter_db_ledger
-    Frijolero::Ledger.current = nil # each request gets its ledger from LedgerScope
-    @owner = Frijolero::Users.find_by_email('admin@example.com')
-    @foreign = Frijolero::Ledger.create(owner_id: insert_user('b@example.com'), name: 'Ajeno')
+    Dineritos::Ledger.current = nil # each request gets its ledger from LedgerScope
+    @owner = Dineritos::Users.find_by_email('admin@example.com')
+    @foreign = Dineritos::Ledger.create(owner_id: insert_user('b@example.com'), name: 'Ajeno')
     # Later than 'test', so 'test' stays the first ledger in the same second too.
-    Frijolero::DB.execute("UPDATE ledgers SET created_at = '2099-01-01T00:00:00Z' WHERE id = ?", @foreign.id)
+    Dineritos::DB.execute("UPDATE ledgers SET created_at = '2099-01-01T00:00:00Z' WHERE id = ?", @foreign.id)
     @seen = nil
-    @scope = Frijolero::LedgerScope.new(lambda do |env|
-      @seen = { script_name: env['SCRIPT_NAME'], path_info: env['PATH_INFO'], ledger: Frijolero::Ledger.current.id }
+    @scope = Dineritos::LedgerScope.new(lambda do |env|
+      @seen = { script_name: env['SCRIPT_NAME'], path_info: env['PATH_INFO'], ledger: Dineritos::Ledger.current.id }
       [200, {}, ['app']]
     end)
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.jobs = nil
-    Frijolero::App.inbox = nil
+    Dineritos::App.jobs = nil
+    Dineritos::App.inbox = nil
   end
 
   def test_a_ledger_path_reaches_the_app_inside_that_ledger
@@ -59,7 +59,7 @@ class LedgerScopeTest < Minitest::Test
   end
 
   def test_an_own_repo_that_is_not_connected_goes_to_its_connect_page
-    ledger = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Mío')
+    ledger = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
 
     status, headers, = request("/l/#{ledger.id}/accounts")
 
@@ -101,7 +101,7 @@ class LedgerScopeTest < Minitest::Test
   end
 
   def test_an_old_path_without_a_ledger_is_a_404
-    assert_equal 404, request('/reports', user: Frijolero::Users.find(insert_user('c@example.com')))[0]
+    assert_equal 404, request('/reports', user: Dineritos::Users.find(insert_user('c@example.com')))[0]
   end
 
   # Login has checked the bearer token and put its ledger in env. There is no user.
@@ -121,22 +121,22 @@ class LedgerScopeTest < Minitest::Test
     request('/l/test/')
     @scope.call(api_env('test'))
 
-    assert_raises(Frijolero::NoLedger) { Frijolero::Ledger.current }
+    assert_raises(Dineritos::NoLedger) { Dineritos::Ledger.current }
   end
 
   # The lead's pieces in App, with the prefix that LedgerScope gives.
   def test_a_redirect_of_app_keeps_the_prefix
-    response = in_app { Rack::MockRequest.new(Frijolero::App).get('/reports', 'SCRIPT_NAME' => LEDGER_ROOT) }
+    response = in_app { Rack::MockRequest.new(Dineritos::App).get('/reports', 'SCRIPT_NAME' => LEDGER_ROOT) }
 
     assert_equal 302, response.status
     assert_equal "#{LEDGER_ROOT}/reports/income", URI(response.location).path
   end
 
   def test_a_page_tells_the_javascript_its_ledger_root
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(Frijolero::Config.data_dir, 'jobs.jsonl'))
-    Frijolero::App.inbox = Frijolero::Inbox.new(File.join(Frijolero::Config.data_dir, 'incoming'))
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(Dineritos::Config.data_dir, 'jobs.jsonl'))
+    Dineritos::App.inbox = Dineritos::Inbox.new(File.join(Dineritos::Config.data_dir, 'incoming'))
 
-    response = in_app { Rack::MockRequest.new(Frijolero::App).get('/jobs', 'SCRIPT_NAME' => LEDGER_ROOT) }
+    response = in_app { Rack::MockRequest.new(Dineritos::App).get('/jobs', 'SCRIPT_NAME' => LEDGER_ROOT) }
 
     assert_equal 200, response.status
     assert_includes response.body, %(<meta name="ledger-root" content="#{LEDGER_ROOT}">)
@@ -145,17 +145,17 @@ class LedgerScopeTest < Minitest::Test
   private
 
   def env_for(path, user: @owner, method: 'GET')
-    Rack::MockRequest.env_for(path, method: method).merge('SCRIPT_NAME' => '', 'frijolero.user' => user)
+    Rack::MockRequest.env_for(path, method: method).merge('SCRIPT_NAME' => '', 'dineritos.user' => user)
   end
 
   def request(path, **) = @scope.call(env_for(path, **))
 
-  def api_env(ledger_id) = env_for('/api/upload', user: nil, method: 'POST').merge('frijolero.api_ledger' => ledger_id)
+  def api_env(ledger_id) = env_for('/api/upload', user: nil, method: 'POST').merge('dineritos.api_ledger' => ledger_id)
 
-  def in_app(&) = Frijolero::Ledger.with(Frijolero::Ledger.find('test'), &)
+  def in_app(&) = Dineritos::Ledger.with(Dineritos::Ledger.find('test'), &)
 
   def insert_user(email)
-    Frijolero::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)", email,
+    Dineritos::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)", email,
                          Time.now.utc.iso8601)
   end
 end

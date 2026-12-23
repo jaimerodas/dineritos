@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   # A report period from `?period=`: `all`, `2026`, `2026-T3` or `2026-09`.
   # `from` and `to` are the nominal bounds; a running period ends after today.
   class Period

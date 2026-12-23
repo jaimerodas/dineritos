@@ -6,7 +6,7 @@ require 'test_helper'
 class CfdiDocumentTest < Minitest::Test
   include TestHelpers
 
-  Document = Frijolero::CfdiDocument
+  Document = Dineritos::CfdiDocument
 
   def xml(name) = File.binread(fixture_path("cfdi/#{name}.xml")).force_encoding('UTF-8')
   def parse(name) = Document.parse(xml(name))
@@ -67,12 +67,12 @@ class CfdiDocumentTest < Minitest::Test
   def test_a_payment_receipt_1_0_without_imp_pagado
     old = xml('pago').sub('<pago20:Totales MontoTotalPagos="499.00"/>', '').sub(' ImpPagado="499.00"', '')
                      .sub('BBBBBBBB-0000-4000-8000-000000000099', 'OPERACION 17')
-    doc = Frijolero::CfdiDocument.parse(old)
+    doc = Dineritos::CfdiDocument.parse(old)
 
     assert_equal [['pagado', 'aaaaaaaa-0000-4000-8000-000000000001', 0]],
                  paid(doc), 'two invoices: no guess'
 
-    one = Frijolero::CfdiDocument.parse(old.sub(/<pago20:DoctoRelacionado IdDocumento="OPERACION 17"[^>]*>/, ''))
+    one = Dineritos::CfdiDocument.parse(old.sub(/<pago20:DoctoRelacionado IdDocumento="OPERACION 17"[^>]*>/, ''))
 
     assert_equal [['pagado', 'aaaaaaaa-0000-4000-8000-000000000001', 499_000_000]],
                  paid(one)
@@ -83,7 +83,7 @@ class CfdiDocumentTest < Minitest::Test
     two = xml('pago').sub('</pago20:Pagos>', '<pago20:Pago FechaPago="2025-05-03T12:00:00" FormaDePagoP="03" ' \
                                              'MonedaP="USD" TipoCambioP="20" Monto="5.00"/></pago20:Pagos>')
 
-    assert_equal ['XXX', 0, nil], Frijolero::CfdiDocument.parse(two).fields.values_at(:currency, :total, :paid_on)
+    assert_equal ['XXX', 0, nil], Dineritos::CfdiDocument.parse(two).fields.values_at(:currency, :total, :paid_on)
   end
 
   # The tax year is the one that the document states, not the year of its issue.

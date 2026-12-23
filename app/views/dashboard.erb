@@ -3,7 +3,7 @@
   rows = dashboard.rows # each call parses the statements of the two periods
   cutoff = ->(day) { day.nil? ? '' : (day == 31 ? 'fin de mes' : "día #{day}") }
   # '3 oct', as in the job times.
-  closes = ->(date) { "cierra el #{date.day} #{Frijolero::Period::MONTHS[date.month - 1][0, 3]}" }
+  closes = ->(date) { "cierra el #{date.day} #{Dineritos::Period::MONTHS[date.month - 1][0, 3]}" }
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -20,7 +20,7 @@
     <% end %>
     <% if transfers.any? %>
     <% amounts = transfers.map { |currency, amount| "#{thousands(format('%.2f', amount))} #{h(currency)}" } %>
-    <p><a class="status missing" href="<%= ledger_path("/journal?account=#{Rack::Utils.escape(Frijolero::Dashboard::TRANSFERS)}&period=all") %>">Transferencias sin pareja: <%= amounts.join(', ') %></a></p>
+    <p><a class="status missing" href="<%= ledger_path("/journal?account=#{Rack::Utils.escape(Dineritos::Dashboard::TRANSFERS)}&period=all") %>">Transferencias sin pareja: <%= amounts.join(', ') %></a></p>
     <% end %>
     <% if rows.empty? %>
     <p>No hay cuentas. <a href="<%= ledger_path('/accounts/new') %>">Da de alta la primera.</a></p>
@@ -60,7 +60,7 @@
                     <% job = dashboard.job(row.account, period) %>
                     <a class="status <%= h(job.status) %>" href="<%= ledger_path("/jobs/#{h(job.id)}") %>"><%= orbit(job.status) %><%= job_status(job.status) %></a>
                   <% else %>
-                    <span class="status pending"><%= closes.(Frijolero::AccountConfig.closing(period, row.cutoff_day)) %></span>
+                    <span class="status pending"><%= closes.(Dineritos::AccountConfig.closing(period, row.cutoff_day)) %></span>
                   <% end %>
                 </td>
               <% end %>

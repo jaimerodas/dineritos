@@ -3,7 +3,7 @@
 require 'test_helper'
 
 class TransactionFieldsTest < Minitest::Test
-  TransactionFields = Frijolero::TransactionFields
+  TransactionFields = Dineritos::TransactionFields
 
   PASE = <<~BEANCOUNT
     2026-08-01 * "PASE" "PASE ENT S JERONIMO"
@@ -98,7 +98,7 @@ class TransactionFieldsTest < Minitest::Test
   end
 
   def test_apply_raises_for_a_part_that_cannot_be_written
-    error = assert_raises(Frijolero::Beancount::Transaction::SplitError) do
+    error = assert_raises(Dineritos::Beancount::Transaction::SplitError) do
       TransactionFields.apply(PASE, payee: 'PASE', narration: 'PASE ENT S JERONIMO', accounts: {},
                                     splits: { '2' => [{ 'account' => 'Expenses:Trabajo', 'amount' => '44.51' }] })
     end

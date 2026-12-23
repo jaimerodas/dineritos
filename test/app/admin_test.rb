@@ -12,7 +12,7 @@ class AdminTest < Minitest::Test
   include TestHelpers
 
   CONFIG_RU = File.expand_path('../../config.ru', __dir__)
-  ENV_VARS = { 'SESSION_SECRET' => 's' * 64, 'APP_URL' => 'https://frijolero.test' }.freeze
+  ENV_VARS = { 'SESSION_SECRET' => 's' * 64, 'APP_URL' => 'https://dineritos.test' }.freeze
 
   # Keeps each message instead of sending it.
   class FakeMailer
@@ -26,27 +26,27 @@ class AdminTest < Minitest::Test
   end
 
   class FailingMailer
-    def deliver(**) = raise(Frijolero::Postmark::Error, 'Postmark: inactive recipient')
+    def deliver(**) = raise(Dineritos::Postmark::Error, 'Postmark: inactive recipient')
   end
 
   def setup
     @previous_env = ENV.to_h.slice(*ENV_VARS.keys)
     ENV.merge!(ENV_VARS)
     @mailer = FakeMailer.new
-    Frijolero::Signin.mailer = @mailer
+    Dineritos::Signin.mailer = @mailer
     dir = enter_db_ledger
-    Frijolero::Ledger.current = nil
-    @admin = Frijolero::Users.find_by_email('admin@example.com')
-    beto = Frijolero::DB.insert("INSERT INTO users (email, name, status, created_at) VALUES ('beto@example.com', " \
+    Dineritos::Ledger.current = nil
+    @admin = Dineritos::Users.find_by_email('admin@example.com')
+    beto = Dineritos::DB.insert("INSERT INTO users (email, name, status, created_at) VALUES ('beto@example.com', " \
                                 "'Beto', 'active', ?)", Time.now.utc.iso8601)
-    @beto = Frijolero::Users.find(beto)
-    @beto_ledger = Frijolero::Ledger.create(owner_id: @beto.id, name: 'Casa de Beto')
+    @beto = Dineritos::Users.find(beto)
+    @beto_ledger = Dineritos::Ledger.create(owner_id: @beto.id, name: 'Casa de Beto')
 
     # config.ru calls App.jobs and App.inbox_worker for each ledger at load time.
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(dir, 'jobs.jsonl'))
-    Frijolero::App.inbox = Frijolero::Inbox.new(File.join(dir, 'incoming'))
-    Frijolero::App.inbox_worker = Frijolero::Inbox::Worker.new(Frijolero::App.inbox) { {} }
-    Frijolero::App.s3 = Frijolero::LocalPdfs.new(File.join(dir, 'bucket'))
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(dir, 'jobs.jsonl'))
+    Dineritos::App.inbox = Dineritos::Inbox.new(File.join(dir, 'incoming'))
+    Dineritos::App.inbox_worker = Dineritos::Inbox::Worker.new(Dineritos::App.inbox) { {} }
+    Dineritos::App.s3 = Dineritos::LocalPdfs.new(File.join(dir, 'bucket'))
     @app = Rack::Builder.parse_file(CONFIG_RU)
     sign_in(@admin)
   end
@@ -54,19 +54,19 @@ class AdminTest < Minitest::Test
   def teardown
     ENV_VARS.each_key { |key| ENV.delete(key) }
     ENV.merge!(@previous_env)
-    Frijolero::Signin.mailer = nil
+    Dineritos::Signin.mailer = nil
     leave_test_ledger
-    Frijolero::App.jobs = nil
-    Frijolero::App.inbox = nil
-    Frijolero::App.inbox_worker = nil
-    Frijolero::App.s3 = nil
+    Dineritos::App.jobs = nil
+    Dineritos::App.inbox = nil
+    Dineritos::App.inbox_worker = nil
+    Dineritos::App.s3 = nil
   end
 
   attr_reader :app
 
-  def sign_in(user) = post("/login/#{Frijolero::Signin.issue(user, ttl: 60)}")
+  def sign_in(user) = post("/login/#{Dineritos::Signin.issue(user, ttl: 60)}")
 
-  def beto = Frijolero::Users.find(@beto.id)
+  def beto = Dineritos::Users.find(@beto.id)
 
   # Beto's own browser, apart from the admin's.
   def as_beto(&) = with_session(:beto, &)
@@ -80,7 +80,7 @@ class AdminTest < Minitest::Test
   end
 
   def add_usage(user, at:, micros:)
-    Frijolero::DB.execute('INSERT INTO usage (user_id, ledger_id, prompt, model, input_tokens, output_tokens, ' \
+    Dineritos::DB.execute('INSERT INTO usage (user_id, ledger_id, prompt, model, input_tokens, output_tokens, ' \
                           "cost_micros, at) VALUES (?, ?, 'default', 'gpt-6-sol', 1, 1, ?, ?)",
                           user.id, @beto_ledger.id, micros, at.utc.iso8601)
   end
@@ -103,12 +103,12 @@ class AdminTest < Minitest::Test
         end
     end
 
-    assert_nil Frijolero::Users.find_by_email('nuevo@example.com')
-    assert_equal @admin, Frijolero::Users.find(@admin.id)
+    assert_nil Dineritos::Users.find_by_email('nuevo@example.com')
+    assert_equal @admin, Dineritos::Users.find(@admin.id)
   end
 
   def test_the_admin_sees_each_user_with_ledgers_cap_and_two_monthly_costs
-    Frijolero::Users.set_cap(@beto.id, 5_500_000)
+    Dineritos::Users.set_cap(@beto.id, 5_500_000)
     add_usage(@beto, at: Time.now, micros: 1_250_000)
     add_usage(@beto, at: Date.today.prev_month.to_time, micros: 500_000)
 
@@ -141,9 +141,9 @@ class AdminTest < Minitest::Test
     post '/admin/invite', email: 'carla@example.com', name: 'Carla'
 
     assert_includes notice, 'invitación'
-    carla = Frijolero::Users.find_by_email('carla@example.com')
+    carla = Dineritos::Users.find_by_email('carla@example.com')
     assert_equal %w[Carla invited], [carla.name, carla.status]
-    assert_equal([['carla@example.com', 'Te invitaron a Frijolero']], @mailer.sent.map { it.values_at(:to, :subject) })
+    assert_equal([['carla@example.com', 'Te invitaron a Dineritos']], @mailer.sent.map { it.values_at(:to, :subject) })
     assert_includes last_response.body, 'invitado'
   end
 
@@ -151,7 +151,7 @@ class AdminTest < Minitest::Test
     post '/admin/invite', email: 'Beto@Example.com'
 
     assert_includes notice, 'ya tiene una cuenta'
-    assert_equal 2, Frijolero::Users.all.size
+    assert_equal 2, Dineritos::Users.all.size
     assert_empty @mailer.sent
   end
 
@@ -159,24 +159,24 @@ class AdminTest < Minitest::Test
     post '/admin/invite', email: 'carla'
 
     assert_includes notice, 'correo'
-    assert_equal 2, Frijolero::Users.all.size
+    assert_equal 2, Dineritos::Users.all.size
   end
 
   # The user and the link exist, so Reenviar can try again.
   def test_a_mail_failure_on_invite_says_so
-    Frijolero::Signin.mailer = FailingMailer.new
-    Frijolero::Log.sink = StringIO.new
+    Dineritos::Signin.mailer = FailingMailer.new
+    Dineritos::Log.sink = StringIO.new
 
     post '/admin/invite', email: 'carla@example.com'
 
     assert_includes notice, 'No se pudo mandar'
-    assert_equal 'invited', Frijolero::Users.find_by_email('carla@example.com').status
+    assert_equal 'invited', Dineritos::Users.find_by_email('carla@example.com').status
   ensure
-    Frijolero::Log.sink = nil
+    Dineritos::Log.sink = nil
   end
 
   def test_resend_mails_a_new_invitation
-    carla = Frijolero::Users.invite(email: 'carla@example.com')
+    carla = Dineritos::Users.invite(email: 'carla@example.com')
 
     post "/admin/users/#{carla.id}/resend"
 
@@ -223,7 +223,7 @@ class AdminTest < Minitest::Test
   end
 
   def test_unblock_makes_the_user_active
-    Frijolero::Users.block(@beto.id)
+    Dineritos::Users.block(@beto.id)
 
     post "/admin/users/#{@beto.id}/unblock"
 
@@ -235,22 +235,22 @@ class AdminTest < Minitest::Test
     post "/admin/users/#{@beto.id}/cap", cap: '5.50'
 
     assert notice
-    assert_equal 5_500_000, Frijolero::Usage.cap_micros(@beto.id)
+    assert_equal 5_500_000, Dineritos::Usage.cap_micros(@beto.id)
 
     post "/admin/users/#{@beto.id}/cap", cap: ' '
 
     assert notice
-    assert_nil Frijolero::DB.first('SELECT monthly_cap_micros FROM users WHERE id = ?', @beto.id)['monthly_cap_micros']
+    assert_nil Dineritos::DB.first('SELECT monthly_cap_micros FROM users WHERE id = ?', @beto.id)['monthly_cap_micros']
   end
 
   def test_a_cap_that_is_not_an_amount_in_usd_is_refused
-    Frijolero::Users.set_cap(@beto.id, 4_000_000)
+    Dineritos::Users.set_cap(@beto.id, 4_000_000)
 
     ['-1', 'abc', '1e3', '1/3', '5,50'].each do |cap|
       post "/admin/users/#{@beto.id}/cap", cap: cap
 
       assert_includes notice, 'dólares', cap
-      assert_equal 4_000_000, Frijolero::Usage.cap_micros(@beto.id), cap
+      assert_equal 4_000_000, Dineritos::Usage.cap_micros(@beto.id), cap
     end
   end
 
@@ -298,7 +298,7 @@ class AdminTest < Minitest::Test
   # Their ledgers go with their files, then the rows. The usage stays, without a name.
   def test_deleting_a_blocked_user_deletes_their_ledgers_and_rows
     as_beto { sign_in(@beto) }
-    Frijolero::Users.block(@beto.id)
+    Dineritos::Users.block(@beto.id)
     add_usage(@beto, at: Time.now, micros: 500_000)
 
     get "/admin/users/#{@beto.id}/delete"
@@ -308,10 +308,10 @@ class AdminTest < Minitest::Test
     post "/admin/users/#{@beto.id}/delete", confirm: ' BETO@example.com '
 
     assert_includes notice, 'Usuario borrado'
-    assert_nil Frijolero::Users.find(@beto.id)
-    assert_nil Frijolero::Ledger.find(@beto_ledger.id)
+    assert_nil Dineritos::Users.find(@beto.id)
+    assert_nil Dineritos::Ledger.find(@beto_ledger.id)
     refute_path_exists @beto_ledger.dir
-    assert_equal 1, Frijolero::DB.first('SELECT COUNT(*) AS n FROM usage WHERE user_id = ?', @beto.id)['n']
+    assert_equal 1, Dineritos::DB.first('SELECT COUNT(*) AS n FROM usage WHERE user_id = ?', @beto.id)['n']
     as_beto do
       get '/admin'
       assert_equal '/login', URI(last_response.location).path
@@ -320,12 +320,12 @@ class AdminTest < Minitest::Test
 
   # The email is free again, for a new invitation.
   def test_deleting_an_invited_user_frees_the_email
-    carla = Frijolero::Users.invite(email: 'carla@example.com')
+    carla = Dineritos::Users.invite(email: 'carla@example.com')
 
     post "/admin/users/#{carla.id}/delete", confirm: 'carla@example.com'
 
     assert_includes notice, 'Usuario borrado'
-    assert Frijolero::Users.invite(email: 'carla@example.com')
+    assert Dineritos::Users.invite(email: 'carla@example.com')
   end
 
   def test_an_active_user_is_blocked_before_the_delete
@@ -334,35 +334,35 @@ class AdminTest < Minitest::Test
 
       assert_includes notice, 'Bloquea a esa persona', method
     end
-    assert Frijolero::Users.find(@beto.id)
+    assert Dineritos::Users.find(@beto.id)
   end
 
   def test_delete_without_the_email_deletes_nothing
-    Frijolero::Users.block(@beto.id)
+    Dineritos::Users.block(@beto.id)
 
     post "/admin/users/#{@beto.id}/delete", confirm: 'Beto'
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'escribe su correo: beto@example.com'
-    assert Frijolero::Users.find(@beto.id)
-    assert Frijolero::Ledger.find(@beto_ledger.id)
+    assert Dineritos::Users.find(@beto.id)
+    assert Dineritos::Ledger.find(@beto_ledger.id)
   end
 
   def test_delete_waits_for_a_job_in_progress
-    Frijolero::Users.block(@beto.id)
-    Frijolero::App.jobs.push(label: 'AMEX 2610') { nil }
+    Dineritos::Users.block(@beto.id)
+    Dineritos::App.jobs.push(label: 'AMEX 2610') { nil }
 
     post "/admin/users/#{@beto.id}/delete", confirm: 'beto@example.com'
 
     assert_equal 409, last_response.status
-    assert Frijolero::Users.find(@beto.id)
+    assert Dineritos::Users.find(@beto.id)
   end
 
   def test_the_admin_cannot_delete_their_own_user
     post "/admin/users/#{@admin.id}/delete", confirm: 'admin@example.com'
 
     assert_includes notice, 'tu propia cuenta'
-    assert Frijolero::Users.find(@admin.id)
+    assert Dineritos::Users.find(@admin.id)
   end
 
   # That would lock the only admin out.
@@ -372,7 +372,7 @@ class AdminTest < Minitest::Test
 
       assert_includes notice, 'tu propia cuenta', action
     end
-    assert_equal @admin, Frijolero::Users.find(@admin.id)
+    assert_equal @admin, Dineritos::Users.find(@admin.id)
     get '/admin'
     assert_equal 200, last_response.status
   end

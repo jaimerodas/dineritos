@@ -43,7 +43,7 @@ class OpenAIClientTest < Minitest::Test
   SPEC = { '_prompt' => 'default', 'model' => 'gpt-6.1-sol' }.freeze
 
   def client(transport, **)
-    Frijolero::OpenAIClient.new('test-key', transport: transport, poll_interval: 0, **)
+    Dineritos::OpenAIClient.new('test-key', transport: transport, poll_interval: 0, **)
   end
 
   def with_pdf(&)
@@ -93,7 +93,7 @@ class OpenAIClientTest < Minitest::Test
   def test_extract_raises_when_the_response_has_no_text
     transport = FakeTransport.new(post_json: { 'id' => 'resp-1' }, get: { 'status' => 'completed', 'output' => [] })
 
-    error = with_pdf { |pdf| assert_raises(Frijolero::LLM::APIError) { client(transport).extract(pdf, SPEC) } }
+    error = with_pdf { |pdf| assert_raises(Dineritos::LLM::APIError) { client(transport).extract(pdf, SPEC) } }
 
     assert_includes error.message, 'Failed to extract'
   end
@@ -101,7 +101,7 @@ class OpenAIClientTest < Minitest::Test
   def test_extract_raises_when_the_response_fails
     transport = FakeTransport.new(post_json: { 'id' => 'resp-1' }, get: { 'status' => 'failed' })
 
-    error = with_pdf { |pdf| assert_raises(Frijolero::LLM::APIError) { client(transport).extract(pdf, SPEC) } }
+    error = with_pdf { |pdf| assert_raises(Dineritos::LLM::APIError) { client(transport).extract(pdf, SPEC) } }
 
     assert_includes error.message, 'failed'
   end
@@ -110,7 +110,7 @@ class OpenAIClientTest < Minitest::Test
     transport = FakeTransport.new(post_json: { 'id' => 'resp-1' }, get: { 'status' => 'queued' })
 
     error = with_pdf do |pdf|
-      assert_raises(Frijolero::LLM::APIError) { client(transport, poll_timeout: 0.001).extract(pdf, SPEC) }
+      assert_raises(Dineritos::LLM::APIError) { client(transport, poll_timeout: 0.001).extract(pdf, SPEC) }
     end
 
     assert_includes error.message, 'timed out'
@@ -121,7 +121,7 @@ class OpenAIClientTest < Minitest::Test
     transport = FakeTransport.new(post_json: { 'id' => 'resp-1' }, get: { 'status' => 'in_progress' })
 
     with_pdf do |pdf|
-      assert_raises(Frijolero::LLM::APIError) { client(transport, poll_timeout: 0.001).extract(pdf, SPEC) }
+      assert_raises(Dineritos::LLM::APIError) { client(transport, poll_timeout: 0.001).extract(pdf, SPEC) }
     end
 
     assert_equal [:post_json, '/responses/resp-1/cancel'], transport.calls.last.first(2)
@@ -147,7 +147,7 @@ class OpenAIClientTest < Minitest::Test
                                   get: { 'status' => 'queued' })
 
     error = with_pdf do |pdf|
-      assert_raises(Frijolero::LLM::APIError) { client(transport, queue_limit: 0).extract(pdf, SPEC) }
+      assert_raises(Dineritos::LLM::APIError) { client(transport, queue_limit: 0).extract(pdf, SPEC) }
     end
 
     assert_includes error.message, 'queued'
@@ -172,10 +172,10 @@ class OpenAIClientTest < Minitest::Test
     with_pdf do |pdf|
       client(transport).extract(pdf, SPEC)
 
-      row = Frijolero::DB.first('SELECT * FROM usage')
+      row = Dineritos::DB.first('SELECT * FROM usage')
       assert_equal ['default', 'gpt-6.1-sol', 1000, 400, 500, 6240],
                    row.values_at('prompt', 'model', 'input_tokens', 'cached_tokens', 'output_tokens', 'cost_micros')
-      assert_equal 1, Frijolero::DB.first('SELECT COUNT(*) AS n FROM usage')['n']
+      assert_equal 1, Dineritos::DB.first('SELECT COUNT(*) AS n FROM usage')['n']
     end
   end
 
@@ -184,27 +184,27 @@ class OpenAIClientTest < Minitest::Test
                                   get: { 'status' => 'completed', 'output' => [], 'usage' => COMPLETED['usage'] })
 
     with_pdf do |pdf|
-      assert_raises(Frijolero::LLM::APIError) { client(transport).extract(pdf, SPEC) }
+      assert_raises(Dineritos::LLM::APIError) { client(transport).extract(pdf, SPEC) }
 
-      assert_equal 1, Frijolero::DB.first('SELECT COUNT(*) AS n FROM usage')['n']
+      assert_equal 1, Dineritos::DB.first('SELECT COUNT(*) AS n FROM usage')['n']
     end
   end
 
   def test_a_response_without_usage_records_zeros_and_warns
     sink = StringIO.new
-    Frijolero::Log.sink = sink
+    Dineritos::Log.sink = sink
     transport = FakeTransport.new(post_json: { 'id' => 'resp-1' }, get: COMPLETED.except('usage'))
 
     with_pdf do |pdf|
       client(transport).extract(pdf, SPEC)
 
       assert_equal [0, 0, 0],
-                   Frijolero::DB.first('SELECT * FROM usage').values_at('input_tokens', 'output_tokens',
+                   Dineritos::DB.first('SELECT * FROM usage').values_at('input_tokens', 'output_tokens',
                                                                         'cost_micros')
     end
     assert_includes sink.string, 'no usage'
   ensure
-    Frijolero::Log.sink = $stdout
+    Dineritos::Log.sink = $stdout
   end
 
   # Revisar's guesses read no PDF: the text goes as the input, and the usage row names no upload.
@@ -214,7 +214,7 @@ class OpenAIClientTest < Minitest::Test
     rows = with_db_ledger do
       answer = client(transport).ask('Which account?', SPEC.merge('_prompt' => 'suggest'))
       assert_equal({ 'transactions' => [] }, answer)
-      Frijolero::DB.execute('SELECT prompt, upload FROM usage').map(&:values)
+      Dineritos::DB.execute('SELECT prompt, upload FROM usage').map(&:values)
     end
 
     assert_equal [{ type: 'input_text', text: 'Which account?' }], transport.calls.first[2]['input'].first[:content]

@@ -21,7 +21,7 @@ class LedgerErrorsTest < Minitest::Test
 
     def check
       @calls += 1
-      raise Frijolero::Reports::Error, failure if failure
+      raise Dineritos::Reports::Error, failure if failure
 
       errors
     end
@@ -32,11 +32,11 @@ class LedgerErrorsTest < Minitest::Test
 
   def setup
     @reports = CountingReports.new
-    Frijolero::App.reports = @reports
+    Dineritos::App.reports = @reports
   end
 
   def teardown
-    Frijolero::App.reports = nil
+    Dineritos::App.reports = nil
   end
 
   def with_main
@@ -51,21 +51,21 @@ class LedgerErrorsTest < Minitest::Test
     with_main do |path|
       @reports.errors = [ERROR]
 
-      assert_equal [ERROR], Frijolero::App.ledger_errors
-      assert_equal [ERROR], Frijolero::App.ledger_errors
+      assert_equal [ERROR], Dineritos::App.ledger_errors
+      assert_equal [ERROR], Dineritos::App.ledger_errors
       assert_equal 1, @reports.calls
 
       File.utime(Time.now + 5, Time.now + 5, path)
-      Frijolero::App.ledger_errors
+      Dineritos::App.ledger_errors
       assert_equal 2, @reports.calls
     end
   end
 
   def test_a_new_ledger_file_runs_the_check_again
     with_main do |path|
-      Frijolero::App.ledger_errors
+      Dineritos::App.ledger_errors
       File.write(File.join(File.dirname(path), 'prices.beancount'), '')
-      Frijolero::App.ledger_errors
+      Dineritos::App.ledger_errors
 
       assert_equal 2, @reports.calls
     end
@@ -73,9 +73,9 @@ class LedgerErrorsTest < Minitest::Test
 
   def test_a_new_main_file_runs_the_check_again
     with_main do
-      Frijolero::App.ledger_errors
-      Frijolero::Ledger.current = Frijolero::Ledger.current.with(main_file: 'otro.beancount')
-      Frijolero::App.ledger_errors
+      Dineritos::App.ledger_errors
+      Dineritos::Ledger.current = Dineritos::Ledger.current.with(main_file: 'otro.beancount')
+      Dineritos::App.ledger_errors
 
       assert_equal 2, @reports.calls
     end
@@ -85,7 +85,7 @@ class LedgerErrorsTest < Minitest::Test
     with_main do
       @reports.failure = 'rustledger no está instalado'
 
-      assert_nil Frijolero::App.ledger_errors
+      assert_nil Dineritos::App.ledger_errors
     end
   end
 end
@@ -95,18 +95,18 @@ class ErrorsPageTest < Minitest::Test
   include Rack::Test::Methods
   include TestHelpers
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def setup
     @dir = enter_test_ledger
     File.write(File.join(@dir, 'main.beancount'), "2026-01-01 open Assets:BBVA\n")
     @reports = LedgerErrorsTest::CountingReports.new
-    Frijolero::App.reports = @reports
+    Dineritos::App.reports = @reports
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.reports = nil
+    Dineritos::App.reports = nil
   end
 
   def test_badge_shows_the_count_and_links_to_errors
@@ -185,7 +185,7 @@ class ErrorsPageTest < Minitest::Test
   end
 
   def test_errors_page_groups_by_file_with_line_and_statement_links
-    statement_beancount = Frijolero::Config.statement_path('AMEX', '2508', 'beancount')
+    statement_beancount = Dineritos::Config.statement_path('AMEX', '2508', 'beancount')
     FileUtils.mkdir_p(File.dirname(statement_beancount))
     File.write(statement_beancount, '')
     @reports.errors = [
@@ -256,26 +256,26 @@ class ReadModeErrorsTest < Minitest::Test
   include Rack::Test::Methods
   include TestHelpers
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def setup
     @dir = enter_test_ledger
     File.write(File.join(@dir, 'config', 'accounts.yaml'), "AMEX:\n  beancount_account: \"Liabilities:Amex\"\n")
     File.write(File.join(@dir, 'main.beancount'), '')
     @reports = LedgerErrorsTest::CountingReports.new
-    Frijolero::App.reports = @reports
+    Dineritos::App.reports = @reports
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.reports = nil
+    Dineritos::App.reports = nil
   end
 
   def write_statement(account, period, beancount)
-    path = Frijolero::Config.statement_path(account, period, 'beancount')
+    path = Dineritos::Config.statement_path(account, period, 'beancount')
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, beancount)
-    File.write(Frijolero::Config.statement_path(account, period, 'json'), '{"transactions":[]}')
+    File.write(Dineritos::Config.statement_path(account, period, 'json'), '{"transactions":[]}')
   end
 
   # The whole directive is marked, its postings too, where the culprit often is; the next one is not.
@@ -320,21 +320,21 @@ class UnsafeLedgerPagesTest < Minitest::Test
     def head = nil
   end
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def setup
     @dir = enter_test_ledger
     File.write(File.join(@dir, 'main.beancount'), MAIN)
     @repo = FakeRepo.new
-    Frijolero::App.repo = @repo
+    Dineritos::App.repo = @repo
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.repo = nil
+    Dineritos::App.repo = nil
   end
 
-  def without_rledger(&) = Frijolero::Reports.stub(:capture, ->(*) { flunk 'rledger ran' }, &)
+  def without_rledger(&) = Dineritos::Reports.stub(:capture, ->(*) { flunk 'rledger ran' }, &)
 
   def test_a_report_page_shows_the_message
     without_rledger { get '/reports/income' }

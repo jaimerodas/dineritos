@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Revisar: the unclassified rows of one statement as one form. A save applies every row, adds the
   # rules that the person asked for, runs the account's rules on the rows left (StatementReview),
   # checks the ledger once, and commits and pushes once. Reopens App to keep app.rb a table of contents.

@@ -6,7 +6,7 @@ require 'date'
 class ReportsTest < Minitest::Test
   include TestHelpers
 
-  Reports = Frijolero::Reports
+  Reports = Dineritos::Reports
 
   def with_rledger(command, &)
     Dir.mktmpdir do |dir|
@@ -28,7 +28,7 @@ class ReportsTest < Minitest::Test
       Dir.mktmpdir do |links|
         link = File.join(links, 'ledger')
         File.symlink(dir, link)
-        Frijolero::Ledger.current = Frijolero::Ledger.current.with(repo_dir: link)
+        Dineritos::Ledger.current = Dineritos::Ledger.current.with(repo_dir: link)
         yield File.realpath(dir)
       end
     end
@@ -371,7 +371,7 @@ class ReportsTest < Minitest::Test
           Liabilities:AMEX  -40.00 MXN
           Expenses:Food
       BEAN
-      skip 'rledger not installed' unless system("command -v #{Frijolero::Config.rledger} > /dev/null 2>&1")
+      skip 'rledger not installed' unless system("command -v #{Dineritos::Config.rledger} > /dev/null 2>&1")
 
       rows = Reports.journal('Expenses:Food', Date.new(2026, 8, 1), Date.new(2026, 8, 31), mxn: false)
 
@@ -395,7 +395,7 @@ class ReportsTest < Minitest::Test
           Liabilities:AMEX  -40.00 MXN
           Expenses:Food
       BEAN
-      skip 'rledger not installed' unless system("command -v #{Frijolero::Config.rledger} > /dev/null 2>&1")
+      skip 'rledger not installed' unless system("command -v #{Dineritos::Config.rledger} > /dev/null 2>&1")
 
       rows = Reports.journal('Expenses:Food', Date.new(2026, 8, 1), Date.new(2026, 8, 31), mxn: false)
 
@@ -438,7 +438,7 @@ class ReportsTest < Minitest::Test
           Liabilities:AMEX  -40.00 MXN
           Expenses:Food
       BEAN
-      skip 'rledger not installed' unless system("command -v #{Frijolero::Config.rledger} > /dev/null 2>&1")
+      skip 'rledger not installed' unless system("command -v #{Dineritos::Config.rledger} > /dev/null 2>&1")
 
       rows = Reports.own_postings(Date.new(2026, 8, 1), Date.new(2026, 8, 31))
 
@@ -535,7 +535,7 @@ class ReportsTest < Minitest::Test
         assert_empty Reports.check
       end
 
-      assert_equal ['check', '--no-cache', '-f', 'json', Frijolero::Config.main_file], seen
+      assert_equal ['check', '--no-cache', '-f', 'json', Dineritos::Config.main_file], seen
     end
   end
 
@@ -720,7 +720,7 @@ class ReportsTest < Minitest::Test
   # The real binary on a tiny ledger: FIFO lot reduction, a realized gain and a
   # market value from a price directive. Skipped where rustledger is not installed.
   def test_rledger_books_fifo_and_values_at_the_price
-    skip 'rledger not installed' unless system(Frijolero::Config.rledger, '--version', out: File::NULL, err: File::NULL)
+    skip 'rledger not installed' unless system(Dineritos::Config.rledger, '--version', out: File::NULL, err: File::NULL)
 
     with_ledger_dir do |dir|
       FileUtils.cp(fixture_path('report/ledger.beancount'), File.join(dir, 'main.beancount'))
@@ -745,7 +745,7 @@ class ReportsTest < Minitest::Test
   # USD at the closing rate of the period (the latest price on or before it),
   # the priced stock at market, and the ticker with no price left as it is.
   def test_rledger_converts_to_mxn_at_the_closing_rate
-    skip 'rledger not installed' unless system(Frijolero::Config.rledger, '--version', out: File::NULL, err: File::NULL)
+    skip 'rledger not installed' unless system(Dineritos::Config.rledger, '--version', out: File::NULL, err: File::NULL)
 
     with_ledger_dir do |dir|
       FileUtils.cp(fixture_path('report/ledger.beancount'), File.join(dir, 'main.beancount'))

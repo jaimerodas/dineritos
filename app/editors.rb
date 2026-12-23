@@ -2,7 +2,7 @@
 
 require 'yaml'
 
-module Frijolero
+module Dineritos
   # Rules and accounts editors. Reopens App to keep app.rb a table of contents.
   class App
     # Raised by parse_yaml_hash! and the accounts validator; the message is shown

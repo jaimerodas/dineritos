@@ -26,7 +26,7 @@ Con la palabra retenciones pide al otro servicio, el de los CFDI de retenciones
 (intereses, dividendos), y solo los recibidos.
 
 Este es el script anterior: bin/cfdi hace lo mismo y sube los documentos. Los zips de
-este suben a Frijolero con `bin/cfdi subir`.
+este suben a Dineritos con `bin/cfdi subir`.
 """
 import base64
 import getpass

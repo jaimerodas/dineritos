@@ -2,7 +2,7 @@
 
 require 'json'
 
-module Frijolero
+module Dineritos
   # The Messages API: one synchronous call with the PDF inline as base64 (the API
   # takes up to 32 MB) and the schema as a structured output. The read timeout is
   # the same budget as OpenAI's poll (LLM_TIMEOUT).

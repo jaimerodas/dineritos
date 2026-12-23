@@ -21,7 +21,7 @@
           <input type="hidden" name="period" value="<%= h(period.param) %>">
           <% unless mxn? %><input type="hidden" name="mxn" value="0"><% end %>
           <% unless params[:sort].to_s.empty? %><input type="hidden" name="sort" value="<%= h(params[:sort]) %>"><% end %>
-          <% if options %><select name="chart" aria-label="Gráficas"><option value="">Gráficas…</option><% Frijolero::App::CHARTS.each do |name, label| %><option value="<%= name %>"<% unless options[name] %> disabled<% end %><% if chart && chart[:chart] == name %> selected<% end %>><%= label %></option><% end %></select><% end %>
+          <% if options %><select name="chart" aria-label="Gráficas"><option value="">Gráficas…</option><% Dineritos::App::CHARTS.each do |name, label| %><option value="<%= name %>"<% unless options[name] %> disabled<% end %><% if chart && chart[:chart] == name %> selected<% end %>><%= label %></option><% end %></select><% end %>
           <input type="search" name="q" value="<%= h(params[:q]) %>" aria-label="Buscar" placeholder="Beneficiario o descripción">
           <button type="submit">Buscar</button>
         </form>

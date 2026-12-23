@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-require_relative 'frijolero'
+require_relative 'dineritos'
 require_relative 'packages'
 require_relative 'board'
 
 module CfdiCli
-  # Sends the XML of zips and folders to Frijolero, one by one. Its row of the board has a
+  # Sends the XML of zips and folders to Dineritos, one by one. Its row of the board has a
   # bar while it goes and the counts at the end. Then `summary` lists the new documents.
   class Upload
     TYPES = { 'I' => 'factura', 'E' => 'nota de crédito', 'P' => 'pago', 'N' => 'nómina', 'T' => 'traslado' }.freeze
@@ -14,8 +14,8 @@ module CfdiCli
 
     Totals = Struct.new(:new, :known, :rejected)
 
-    def initialize(frijolero:, board:)
-      @frijolero = frijolero
+    def initialize(dineritos:, board:)
+      @dineritos = dineritos
       @board = board
       @ui = board.screen
       @totals = Totals.new([], 0, [])
@@ -23,7 +23,7 @@ module CfdiCli
 
     attr_reader :totals
 
-    # Sends every XML of `sources`. Frijolero::Error when Frijolero stops answering: what
+    # Sends every XML of `sources`. Dineritos::Error when Dineritos stops answering: what
     # went before it is in `totals`, and the same sources can go again.
     def send_all(sources)
       @row = @board.row('Subida', 'abriendo los zips…')
@@ -47,7 +47,7 @@ module CfdiCli
       @row.text = "#{@ui.bar(index, total)}  #{100 * index / total}% · #{index} de #{total}"
       @pace = pace(index, total)
       @board.refresh
-      count(file, @frijolero.upload(File.binread(file)))
+      count(file, @dineritos.upload(File.binread(file)))
     end
 
     # 2.4/s · faltan 1:02, from the second second on.

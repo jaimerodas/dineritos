@@ -2,7 +2,7 @@
 
 require 'fileutils'
 
-module Frijolero
+module Dineritos
   # bin/new-ledger, for the app too: a new ledger from templates/ledger, or the missing
   # files in a ledger that exists. It never overwrites a file. The prompts belong to
   # the app (prompts/), not to the ledger.
@@ -17,7 +17,7 @@ module Frijolero
       # template and the main file, never the rest of the directory.
       # Yields the commit message when it commits. Returns the name of the main file.
       def prepare(dir, title: nil, &)
-        message = File.directory?(dir) ? 'Configuración de Frijolero' : 'Ledger nuevo'
+        message = File.directory?(dir) ? 'Configuración de Dineritos' : 'Ledger nuevo'
         FileUtils.mkdir_p(dir)
         main = Dir.glob('*.beancount', base: dir).first || 'main.beancount'
         template_files(main).each { |file| copy(file, dir) }

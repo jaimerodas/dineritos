@@ -16,22 +16,22 @@ class LedgerSettingsTest < Minitest::Test
     def check = []
   end
 
-  def app = Frijolero::App
+  def app = Dineritos::App
 
   def setup
-    @frijolero_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    @dineritos_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
     @tmp = Dir.mktmpdir
     @dir = enter_db_ledger
-    Frijolero::NewLedger.prepare(@dir) # a ledger made in the app: a repo with no remote
-    @ledger = Frijolero::Ledger.current
-    Frijolero::App.reports = NoErrors.new
+    Dineritos::NewLedger.prepare(@dir) # a ledger made in the app: a repo with no remote
+    @ledger = Dineritos::Ledger.current
+    Dineritos::App.reports = NoErrors.new
   end
 
   def teardown
-    Frijolero::App.reports = nil
+    Dineritos::App.reports = nil
     leave_test_ledger
     FileUtils.remove_entry(@tmp)
-    assert_equal @frijolero_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    assert_equal @dineritos_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
   end
 
   def test_the_page_has_the_name_the_export_and_the_tokens
@@ -50,9 +50,9 @@ class LedgerSettingsTest < Minitest::Test
     post '/ledger/rfc', { rfc: ' pepj800101ab1 ' }, 'SCRIPT_NAME' => LEDGER_ROOT
 
     assert_equal 303, last_response.status
-    assert_equal 'PEPJ800101AB1', Frijolero::Ledger.find('test').rfc
+    assert_equal 'PEPJ800101AB1', Dineritos::Ledger.find('test').rfc
 
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test') # LedgerScope reads the row on each request
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test') # LedgerScope reads the row on each request
     page
 
     assert_includes last_response.body, 'name="rfc" value="PEPJ800101AB1"'
@@ -64,27 +64,27 @@ class LedgerSettingsTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'PEPJ80 no es un RFC.'
-    assert_nil Frijolero::Ledger.find('test').rfc
+    assert_nil Dineritos::Ledger.find('test').rfc
 
-    Frijolero::Ledger.update('test', rfc: 'PEPJ800101AB1')
+    Dineritos::Ledger.update('test', rfc: 'PEPJ800101AB1')
     post '/ledger/rfc', { rfc: '' }, 'SCRIPT_NAME' => LEDGER_ROOT
 
     assert_equal 303, last_response.status
-    assert_nil Frijolero::Ledger.find('test').rfc
+    assert_nil Dineritos::Ledger.find('test').rfc
   end
 
   # Each document keeps the side that the RFC had in it.
   def test_the_rfc_stays_once_the_ledger_has_documents
-    Frijolero::Ledger.update('test', rfc: 'PEPJ800101AB1')
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
-    Frijolero::Cfdis.store(File.binread(fixture_path('cfdi/ingreso.xml')),
-                           pdfs: Frijolero::LocalPdfs.new(File.join(@tmp, 'bucket')))
+    Dineritos::Ledger.update('test', rfc: 'PEPJ800101AB1')
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
+    Dineritos::Cfdis.store(File.binread(fixture_path('cfdi/ingreso.xml')),
+                           pdfs: Dineritos::LocalPdfs.new(File.join(@tmp, 'bucket')))
 
     post '/ledger/rfc', { rfc: 'TIE010101AB2' }, 'SCRIPT_NAME' => LEDGER_ROOT
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'no se puede cambiar'
-    assert_equal 'PEPJ800101AB1', Frijolero::Ledger.find('test').rfc
+    assert_equal 'PEPJ800101AB1', Dineritos::Ledger.find('test').rfc
   end
 
   def test_rename
@@ -92,7 +92,7 @@ class LedgerSettingsTest < Minitest::Test
 
     assert_equal 303, last_response.status
     assert_equal "#{LEDGER_ROOT}/ledger", URI(last_response.location).path
-    assert_equal 'Casa', Frijolero::Ledger.find('test').name
+    assert_equal 'Casa', Dineritos::Ledger.find('test').name
   end
 
   # For Fava and the other tools, which read the main file.
@@ -108,7 +108,7 @@ class LedgerSettingsTest < Minitest::Test
   def test_a_name_is_one_line
     post '/ledger/name', { name: "Casa\ninclude \"x\"\t " }, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    assert_equal 'Casa include "x"', Frijolero::Ledger.find('test').name
+    assert_equal 'Casa include "x"', Dineritos::Ledger.find('test').name
     assert_includes File.read(File.join(@dir, 'main.beancount')), %(option "title" "Casa include \\"x\\""\n)
   end
 
@@ -121,7 +121,7 @@ class LedgerSettingsTest < Minitest::Test
     assert_equal 502, last_response.status
     assert_includes last_response.body, 'class="error"'
     assert_includes last_response.body, 'value="Casa"'
-    assert_equal 'Casa', Frijolero::Ledger.find('test').name
+    assert_equal 'Casa', Dineritos::Ledger.find('test').name
     assert_equal 'Nombre del ledger', run_git(@dir, 'log', '-1', '--format=%s').strip
   end
 
@@ -130,7 +130,7 @@ class LedgerSettingsTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'class="error"'
-    assert_equal 'Prueba', Frijolero::Ledger.find('test').name
+    assert_equal 'Prueba', Dineritos::Ledger.find('test').name
   end
 
   # Only the root: the app appends to the main file, and Ledger.update refuses any other.
@@ -155,7 +155,7 @@ class LedgerSettingsTest < Minitest::Test
 
     assert_equal 303, last_response.status
     assert_equal "#{LEDGER_ROOT}/ledger", URI(last_response.location).path
-    assert_equal 'otro.beancount', Frijolero::Ledger.find('test').main_file
+    assert_equal 'otro.beancount', Dineritos::Ledger.find('test').main_file
     assert_equal %(option "title" "Prueba"\n), File.read(File.join(@dir, 'otro.beancount'))
     assert_empty run_git(@dir, 'status', '--porcelain')
   end
@@ -171,7 +171,7 @@ class LedgerSettingsTest < Minitest::Test
       assert_equal 422, last_response.status, file
       assert_includes last_response.body, 'class="error"', file
     end
-    assert_equal 'main.beancount', Frijolero::Ledger.find('test').main_file
+    assert_equal 'main.beancount', Dineritos::Ledger.find('test').main_file
   end
 
   def test_a_ledger_without_a_remote_offers_one
@@ -194,7 +194,7 @@ class LedgerSettingsTest < Minitest::Test
     with_fake_ssh { post '/ledger/remote', { url: 'git@github.com:nuevo.git' }, 'SCRIPT_NAME' => LEDGER_ROOT }
 
     assert_equal 303, last_response.status
-    assert_equal 'Configuración de Frijolero', run_git(File.join(@tmp, 'nuevo.git'), 'log', '-1', '--format=%s').strip
+    assert_equal 'Configuración de Dineritos', run_git(File.join(@tmp, 'nuevo.git'), 'log', '-1', '--format=%s').strip
     assert_equal 'git@github.com:nuevo.git', remote_url
     page
     assert_includes last_response.body, '<code>git@github.com:nuevo.git</code>'
@@ -264,8 +264,8 @@ class LedgerSettingsTest < Minitest::Test
 
   # The name of the file keeps to letters, numbers, dots and dashes.
   def test_the_export_file_name_is_plain_ascii
-    Frijolero::Ledger.update('test', name: 'Mis "finanzas"/Ñoño')
-    Frijolero::Ledger.current = Frijolero::Ledger.find('test')
+    Dineritos::Ledger.update('test', name: 'Mis "finanzas"/Ñoño')
+    Dineritos::Ledger.current = Dineritos::Ledger.find('test')
 
     get '/ledger/export', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
@@ -276,5 +276,5 @@ class LedgerSettingsTest < Minitest::Test
 
   def page = get('/ledger', {}, 'SCRIPT_NAME' => LEDGER_ROOT)
 
-  def remote_url = Frijolero::DB.first('SELECT remote_url FROM ledgers WHERE id = ?', 'test')['remote_url']
+  def remote_url = Dineritos::DB.first('SELECT remote_url FROM ledgers WHERE id = ?', 'test')['remote_url']
 end

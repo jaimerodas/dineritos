@@ -3,7 +3,7 @@
 require 'fileutils'
 require 'json'
 
-module Frijolero
+module Dineritos
   # Revisar's guesses. Each unclassified row of a statement goes to the model with the five past
   # transactions of the ledger closest to it (shared words, each weighed by how rare it is) and
   # the account that the person chose for each, eight rows per call. The model answers three

@@ -2,7 +2,7 @@
 
 require 'digest'
 
-module Frijolero
+module Dineritos
   # The transactions of the ledger that one tax document can explain, for the person to
   # tick on the page of the document. A candidate is a posting on an Assets or a Liabilities
   # account, in the currency of the document:

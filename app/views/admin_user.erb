@@ -1,4 +1,4 @@
-<% glyph, word = Frijolero::Admin::STATUS[person.status] %>
+<% glyph, word = Dineritos::Admin::STATUS[person.status] %>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -18,7 +18,7 @@
     <% end %>
 
     <div class="actions">
-      <% Frijolero::Admin::ACTIONS[person.status].each do |action, label| %>
+      <% Dineritos::Admin::ACTIONS[person.status].each do |action, label| %>
         <form method="post" action="/admin/users/<%= person.id %>/<%= action %>">
           <input type="hidden" name="from" value="person">
           <button type="submit"<% if action == 'resend' %> data-busy="Mandando…"<% end %>><%= label %></button>
@@ -32,7 +32,7 @@
     </div>
 
     <h2>Ledgers</h2>
-    <%= erb :_person_ledgers, layout: false, locals: { ledgers: Frijolero::Ledger.owned_by(person.id) } %>
+    <%= erb :_person_ledgers, layout: false, locals: { ledgers: Dineritos::Ledger.owned_by(person.id) } %>
 
     <h2>Uso del modelo</h2>
     <%= erb :_usage, layout: false, locals: { person: person } %>

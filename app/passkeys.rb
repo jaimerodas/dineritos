@@ -3,7 +3,7 @@
 require 'json'
 require_relative 'page'
 
-module Frijolero
+module Dineritos
   # /passkeys: the passkeys of the signed-in user (lib/passkeys.rb). A passkey belongs to
   # a person and not to a ledger, so the page is outside the ledgers. Each action
   # redirects back to /passkeys with the code of its message.

@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   module Converters
     # A CETES Directo statement as lots. Each security has its own FIFO sub-account
     # and commodity (`<account>:CETES-280412`, `CETES-280412`), and the cash is in

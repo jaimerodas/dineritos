@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # One row of Revisar's form: its line, its transaction, its fields, each on one line as a Beancount
   # string must be, and the parts that "Dividir" takes out of it, [[account, amount]]. The pattern
   # counts only with its Regla box, and never with a part: a rule cannot hold a split. `link` is

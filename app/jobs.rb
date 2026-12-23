@@ -6,7 +6,7 @@ require 'securerandom'
 require 'stringio'
 require 'time'
 
-module Frijolero
+module Dineritos
   # One queue, one worker thread, an append-only JSONL log. Nothing else.
   class Jobs
     # token is the upload directory's name (see Inbox#add), so a failed job can

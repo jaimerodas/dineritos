@@ -27,16 +27,16 @@ class StatementsTest < Minitest::Test
     File.write(File.join(@dir, 'main.beancount'), '')
 
     @fake_repo = FakeRepo.new
-    Frijolero::App.repo = @fake_repo
+    Dineritos::App.repo = @fake_repo
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.repo = nil
+    Dineritos::App.repo = nil
   end
 
   def app
-    Frijolero::App
+    Dineritos::App
   end
 
   def test_statement_page_reads_the_rows_from_the_beancount_file
@@ -455,7 +455,7 @@ class StatementsTest < Minitest::Test
   end
 
   def test_missing_json_still_shows_the_beancount_preview
-    paths = { beancount: Frijolero::Config.statement_path('AMEX', '2508', 'beancount') }
+    paths = { beancount: Dineritos::Config.statement_path('AMEX', '2508', 'beancount') }
     FileUtils.mkdir_p(File.dirname(paths[:beancount]))
     File.write(paths[:beancount], 'algo en beancount')
 
@@ -747,8 +747,8 @@ class StatementsTest < Minitest::Test
   end
 
   def write_statement(account, period, json:, beancount:)
-    paths = { json: Frijolero::Config.statement_path(account, period, 'json'),
-              beancount: Frijolero::Config.statement_path(account, period, 'beancount') }
+    paths = { json: Dineritos::Config.statement_path(account, period, 'json'),
+              beancount: Dineritos::Config.statement_path(account, period, 'beancount') }
     FileUtils.mkdir_p(File.dirname(paths[:beancount]))
     File.write(paths[:json], JSON.generate(json))
     File.write(paths[:beancount], beancount)

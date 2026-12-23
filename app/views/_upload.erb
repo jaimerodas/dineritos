@@ -14,9 +14,9 @@
   token = h(item&.token || job.token)
   statement = ledger_path("/accounts/#{Rack::Utils.escape_path(account)}/#{h(period)}")
   corrida = %(<a class="button" href="#{ledger_path("/jobs/#{h(job.id)}")}">Ver corrida</a>) if job
-  count = Frijolero::Dashboard.unclassified(account, period) if !item && job.status == 'ok'
+  count = Dineritos::Dashboard.unclassified(account, period) if !item && job.status == 'ok'
   glyph, word =
-    if waiting then Frijolero::App::INBOX_STATUS[row.status]
+    if waiting then Dineritos::App::INBOX_STATUS[row.status]
     elsif count&.positive? then ['missing', "#{count} por revisar"]
     elsif count then %w[received listo]
     else [job.status, job_status(job.status)]
@@ -69,7 +69,7 @@
       <label for="<%= sheet_id %>-account">Cuenta</label>
       <select id="<%= sheet_id %>-account" name="account[<%= token %>]" required autofocus>
         <option value=""></option>
-        <% Frijolero::Config.accounts.each_key do |name| %>
+        <% Dineritos::Config.accounts.each_key do |name| %>
           <option value="<%= h(name) %>"<%= ' selected' if name == chosen['account'] %>><%= h(name) %></option>
         <% end %>
       </select>

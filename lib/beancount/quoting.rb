@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   module Beancount
     # Beancount string literals: `"..."` with backslash escapes.
     #

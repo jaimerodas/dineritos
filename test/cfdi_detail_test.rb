@@ -7,7 +7,7 @@ class CfdiDetailTest < Minitest::Test
   include TestHelpers
 
   def xml(name) = File.binread(fixture_path("cfdi/#{name}.xml"))
-  def read(name) = Frijolero::CfdiDetail.read(xml(name))
+  def read(name) = Dineritos::CfdiDetail.read(xml(name))
   def section(detail, title) = detail.sections.find { |section| section[:title] == title }
 
   def test_an_invoice_gives_its_parties_its_concepts_and_its_sums
@@ -38,7 +38,7 @@ class CfdiDetailTest < Minitest::Test
   def test_a_code_outside_the_catalogs_shows_as_it_is
     changed = xml('ingreso').sub('FormaPago="04"', 'FormaPago="77"').sub('TasaOCuota="0.160000"', '')
                             .sub('TipoFactor="Tasa"', 'TipoFactor="Exento"')
-    detail = Frijolero::CfdiDetail.read(changed)
+    detail = Dineritos::CfdiDetail.read(changed)
 
     assert_equal '77', detail.facts['Forma de pago']
     assert_includes detail.totals.keys, 'IVA exento'
@@ -94,7 +94,7 @@ class CfdiDetailTest < Minitest::Test
   def test_an_unknown_complement_is_the_list_of_its_attributes
     block = '<x:Aerolineas xmlns:x="http://example.com/a" Version="1.0" TUA="250.50"><x:Cargo Codigo="YR"/>' \
             '</x:Aerolineas>'
-    detail = Frijolero::CfdiDetail.read(xml('ingreso').sub('<cfdi:Complemento>', "<cfdi:Complemento>#{block}"))
+    detail = Dineritos::CfdiDetail.read(xml('ingreso').sub('<cfdi:Complemento>', "<cfdi:Complemento>#{block}"))
 
     assert_equal({ 'TUA' => 250_500_000, 'Codigo' => 'YR' }, section(detail, 'Aerolineas')[:facts])
   end
@@ -126,7 +126,7 @@ class CfdiDetailTest < Minitest::Test
     changed = File.read(fixture_path('cfdi/ingreso.xml'), encoding: 'UTF-8')
                   .sub('Sello="x"', 'Sello="abcdefghij/+k="').sub('Rfc="TIE010101AB2"', 'Rfc="T&amp;Ñ010101AB2"')
 
-    assert_operator Frijolero::CfdiDetail.read(changed).stamp[:url], :end_with?,
+    assert_operator Dineritos::CfdiDetail.read(changed).stamp[:url], :end_with?,
                     '&re=T%26%C3%91010101AB2&rr=PEPJ800101AB1&tt=1044.00&fe=ghij/+k='
   end
 
@@ -145,8 +145,8 @@ class CfdiDetailTest < Minitest::Test
   def test_it_makes_the_checks_of_the_intake
     doctype = xml('ingreso').sub('<cfdi:Comprobante', '<!DOCTYPE x [<!ENTITY a "b">]><cfdi:Comprobante')
 
-    assert_raises(Frijolero::CfdiDocument::Invalid) { Frijolero::CfdiDetail.read(doctype) }
-    assert_raises(Frijolero::CfdiDocument::Invalid) { Frijolero::CfdiDetail.read('<html/>') }
-    assert_raises(Frijolero::CfdiDocument::Invalid) { Frijolero::CfdiDetail.read(xml('ingreso').sub('"1044.00"', '"x"')) }
+    assert_raises(Dineritos::CfdiDocument::Invalid) { Dineritos::CfdiDetail.read(doctype) }
+    assert_raises(Dineritos::CfdiDocument::Invalid) { Dineritos::CfdiDetail.read('<html/>') }
+    assert_raises(Dineritos::CfdiDocument::Invalid) { Dineritos::CfdiDetail.read(xml('ingreso').sub('"1044.00"', '"x"')) }
   end
 end

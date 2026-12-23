@@ -7,7 +7,7 @@ require 'test_helper'
 class CfdiCandidatesTest < Minitest::Test
   include TestHelpers
 
-  Candidates = Frijolero::CfdiCandidates
+  Candidates = Dineritos::CfdiCandidates
   FILE = 'main.beancount'
   ROW = { 'direction' => 'recibido', 'type' => 'I', 'issued_at' => '2025-03-10T09:58:12', 'paid_on' => nil,
           'total' => 1_044_000_000, 'currency' => 'MXN' }.freeze

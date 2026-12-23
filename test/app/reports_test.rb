@@ -19,14 +19,14 @@ class ReportsPageTest < Minitest::Test
     attr_accessor :empty
 
     def first_date
-      raise Frijolero::Reports::Error, error if error
+      raise Dineritos::Reports::Error, error if error
 
       Date.new(2024, 12, 1) unless empty
     end
 
     def income(from, to, mxn: true)
       @calls << [:income, from, to, mxn]
-      raise Frijolero::Reports::Error, error if error
+      raise Dineritos::Reports::Error, error if error
       return {} if empty
 
       { 'Income:Salary' => { 'MXN' => BigDecimal('-1500') },
@@ -36,15 +36,15 @@ class ReportsPageTest < Minitest::Test
 
     def balance(at, mxn: true)
       @calls << [:balance, at, mxn]
-      raise Frijolero::Reports::Error, error if error
+      raise Dineritos::Reports::Error, error if error
       return {} if empty
 
       { 'Assets:Bank' => { 'MXN' => BigDecimal('1100') },
         'Liabilities:Card' => { 'MXN' => BigDecimal('-250') },
         'Equity:Opening-Balances' => { 'MXN' => BigDecimal('-1000') },
-        Frijolero::Reports::EARNINGS => { 'MXN' => BigDecimal('-150') },
-        Frijolero::Reports::UNREALIZED => { 'MXN' => BigDecimal('-40') },
-        Frijolero::Reports::CONVERSIONS => { 'MXN' => BigDecimal('-10') } }
+        Dineritos::Reports::EARNINGS => { 'MXN' => BigDecimal('-150') },
+        Dineritos::Reports::UNREALIZED => { 'MXN' => BigDecimal('-40') },
+        Dineritos::Reports::CONVERSIONS => { 'MXN' => BigDecimal('-10') } }
     end
 
     # Set by a test: the journal's transactions in ledger order, instead of JOURNAL.
@@ -52,7 +52,7 @@ class ReportsPageTest < Minitest::Test
 
     def journal(prefix, from, to, mxn: true, ids: nil)
       @calls << [:journal, prefix, from, to, mxn]
-      raise Frijolero::Reports::Error, error if error
+      raise Dineritos::Reports::Error, error if error
       return [] if empty
 
       txns = transactions(prefix)
@@ -62,7 +62,7 @@ class ReportsPageTest < Minitest::Test
     # The contract: one entry per transaction, only its matched postings.
     def journal_index(prefix, from, to, mxn: true, text: nil)
       @calls << [:journal_index, prefix, from, to, mxn, text]
-      raise Frijolero::Reports::Error, error if error
+      raise Dineritos::Reports::Error, error if error
       return [] if empty
 
       transactions(prefix).map do |tx|
@@ -80,7 +80,7 @@ class ReportsPageTest < Minitest::Test
     # The balance before the period, in the ledger's sign: a card owes 250, so it reads -250.
     def opening(prefix, from, to, mxn: true)
       @calls << [:opening, prefix, from, to, mxn]
-      raise Frijolero::Reports::Error, opening_error if opening_error
+      raise Dineritos::Reports::Error, opening_error if opening_error
 
       { 'MXN' => BigDecimal('-250') }
     end
@@ -91,7 +91,7 @@ class ReportsPageTest < Minitest::Test
 
     def balances(prefix, from, to)
       @calls << [:balances, prefix, from, to]
-      raise Frijolero::Reports::Error, error if error
+      raise Dineritos::Reports::Error, error if error
       return [] if empty
 
       (@balance_rows || []).select { |b| matched?(b, prefix) }
@@ -143,11 +143,11 @@ class ReportsPageTest < Minitest::Test
 
     def pull
       @pulls += 1
-      raise Frijolero::LedgerRepo::Error, error if error
+      raise Dineritos::LedgerRepo::Error, error if error
     end
 
     def commit_and_push(message)
-      raise Frijolero::LedgerRepo::Error, error if error
+      raise Dineritos::LedgerRepo::Error, error if error
 
       @messages << message
     end
@@ -158,21 +158,21 @@ class ReportsPageTest < Minitest::Test
   def setup
     @reports = FakeReports.new
     @repo = FakeRepo.new
-    Frijolero::App.reports = @reports
-    Frijolero::App.repo = @repo
-    Frijolero::Ledger.current = Frijolero::Ledger.new(id: 'test', owner_id: 1, name: 'Prueba',
+    Dineritos::App.reports = @reports
+    Dineritos::App.repo = @repo
+    Dineritos::Ledger.current = Dineritos::Ledger.new(id: 'test', owner_id: 1, name: 'Prueba',
                                                       main_file: 'main.beancount', pdf_prefix: 'frijolero',
                                                       dir: '/data', repo_dir: '/data/ledger')
   end
 
   def teardown
-    Frijolero::App.reports = nil
-    Frijolero::App.repo = nil
-    Frijolero::Ledger.current = nil
+    Dineritos::App.reports = nil
+    Dineritos::App.repo = nil
+    Dineritos::Ledger.current = nil
   end
 
   def app
-    Frijolero::App
+    Dineritos::App
   end
 
   # /data/ledger has no accounts.yaml in these tests, so the ledger has no accounts.
@@ -1439,7 +1439,7 @@ class ReportsPageTest < Minitest::Test
 
   def test_files_page_of_a_plain_ledger_file_has_no_statement_link_and_says_guardado
     with_statement do
-      File.write(File.join(Frijolero::Config.ledger_dir, 'balances.beancount'), "2026-07-31 balance Assets:X 1 MXN\n")
+      File.write(File.join(Dineritos::Config.ledger_dir, 'balances.beancount'), "2026-07-31 balance Assets:X 1 MXN\n")
       get '/files/balances.beancount', saved: 1
 
       assert_equal 200, last_response.status

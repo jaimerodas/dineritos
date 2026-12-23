@@ -33,16 +33,16 @@ class EditorsTest < Minitest::Test
     YAML
 
     @repo = FakeRepo.new
-    Frijolero::App.repo = @repo
+    Dineritos::App.repo = @repo
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.repo = nil
+    Dineritos::App.repo = nil
   end
 
   def app
-    Frijolero::App
+    Dineritos::App
   end
 
   def test_hacer_regla_keeps_the_way_back_to_the_statement
@@ -282,6 +282,6 @@ class EditorsTest < Minitest::Test
   private
 
   def rules_path(account)
-    Frijolero::Config.rules_path(account)
+    Dineritos::Config.rules_path(account)
   end
 end

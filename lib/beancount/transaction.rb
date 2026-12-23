@@ -2,7 +2,7 @@
 
 require 'bigdecimal'
 
-module Frijolero
+module Dineritos
   module Beancount
     # A structured, editable view of one `:transaction` block from Parser.parse.
     #

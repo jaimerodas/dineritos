@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # An amount in Spanish words, as a printed invoice states its total:
   # 'Mil cuarenta y cuatro pesos 00/100 M.N.'. A number here always goes before a noun, so
   # 'uno' is 'un': 'veintiún mil', 'treinta y un pesos'.

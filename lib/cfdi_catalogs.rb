@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The SAT's catalogs that the page of a document names: a code => its name. A code that a
   # catalog lacks shows as it is.
   module CfdiCatalogs

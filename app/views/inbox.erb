@@ -27,7 +27,7 @@
     <p>Nada por confirmar. Los PDF que subas o compartas con el atajo de iOS se clasifican aquí, y el siguiente estado de cuenta de cada cuenta se procesa solo.</p>
     <% else %>
     <% if !client %>
-    <p class="error" role="alert">Falta <code><%= Frijolero::LLM.key_var %></code>: sin ella la app solo guarda el PDF.</p>
+    <p class="error" role="alert">Falta <code><%= Dineritos::LLM.key_var %></code>: sin ella la app solo guarda el PDF.</p>
     <% elsif cap %>
     <p class="error" role="alert"><%= h(cap) %>, la app solo guarda el PDF.</p>
     <% else %>

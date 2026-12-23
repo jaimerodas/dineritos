@@ -8,7 +8,7 @@ class LedgerRepoTest < Minitest::Test
   include LedgerRepoTestGit
 
   def setup
-    @frijolero_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    @dineritos_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
     @tmp = Dir.mktmpdir
     run_git(@tmp, 'init', '--bare', 'origin.git')
     @origin = File.join(@tmp, 'origin.git')
@@ -30,16 +30,16 @@ class LedgerRepoTest < Minitest::Test
 
   def teardown
     FileUtils.remove_entry(@tmp)
-    assert_equal @frijolero_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    assert_equal @dineritos_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
   end
 
   def test_commit_and_push_returns_true_and_pushes
     File.write(File.join(@work, 'AMEX_2508.beancount'), "; stmt\n")
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
 
     assert repo.commit_and_push('AMEX 2508')
     assert_equal 'AMEX 2508', run_git(@origin, 'log', '-1', '--format=%s').strip
-    assert_equal 'Frijolero', run_git(@origin, 'log', '-1', '--format=%an').strip
+    assert_equal 'Dineritos', run_git(@origin, 'log', '-1', '--format=%an').strip
   end
 
   # A ledger with no remote is the laptop-only setup: the commit stays local and
@@ -48,7 +48,7 @@ class LedgerRepoTest < Minitest::Test
     local = File.join(@tmp, 'local')
     run_git(@tmp, 'init', '-q', '-b', 'main', 'local')
     File.write(File.join(local, 'README'), "solo\n")
-    repo = Frijolero::LedgerRepo.new(dir: local)
+    repo = Dineritos::LedgerRepo.new(dir: local)
 
     assert_nil repo.pull
     assert repo.commit_and_push('sin remoto')
@@ -58,7 +58,7 @@ class LedgerRepoTest < Minitest::Test
   # "Varios cambios" commits before a pull, and pushes only at "Guardar todo".
   def test_commit_stays_local_until_sync
     File.write(File.join(@work, 'README'), "editado\n")
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
 
     assert repo.commit('2 cambios')
     assert_equal 'mensaje inicial', run_git(@origin, 'log', '-1', '--format=%s').strip
@@ -71,7 +71,7 @@ class LedgerRepoTest < Minitest::Test
   def test_pull_refuses_uncommitted_changes
     File.write(File.join(@work, 'README'), "editado\n")
 
-    error = assert_raises(Frijolero::LedgerRepo::Error) { Frijolero::LedgerRepo.new(dir: @work).pull }
+    error = assert_raises(Dineritos::LedgerRepo::Error) { Dineritos::LedgerRepo.new(dir: @work).pull }
 
     assert_match(/unstaged changes/, error.message)
   end
@@ -81,7 +81,7 @@ class LedgerRepoTest < Minitest::Test
     FileUtils.mkdir_p(File.join(@work, 'config', 'rules'))
     File.write(File.join(@work, 'config', 'rules', 'AMEX.yaml'), "start_with: {}\n")
 
-    Frijolero::LedgerRepo.new(dir: @work).discard
+    Dineritos::LedgerRepo.new(dir: @work).discard
 
     assert_equal "hello\n", File.read(File.join(@work, 'README'))
     refute_path_exists File.join(@work, 'config')
@@ -89,20 +89,20 @@ class LedgerRepoTest < Minitest::Test
   end
 
   def test_head_gives_the_date_and_subject_of_the_last_commit
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
 
     assert_equal({ date: Date.today.iso8601, subject: 'mensaje inicial' }, repo.head)
   end
 
   def test_head_raises_outside_a_repo
-    assert_raises(Frijolero::LedgerRepo::Error) { Frijolero::LedgerRepo.new(dir: @tmp).head }
+    assert_raises(Dineritos::LedgerRepo::Error) { Dineritos::LedgerRepo.new(dir: @tmp).head }
   end
 
   def test_origin_is_the_url_of_the_remote_or_nil
     run_git(@tmp, 'init', '-q', 'local')
 
-    assert_equal @origin, Frijolero::LedgerRepo.new(dir: @work).origin
-    assert_nil Frijolero::LedgerRepo.new(dir: File.join(@tmp, 'local')).origin
+    assert_equal @origin, Dineritos::LedgerRepo.new(dir: @work).origin
+    assert_nil Dineritos::LedgerRepo.new(dir: File.join(@tmp, 'local')).origin
   end
 
   # The export: the files of the last commit, not the work in progress and not .git.
@@ -110,13 +110,13 @@ class LedgerRepoTest < Minitest::Test
     File.write(File.join(@work, 'sin_commit.txt'), "x\n")
     tgz = File.join(@tmp, 'ledger.tar.gz')
 
-    File.binwrite(tgz, Frijolero::LedgerRepo.new(dir: @work).archive)
+    File.binwrite(tgz, Dineritos::LedgerRepo.new(dir: @work).archive)
 
     assert_equal "README\n", IO.popen(['tar', '-tzf', tgz], &:read)
   end
 
   def test_commit_and_push_returns_false_when_nothing_staged
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
     before = run_git(@origin, 'log', '-1', '--format=%H').strip
 
     refute repo.commit_and_push('nada que subir')
@@ -128,7 +128,7 @@ class LedgerRepoTest < Minitest::Test
     run_git(@seed, 'add', 'NEW.txt')
     seed_commit('agrega NEW.txt')
     run_git(@seed, 'push', 'origin', 'HEAD:main')
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
 
     repo.pull
 
@@ -143,7 +143,7 @@ class LedgerRepoTest < Minitest::Test
     seed_commit('enlace')
     run_git(@seed, 'push', 'origin', 'HEAD:main')
 
-    Frijolero::LedgerRepo.new(dir: @work).pull
+    Dineritos::LedgerRepo.new(dir: @work).pull
 
     refute File.symlink?(File.join(@work, 'hosts'))
     assert_equal '/etc/hosts', File.read(File.join(@work, 'hosts'))
@@ -151,9 +151,9 @@ class LedgerRepoTest < Minitest::Test
 
   def test_pull_raises_when_remote_missing
     FileUtils.remove_entry(@origin)
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
 
-    error = assert_raises(Frijolero::LedgerRepo::Error) { repo.pull }
+    error = assert_raises(Dineritos::LedgerRepo::Error) { repo.pull }
 
     assert_includes error.message, 'git pull'
   end
@@ -165,7 +165,7 @@ class LedgerRepoTest < Minitest::Test
     run_git(@seed, 'push', 'origin', 'HEAD:main')
 
     File.write(File.join(@work, 'rules.yaml'), "start_with: {}\n")
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
 
     assert repo.commit_and_push('work agrega rules')
     assert_equal "work agrega rules\nseed cambia README", run_git(@origin, 'log', '-2', '--format=%s').strip
@@ -179,9 +179,9 @@ class LedgerRepoTest < Minitest::Test
     run_git(@seed, 'push', 'origin', 'HEAD:main')
 
     File.write(File.join(@work, 'README'), "cambio del work\n")
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
 
-    error = assert_raises(Frijolero::LedgerRepo::Error) { repo.commit_and_push('work cambia README') }
+    error = assert_raises(Dineritos::LedgerRepo::Error) { repo.commit_and_push('work cambia README') }
     assert_includes error.message, 'git pull'
     assert_equal 'work cambia README', run_git(@work, 'log', '-1', '--format=%s').strip
     assert_empty run_git(@work, 'status', '--porcelain')
@@ -192,15 +192,15 @@ class LedgerRepoTest < Minitest::Test
   # install reaches no git call (an http.extraheader would show in `git config --get`).
   def test_git_gets_no_token
     with_env('GIT_TOKEN' => 'abc') do
-      repo = Frijolero::LedgerRepo.new(dir: @work)
+      repo = Dineritos::LedgerRepo.new(dir: @work)
 
-      assert_raises(Frijolero::LedgerRepo::Error) { repo.git('config', '--get', 'http.extraheader') }
+      assert_raises(Dineritos::LedgerRepo::Error) { repo.git('config', '--get', 'http.extraheader') }
     end
   end
 
   def test_commit_and_push_scrubs_git_dir_env
     File.write(File.join(@work, 'scrub.txt'), "x\n")
-    repo = Frijolero::LedgerRepo.new(dir: @work)
+    repo = Dineritos::LedgerRepo.new(dir: @work)
     old_git_dir = ENV.fetch('GIT_DIR', nil)
     ENV['GIT_DIR'] = '/nonexistent/.git'
 
@@ -234,7 +234,7 @@ class LedgerRepoSshTest < Minitest::Test
   URL = 'git@github.com:source.git'
 
   def setup
-    @frijolero_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    @dineritos_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
     @tmp = Dir.mktmpdir
     run_git(@tmp, 'init', '-q', '-b', 'main', 'source.git')
     @source = File.join(@tmp, 'source.git')
@@ -244,11 +244,11 @@ class LedgerRepoSshTest < Minitest::Test
 
   def teardown
     FileUtils.remove_entry(@tmp)
-    assert_equal @frijolero_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    assert_equal @dineritos_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
   end
 
   def test_no_secret_of_the_app_reaches_git_or_ssh
-    repo = Frijolero::LedgerRepo.new(dir: clone_of_source, key: key)
+    repo = Dineritos::LedgerRepo.new(dir: clone_of_source, key: key)
     secrets = %w[OPENAI_API_KEY ANTHROPIC_API_KEY S3_KEY POSTMARK_API_TOKEN SESSION_SECRET]
               .to_h { |k| [k, 'secreto-123'] }
 
@@ -263,7 +263,7 @@ class LedgerRepoSshTest < Minitest::Test
     ledger = ledger_at(clone_of_source)
     File.write(ledger.deploy_key, "llave\n")
 
-    with_fake_ssh { Frijolero::LedgerRepo.for(ledger).pull }
+    with_fake_ssh { Dineritos::LedgerRepo.for(ledger).pull }
 
     assert_equal ['-i', ledger.deploy_key], ssh_args.first(2)
   end
@@ -271,30 +271,30 @@ class LedgerRepoSshTest < Minitest::Test
   def test_for_a_ledger_without_a_deploy_key_runs_plain_ssh
     ledger = ledger_at(clone_of_source)
 
-    with_fake_ssh { Frijolero::LedgerRepo.for(ledger).pull }
+    with_fake_ssh { Dineritos::LedgerRepo.for(ledger).pull }
 
     refute_includes ssh_args, '-i'
   end
 
   def test_keygen_makes_a_key_that_only_the_app_can_read
-    public_key = Frijolero::LedgerRepo.keygen(key)
+    public_key = Dineritos::LedgerRepo.keygen(key)
 
     assert_equal 0o600, File.stat(key).mode & 0o777
-    assert_match(/\Assh-ed25519 \S+ frijolero\z/, public_key)
+    assert_match(/\Assh-ed25519 \S+ dineritos\z/, public_key)
     assert_equal "#{public_key}\n", File.read("#{key}.pub")
   end
 
   # The person gave the public key to GitHub: a new key would lock the ledger out.
   def test_keygen_never_replaces_a_key
-    Frijolero::LedgerRepo.keygen(key)
+    Dineritos::LedgerRepo.keygen(key)
     before = File.read(key)
 
-    assert_raises(Frijolero::LedgerRepo::Error) { Frijolero::LedgerRepo.keygen(key) }
+    assert_raises(Dineritos::LedgerRepo::Error) { Dineritos::LedgerRepo.keygen(key) }
     assert_equal before, File.read(key)
   end
 
   def test_clone_uses_the_deploy_key_and_the_known_hosts_of_the_app
-    repo = with_fake_ssh { Frijolero::LedgerRepo.clone(URL, dest, key: key) }
+    repo = with_fake_ssh { Dineritos::LedgerRepo.clone(URL, dest, key: key) }
 
     assert_equal 'mensaje inicial', repo.head[:subject]
     assert_path_exists File.join(dest, 'README')
@@ -304,7 +304,7 @@ class LedgerRepoSshTest < Minitest::Test
   end
 
   def test_clone_takes_an_ssh_url
-    with_fake_ssh { Frijolero::LedgerRepo.clone('ssh://git@gitlab.com/source.git', dest, key: key) }
+    with_fake_ssh { Dineritos::LedgerRepo.clone('ssh://git@gitlab.com/source.git', dest, key: key) }
 
     assert_path_exists File.join(dest, 'README')
   end
@@ -313,7 +313,7 @@ class LedgerRepoSshTest < Minitest::Test
   def test_clone_takes_an_empty_repo
     run_git(@tmp, 'init', '-q', '--bare', '-b', 'main', 'vacio.git')
 
-    with_fake_ssh { Frijolero::LedgerRepo.clone('git@github.com:vacio.git', dest, key: key) }
+    with_fake_ssh { Dineritos::LedgerRepo.clone('git@github.com:vacio.git', dest, key: key) }
 
     assert_equal %w[.git], Dir.children(dest)
   end
@@ -322,7 +322,7 @@ class LedgerRepoSshTest < Minitest::Test
   def test_a_clone_never_checks_out_a_symlink
     File.symlink('/etc/hosts', File.join(@source, 'hosts'))
     commit_to_source('enlace en el clon', 'hosts')
-    repo = with_fake_ssh { Frijolero::LedgerRepo.clone(URL, dest, key: key) }
+    repo = with_fake_ssh { Dineritos::LedgerRepo.clone(URL, dest, key: key) }
     File.symlink('/etc/passwd', File.join(@source, 'passwd'))
     commit_to_source('enlace en un pull', 'passwd')
 
@@ -340,8 +340,8 @@ class LedgerRepoSshTest < Minitest::Test
     run_git(@source, 'update-index', '--add', *(1..51).flat_map { |n| ['--cacheinfo', "100644,#{blob},f#{n}"] })
     commit_to_source('grande')
 
-    error = assert_raises(Frijolero::LedgerRepo::Error) do
-      with_fake_ssh { Frijolero::LedgerRepo.clone(URL, dest, key: key) }
+    error = assert_raises(Dineritos::LedgerRepo::Error) do
+      with_fake_ssh { Dineritos::LedgerRepo.clone(URL, dest, key: key) }
     end
 
     assert_match(/100 MB/, error.message)
@@ -351,7 +351,7 @@ class LedgerRepoSshTest < Minitest::Test
   def test_clone_refuses_any_url_but_ssh_to_a_known_host
     with_fake_ssh do
       bad_urls.each do |url|
-        assert_raises(Frijolero::LedgerRepo::Error, url) { Frijolero::LedgerRepo.clone(url, dest, key: key) }
+        assert_raises(Dineritos::LedgerRepo::Error, url) { Dineritos::LedgerRepo.clone(url, dest, key: key) }
       end
     end
 
@@ -361,7 +361,7 @@ class LedgerRepoSshTest < Minitest::Test
 
   def test_add_remote_pushes_the_ledger_and_tracks_it
     run_git(@tmp, 'init', '-q', '--bare', '-b', 'main', 'nuevo.git')
-    repo = Frijolero::LedgerRepo.new(dir: @source, key: key)
+    repo = Dineritos::LedgerRepo.new(dir: @source, key: key)
 
     with_fake_ssh { repo.add_remote('git@github.com:nuevo.git') }
 
@@ -371,20 +371,20 @@ class LedgerRepoSshTest < Minitest::Test
 
   # A remote that the push cannot reach would fail the pull of every later job.
   def test_add_remote_leaves_no_remote_when_the_push_fails
-    repo = Frijolero::LedgerRepo.new(dir: @source, key: key)
+    repo = Dineritos::LedgerRepo.new(dir: @source, key: key)
 
     with_fake_ssh do
-      assert_raises(Frijolero::LedgerRepo::Error) { repo.add_remote('git@github.com:no-existe.git') }
+      assert_raises(Dineritos::LedgerRepo::Error) { repo.add_remote('git@github.com:no-existe.git') }
     end
 
     assert_empty run_git(@source, 'remote')
   end
 
   def test_add_remote_refuses_any_url_but_ssh_to_a_known_host
-    repo = Frijolero::LedgerRepo.new(dir: @source, key: key)
+    repo = Dineritos::LedgerRepo.new(dir: @source, key: key)
 
     with_fake_ssh do
-      bad_urls.each { |url| assert_raises(Frijolero::LedgerRepo::Error, url) { repo.add_remote(url) } }
+      bad_urls.each { |url| assert_raises(Dineritos::LedgerRepo::Error, url) { repo.add_remote(url) } }
     end
 
     assert_empty run_git(@source, 'remote')
@@ -423,7 +423,7 @@ class LedgerRepoSshTest < Minitest::Test
   def ledger_at(repo_dir)
     dir = File.join(@tmp, 'ledger')
     FileUtils.mkdir_p(dir)
-    Frijolero::Ledger.new(id: 'abc', owner_id: 1, name: 'Otro', main_file: 'main.beancount',
+    Dineritos::Ledger.new(id: 'abc', owner_id: 1, name: 'Otro', main_file: 'main.beancount',
                           pdf_prefix: 'frijolero/ledgers/abc', dir: dir, repo_dir: repo_dir)
   end
 end

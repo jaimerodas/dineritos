@@ -14,7 +14,7 @@ class AppTest < Minitest::Test
   include TestHelpers
 
   CONFIG_RU = File.expand_path('../../config.ru', __dir__)
-  ENV_VARS = { 'SESSION_SECRET' => 's' * 64, 'APP_URL' => 'https://frijolero.test' }.freeze
+  ENV_VARS = { 'SESSION_SECRET' => 's' * 64, 'APP_URL' => 'https://dineritos.test' }.freeze
 
   # Keeps each message instead of sending it.
   class FakeMailer
@@ -28,43 +28,43 @@ class AppTest < Minitest::Test
   end
 
   class FailingMailer
-    def deliver(**) = raise(Frijolero::Postmark::Error, 'Postmark: inactive recipient')
+    def deliver(**) = raise(Dineritos::Postmark::Error, 'Postmark: inactive recipient')
   end
 
   def setup
     @previous_env = ENV.to_h.slice(*ENV_VARS.keys)
     ENV.merge!(ENV_VARS)
     @mailer = FakeMailer.new
-    Frijolero::Signin.mailer = @mailer
+    Dineritos::Signin.mailer = @mailer
     # A ledger in the database, as config.ru expects, but not current on this thread:
     # each request gets it from LedgerScope. Its owner is the admin, admin@example.com.
     @dir = enter_db_ledger
-    Frijolero::Ledger.current = nil
+    Dineritos::Ledger.current = nil
 
     # config.ru calls App.jobs at load time; set it first so it keeps this instance
     # (no start, so no worker thread spins up under the tests).
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(@dir, 'jobs.jsonl'))
-    Frijolero::App.inbox = Frijolero::Inbox.new(File.join(@dir, 'incoming'))
-    Frijolero::App.inbox_worker = Frijolero::Inbox::Worker.new(Frijolero::App.inbox) { {} }
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(@dir, 'jobs.jsonl'))
+    Dineritos::App.inbox = Dineritos::Inbox.new(File.join(@dir, 'incoming'))
+    Dineritos::App.inbox_worker = Dineritos::Inbox::Worker.new(Dineritos::App.inbox) { {} }
   end
 
   def teardown
     ENV_VARS.each_key { |key| ENV.delete(key) }
     ENV.merge!(@previous_env)
-    Frijolero::Signin.mailer = nil
+    Dineritos::Signin.mailer = nil
     leave_test_ledger
-    Frijolero::App.jobs = nil
-    Frijolero::App.inbox = nil
-    Frijolero::App.inbox_worker = nil
+    Dineritos::App.jobs = nil
+    Dineritos::App.inbox = nil
+    Dineritos::App.inbox_worker = nil
   end
 
   def app
     @app ||= build_app(CONFIG_RU)
   end
 
-  def admin = Frijolero::Users.find_by_email('admin@example.com')
+  def admin = Dineritos::Users.find_by_email('admin@example.com')
 
-  def link_token = Frijolero::Signin.issue(admin, ttl: 60)
+  def link_token = Dineritos::Signin.issue(admin, ttl: 60)
 
   def sign_in = post("/login/#{link_token}")
 
@@ -88,14 +88,14 @@ class AppTest < Minitest::Test
     assert_equal 200, last_response.status
     assert_includes last_response.body, 'name="email"'
     refute_includes last_response.body, 'name="password"'
-    assert_includes last_response.body, '<h1 class="wordmark">Frijolero</h1>'
+    assert_includes last_response.body, '<h1 class="wordmark">Dineritos</h1>'
     refute_includes last_response.body, 'class="tagline"'
   end
 
   # Login sits outside LedgerScope, so its pages run with no current ledger and read none.
   def test_login_pages_answer_with_no_current_ledger
     scope = ->(_env) { flunk 'a login page reached LedgerScope' }
-    Frijolero::LedgerScope.stub(:new, ->(_app) { scope }) { app } # config.ru builds the stack once
+    Dineritos::LedgerScope.stub(:new, ->(_app) { scope }) { app } # config.ru builds the stack once
 
     get '/login'
     assert_equal 200, last_response.status
@@ -110,13 +110,13 @@ class AppTest < Minitest::Test
   # LedgerScope lends the ledger to one request. Puma reuses its threads, so the next
   # request on this thread must not find the last one's ledger.
   def test_a_request_has_the_ledger_and_leaves_none_on_its_thread
-    Frijolero::Ledger.update('test', name: 'Casa')
+    Dineritos::Ledger.update('test', name: 'Casa')
     sign_in
 
     get '/l/test/'
 
     assert_includes last_response.body, 'Casa', 'the page read the ledger'
-    assert_raises(Frijolero::NoLedger) { Frijolero::Ledger.current }
+    assert_raises(Dineritos::NoLedger) { Dineritos::Ledger.current }
   end
 
   def test_style_without_session_is_ok
@@ -150,7 +150,7 @@ class AppTest < Minitest::Test
     post '/login', email: 'admin@example.com'
 
     assert_equal(['admin@example.com'], @mailer.sent.map { |message| message[:to] })
-    assert_includes @mailer.sent.first[:text], 'https://frijolero.test/login/'
+    assert_includes @mailer.sent.first[:text], 'https://dineritos.test/login/'
   end
 
   # After the send, the form gives way to what happens next, so nothing asks for a second link.
@@ -161,7 +161,7 @@ class AppTest < Minitest::Test
     body = last_response.body
     assert_includes body, '<h2>Revisa tu correo</h2>'
     assert_includes body, 'Si <strong>admin@example.com</strong> tiene una cuenta, te llega un enlace para entrar.'
-    assert_includes body, 'Frijolero es por invitación'
+    assert_includes body, 'Dineritos es por invitación'
     assert_includes body, '<a href="/login">Usar otro correo</a>'
     refute_includes body, 'name="email"'
   end
@@ -187,9 +187,9 @@ class AppTest < Minitest::Test
   def test_a_mail_failure_is_logged_and_shows_the_same_page
     post '/login', email: 'nadie@example.com'
     expected = last_response.body.sub('nadie@example.com', 'X')
-    Frijolero::Signin.mailer = FailingMailer.new
+    Dineritos::Signin.mailer = FailingMailer.new
     log = StringIO.new
-    Frijolero::Log.sink = log
+    Dineritos::Log.sink = log
 
     post '/login', email: 'admin@example.com'
 
@@ -197,7 +197,7 @@ class AppTest < Minitest::Test
     assert_equal expected, last_response.body.sub('admin@example.com', 'X')
     assert_includes log.string, 'inactive recipient'
   ensure
-    Frijolero::Log.sink = nil
+    Dineritos::Log.sink = nil
   end
 
   # Mail scanners open the links in an email: the GET must leave the token unused.
@@ -246,23 +246,23 @@ class AppTest < Minitest::Test
   end
 
   def test_a_link_that_changes_the_email_signs_in_with_the_new_one
-    token = Frijolero::Signin.issue(admin, ttl: 60, new_email: 'nuevo@example.com')
+    token = Dineritos::Signin.issue(admin, ttl: 60, new_email: 'nuevo@example.com')
 
     post "/login/#{token}"
 
     assert_equal '/', URI(last_response.location).path
-    assert_equal 1, Frijolero::Users.find_by_email('nuevo@example.com').id
+    assert_equal 1, Dineritos::Users.find_by_email('nuevo@example.com').id
   end
 
   # Another user took the email between the request and the click.
   def test_a_link_to_an_email_of_another_user_says_so_and_signs_in_nobody
-    token = Frijolero::Signin.issue(admin, ttl: 60, new_email: 'beto@example.com')
-    Frijolero::Users.invite(email: 'beto@example.com')
+    token = Dineritos::Signin.issue(admin, ttl: 60, new_email: 'beto@example.com')
+    Dineritos::Users.invite(email: 'beto@example.com')
 
     post "/login/#{token}"
 
     assert_includes last_response.body, 'Ese correo ya es de otra cuenta'
-    assert Frijolero::Users.find_by_email('admin@example.com')
+    assert Dineritos::Users.find_by_email('admin@example.com')
     get '/'
     assert_equal '/login', URI(last_response.location).path
   end
@@ -298,14 +298,14 @@ class AppTest < Minitest::Test
   # The session is cleared too, so an unblock does not bring it back.
   def test_a_blocked_user_loses_the_session
     sign_in
-    Frijolero::DB.execute("UPDATE users SET status = 'blocked' WHERE id = ?", admin.id)
+    Dineritos::DB.execute("UPDATE users SET status = 'blocked' WHERE id = ?", admin.id)
 
     get '/'
 
     assert_equal 302, last_response.status
     assert last_response.location.end_with?('/login')
 
-    Frijolero::DB.execute("UPDATE users SET status = 'active' WHERE id = ?", admin.id)
+    Dineritos::DB.execute("UPDATE users SET status = 'active' WHERE id = ?", admin.id)
     get '/'
 
     assert_equal '/login', URI(last_response.location).path
@@ -314,7 +314,7 @@ class AppTest < Minitest::Test
   # "Salir de todos lados" adds 1 to session_version.
   def test_a_new_session_version_signs_out
     sign_in
-    Frijolero::DB.execute('UPDATE users SET session_version = 2 WHERE id = ?', admin.id)
+    Dineritos::DB.execute('UPDATE users SET session_version = 2 WHERE id = ?', admin.id)
 
     get '/'
 
@@ -324,8 +324,8 @@ class AppTest < Minitest::Test
 
   def test_the_app_gets_the_signed_in_user
     @app = Rack::Builder.new do
-      use Frijolero::Login
-      run ->(env) { [200, {}, [env['frijolero.user'].email]] }
+      use Dineritos::Login
+      run ->(env) { [200, {}, [env['dineritos.user'].email]] }
     end.to_app
 
     sign_in
@@ -339,31 +339,31 @@ class AppTest < Minitest::Test
     File.write(File.join(@dir, 'config', 'accounts.yaml'), "AMEX:\n  beancount_account: \"Liabilities:Amex\"\n")
     pdf = Rack::Test::UploadedFile.new(StringIO.new('%PDF'), 'application/pdf', original_filename: 'AMEX 2608.pdf')
 
-    header 'Authorization', "Bearer #{Frijolero::ApiTokens.create('test', 'iPhone')}"
+    header 'Authorization', "Bearer #{Dineritos::ApiTokens.create('test', 'iPhone')}"
     post '/api/upload', pdf: pdf
 
     assert_equal 202, last_response.status
-    assert_equal ['AMEX 2608.pdf'], Frijolero::App.inbox.items.map(&:filename)
+    assert_equal ['AMEX 2608.pdf'], Dineritos::App.inbox.items.map(&:filename)
   end
 
   # The token names the ledger: an upload goes to the ledger of its token.
   def test_api_runs_in_the_ledger_of_the_token
-    other = Frijolero::Ledger.create(owner_id: admin.id, name: 'Otro')
+    other = Dineritos::Ledger.create(owner_id: admin.id, name: 'Otro')
     seen = []
     app_call = lambda do |env|
-      seen << [env['PATH_INFO'], Frijolero::Ledger.current.id]
+      seen << [env['PATH_INFO'], Dineritos::Ledger.current.id]
       [202, {}, []]
     end
     app # config.ru builds the stack once, before the stub
 
-    header 'Authorization', "Bearer #{Frijolero::ApiTokens.create(other.id, 'iPad')}"
-    Frijolero::App.stub(:call, app_call) { post '/api/upload' }
+    header 'Authorization', "Bearer #{Dineritos::ApiTokens.create(other.id, 'iPad')}"
+    Dineritos::App.stub(:call, app_call) { post '/api/upload' }
 
     assert_equal [['/api/upload', other.id]], seen
   end
 
   def test_api_without_a_token_is_a_json_401_not_a_redirect
-    Frijolero::ApiTokens.create('test', 'iPhone')
+    Dineritos::ApiTokens.create('test', 'iPhone')
 
     post '/api/upload'
 
@@ -371,7 +371,7 @@ class AppTest < Minitest::Test
   end
 
   def test_api_with_an_unknown_token_is_unauthorized
-    Frijolero::ApiTokens.create('test', 'iPhone')
+    Dineritos::ApiTokens.create('test', 'iPhone')
 
     header 'Authorization', 'Bearer nope'
     post '/api/upload'
@@ -380,8 +380,8 @@ class AppTest < Minitest::Test
   end
 
   def test_api_with_a_revoked_token_is_unauthorized
-    raw = Frijolero::ApiTokens.create('test', 'iPhone')
-    Frijolero::ApiTokens.revoke('test', Frijolero::ApiTokens.for_ledger('test').first['token_sha256'])
+    raw = Dineritos::ApiTokens.create('test', 'iPhone')
+    Dineritos::ApiTokens.revoke('test', Dineritos::ApiTokens.for_ledger('test').first['token_sha256'])
 
     header 'Authorization', "Bearer #{raw}"
     post '/api/upload'
@@ -392,12 +392,12 @@ class AppTest < Minitest::Test
   # A token opens the routes of its scope only: one that uploads reads nothing, and one
   # that reads uploads nothing.
   def test_a_token_opens_only_the_api_of_its_scope
-    header 'Authorization', "Bearer #{Frijolero::ApiTokens.create('test', 'iPhone', 'upload')}"
+    header 'Authorization', "Bearer #{Dineritos::ApiTokens.create('test', 'iPhone', 'upload')}"
     mcp 'ping'
 
     assert_api_unauthorized
 
-    header 'Authorization', "Bearer #{Frijolero::ApiTokens.create('test', 'Claude', 'read')}"
+    header 'Authorization', "Bearer #{Dineritos::ApiTokens.create('test', 'Claude', 'read')}"
     post '/api/upload'
 
     assert_api_unauthorized
@@ -405,7 +405,7 @@ class AppTest < Minitest::Test
 
   # Sinatra unescapes a path before it picks a route, so the scope is checked at the route.
   def test_an_escaped_path_does_not_get_past_the_scope
-    header 'Authorization', "Bearer #{Frijolero::ApiTokens.create('test', 'iPhone', 'upload')}"
+    header 'Authorization', "Bearer #{Dineritos::ApiTokens.create('test', 'iPhone', 'upload')}"
     mcp 'ping', path: '/api/%6dcp'
 
     assert_api_unauthorized
@@ -413,8 +413,8 @@ class AppTest < Minitest::Test
 
   # Claude calls from Anthropic's servers, with no cookie. A foreign Origin must not stop it.
   def test_mcp_answers_a_token_that_reads_in_its_ledger
-    other = Frijolero::Ledger.create(owner_id: admin.id, name: 'Otro')
-    header 'Authorization', "Bearer #{Frijolero::ApiTokens.create(other.id, 'Claude', 'read')}"
+    other = Dineritos::Ledger.create(owner_id: admin.id, name: 'Otro')
+    header 'Authorization', "Bearer #{Dineritos::ApiTokens.create(other.id, 'Claude', 'read')}"
     header 'Origin', 'https://claude.ai'
 
     mcp 'tools/call', name: 'contexto'
@@ -441,7 +441,7 @@ class AppTest < Minitest::Test
   end
 
   def test_the_token_opens_nothing_outside_api
-    header 'Authorization', "Bearer #{Frijolero::ApiTokens.create('test', 'iPhone')}"
+    header 'Authorization', "Bearer #{Dineritos::ApiTokens.create('test', 'iPhone')}"
     get '/'
 
     assert_equal 302, last_response.status

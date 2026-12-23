@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The order of the journal: `?sort=`, newest first by default. Reopens App.
   class App
     SORTS = %w[date-desc date-asc amount-desc amount-asc].freeze

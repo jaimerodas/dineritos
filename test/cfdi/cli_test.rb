@@ -6,14 +6,14 @@ require 'stringio'
 require_relative '../../cfdi/cli'
 
 # bin/cfdi from the first run to the upload, with a fake 1Password, a fake SAT and a fake
-# Frijolero. The e.firma is the throwaway one of test/fixtures/sat.
+# Dineritos. The e.firma is the throwaway one of test/fixtures/sat.
 class CliTest < Minitest::Test
   include CfdiCli
 
   FIXTURES = File.expand_path('../fixtures/sat', __dir__)
   RFC = 'PEPJ800101AB1'
   ITEMS = [{ 'id' => 'item1', 'title' => 'e.firma SAT', 'vault' => { 'id' => 'vault1', 'name' => 'Personal' } },
-           { 'id' => 'item2', 'title' => 'Frijolero', 'vault' => { 'id' => 'vault1', 'name' => 'Personal' } }].freeze
+           { 'id' => 'item2', 'title' => 'Dineritos', 'vault' => { 'id' => 'vault1', 'name' => 'Personal' } }].freeze
   DETAILS = { 'item1' => { 'fields' => [{ 'id' => 'password', 'label' => 'contraseña', 'value' => 'x',
                                           'reference' => 'op://Personal/e.firma SAT/contraseña' },
                                         { 'id' => 'notesPlain', 'label' => 'notesPlain' }],
@@ -26,7 +26,7 @@ class CliTest < Minitest::Test
               'op://Personal/e.firma SAT/contraseña' => 'secreto-de-prueba',
               'op://vault1/item2/credential' => "tok-1\n" }.freeze
 
-  class FakeFrijolero
+  class FakeDineritos
     attr_reader :sent
     attr_accessor :latest, :down
 
@@ -36,12 +36,12 @@ class CliTest < Minitest::Test
     end
 
     def upload(xml)
-      raise CfdiCli::Frijolero::Error, 'No hubo respuesta de Frijolero' if down
+      raise CfdiCli::Dineritos::Error, 'No hubo respuesta de Dineritos' if down
 
       @sent << xml
       detail = { 'fecha' => '2026-12-08', 'clase' => 'cfdi', 'tipo' => 'I', 'direccion' => 'recibido',
                  'nombre' => 'TIENDA DE EJEMPLO', 'total' => '1249.00', 'moneda' => 'MXN' }
-      CfdiCli::Frijolero::Sent.new(@sent.count(xml) == 1 ? :new : :known, detail)
+      CfdiCli::Dineritos::Sent.new(@sent.count(xml) == 1 ? :new : :known, detail)
     end
   end
 
@@ -79,7 +79,7 @@ class CliTest < Minitest::Test
     @home = Dir.mktmpdir
     @before = ENV.to_h.slice('XDG_CONFIG_HOME')
     ENV['XDG_CONFIG_HOME'] = File.join(@home, 'config')
-    @frijolero = FakeFrijolero.new
+    @dineritos = FakeDineritos.new
     @sat = FakeSat.new(zip('uno.xml' => '<uno/>', 'dos.xml' => '<dos/>'))
     @op_calls = []
   end
@@ -118,13 +118,13 @@ class CliTest < Minitest::Test
     @out = StringIO.new
     ui = Ui.new(input: StringIO.new(typed), output: @out)
     now = Time.now
-    Cli.new(screen: ui, one_password: OnePassword.new(run: method(:op)), frijolero: ->(*) { @frijolero },
+    Cli.new(screen: ui, one_password: OnePassword.new(run: method(:op)), dineritos: ->(*) { @dineritos },
             sat: ->(_efirma) { @sat }, timing: { now: -> { now }, pause: ->(seconds) { now += seconds } })
        .call(arguments)
   end
 
   def answers(folder = File.join(@home, 'zips'))
-    ['frijolero.example.com/', 's', 'firma', 's', 'frijo', folder, 's'].join("\n")
+    ['dineritos.example.com/', 's', 'firma', 's', 'diner', folder, 's'].join("\n")
   end
 
   def saved = JSON.parse(File.read(Settings.path))
@@ -133,7 +133,7 @@ class CliTest < Minitest::Test
     status = cfdi('configurar', typed: answers)
 
     assert_equal 0, status, @out.string
-    assert_equal({ 'url' => 'https://frijolero.example.com', 'folder' => File.join(@home, 'zips'),
+    assert_equal({ 'url' => 'https://dineritos.example.com', 'folder' => File.join(@home, 'zips'),
                    'cer' => 'op://vault1/item1/file1', 'key' => 'op://vault1/item1/file2',
                    'password' => 'op://Personal/e.firma SAT/contraseña',
                    'token' => 'op://vault1/item2/credential' }, saved)
@@ -146,7 +146,7 @@ class CliTest < Minitest::Test
   end
 
   def test_without_1password_the_files_are_paths_and_the_password_is_asked_each_time
-    typed = ['frijolero.example.com', 'n', "#{FIXTURES}/efirma.cer", "#{FIXTURES}/efirma.key", 'secreto-de-prueba',
+    typed = ['dineritos.example.com', 'n', "#{FIXTURES}/efirma.cer", "#{FIXTURES}/efirma.key", 'secreto-de-prueba',
              'tok-2', File.join(@home, 'zips'), 'n'].join("\n")
 
     assert_equal 0, cfdi('configurar', typed: typed), @out.string
@@ -157,10 +157,10 @@ class CliTest < Minitest::Test
   end
 
   def test_a_wrong_answer_says_why_and_asks_again
-    typed = ['frijolero.example.com', 'n', "#{FIXTURES}/efirma.cer", "#{FIXTURES}/efirma.key", 'mala',
+    typed = ['dineritos.example.com', 'n', "#{FIXTURES}/efirma.cer", "#{FIXTURES}/efirma.key", 'mala',
              'n', "#{FIXTURES}/efirma.cer", "#{FIXTURES}/efirma.key", 'secreto-de-prueba', 'tok-2'].join("\n")
 
-    @frijolero.define_singleton_method(:latest) do
+    @dineritos.define_singleton_method(:latest) do
       @asked = @asked.to_i + 1
       { 'rfc' => @asked == 1 ? 'OTRA800101AB1' : RFC }
     end
@@ -172,7 +172,7 @@ class CliTest < Minitest::Test
     assert_equal 'tok-3', saved['token']
   end
 
-  def test_a_run_asks_the_sat_for_what_frijolero_lacks_and_sends_it
+  def test_a_run_asks_the_sat_for_what_dineritos_lacks_and_sends_it
     cfdi('configurar', typed: answers)
     @sat.presented.clear
 
@@ -181,33 +181,33 @@ class CliTest < Minitest::Test
     yesterday = (Date.today - 1).to_s
     assert_equal [['recibidos', '2026-12-01', yesterday, 'CFDI'], ['emitidos', '2026-10-29', yesterday, 'CFDI'],
                   ['retenciones', (Date.today.prev_year(6) + 1).to_s, yesterday, 'CFDI']], @sat.presented
-    assert_equal %w[<dos/> <uno/>], @frijolero.sent
+    assert_equal %w[<dos/> <uno/>], @dineritos.sent
     assert_includes @out.string, '2 nuevas'
     assert_includes @out.string, 'TIENDA DE EJEMPLO'
     assert_includes @out.string, '$1,249.00'
-    assert_includes @out.string, 'https://frijolero.example.com/facturas'
+    assert_includes @out.string, 'https://dineritos.example.com/facturas'
     assert_equal 8, @op_calls.count { |call| call.first == 'read' }, 'four reads in the setup and four in the run'
   end
 
-  # Frijolero went down in the middle: the zips stay, and the next run sends them first.
+  # Dineritos went down in the middle: the zips stay, and the next run sends them first.
   def test_what_could_not_be_sent_goes_at_the_next_run
     cfdi('configurar', typed: answers)
-    @frijolero.down = true
+    @dineritos.down = true
 
     assert_equal 1, cfdi
-    assert_includes @out.string, 'No hubo respuesta de Frijolero'
+    assert_includes @out.string, 'No hubo respuesta de Dineritos'
 
-    @frijolero.down = false
+    @dineritos.down = false
     @sat.presented.clear
 
     assert_equal 0, cfdi, @out.string
     assert_empty @sat.presented, 'the same days are not asked again'
-    assert_equal %w[<dos/> <uno/>], @frijolero.sent
+    assert_equal %w[<dos/> <uno/>], @dineritos.sent
     assert_equal 0, cfdi
     assert_includes @out.string, 'nada nuevo que subir'
   end
 
-  # What the SAT did give goes to Frijolero, and the exit status says that something is missing.
+  # What the SAT did give goes to Dineritos, and the exit status says that something is missing.
   def test_a_request_that_the_sat_refuses_fails_the_run_after_the_rest_went
     cfdi('configurar', typed: answers)
     @sat.refusal = Sat::Presented.new(nil, '5002', 'Se agotó')
@@ -228,9 +228,9 @@ class CliTest < Minitest::Test
   def test_the_first_question_proposes_the_host_of_the_deploy
     deploy = File.join(@home, 'deploy.yml')
     File.write(deploy, "service: x\nservers:\n  web:\n    hosts:\n      - 10.0.0.1\n" \
-                       "proxy:\n  ssl: true\n\n  host: frijolero.example.com\n  app_port: 9292\n")
+                       "proxy:\n  ssl: true\n\n  host: dineritos.example.com\n  app_port: 9292\n")
 
-    assert_equal 'frijolero.example.com', Setup.host(deploy)
+    assert_equal 'dineritos.example.com', Setup.host(deploy)
     assert_nil Setup.host(File.join(@home, 'no-hay.yml'))
     File.write(deploy, "service: x\nproxy:\n  ssl: true\nother:\n  host: otro.example.com\n")
     assert_nil Setup.host(deploy)
@@ -239,7 +239,7 @@ class CliTest < Minitest::Test
   def test_an_efirma_of_another_ledger_stops_before_the_sat
     cfdi('configurar', typed: answers)
     @sat.presented.clear
-    @frijolero.latest = @frijolero.latest.merge('rfc' => 'OTRA800101AB1')
+    @dineritos.latest = @dineritos.latest.merge('rfc' => 'OTRA800101AB1')
 
     assert_equal 1, cfdi
     assert_includes @out.string, "El token es del ledger de OTRA800101AB1, y la e.firma es de #{RFC}"
@@ -254,7 +254,7 @@ class CliTest < Minitest::Test
     File.binwrite(File.join(@home, 'viejo.zip'), zip('uno.xml' => '<uno/>'))
 
     assert_equal 0, cfdi('subir', File.join(@home, 'viejo.zip'), folder), @out.string
-    assert_equal %w[<tres/> <uno/>], @frijolero.sent.sort
+    assert_equal %w[<tres/> <uno/>], @dineritos.sent.sort
     assert_equal 1, cfdi('subir', File.join(@home, 'no-hay.zip'))
     assert_includes @out.string, 'no es un zip ni una carpeta'
   end

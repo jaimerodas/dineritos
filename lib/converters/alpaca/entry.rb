@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   module Converters
     class Alpaca < Base
       # One row of an Alpaca statement, whichever of the four detail tables it came

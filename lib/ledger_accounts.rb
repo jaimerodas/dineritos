@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The accounts a posting can use, for the autocomplete and the new-account form, and the
   # payees that the ledger already uses, for the payee fields.
   module LedgerAccounts

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # /ledger: the settings of the current ledger. Its name, its remote, and an export.
   # A ledger with an origin never gets a deploy key here: its pulls already work, and a
   # new key would replace the one that its remote trusts.

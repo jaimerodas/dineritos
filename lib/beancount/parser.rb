@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   module Beancount
     module Parser
       TRANSACTION_RE = /^\d{4}-\d{2}-\d{2}\s+[*!]/

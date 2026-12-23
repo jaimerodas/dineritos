@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The edit dialog of one transaction (Campos and the text) and the editor of a whole file.
   # Reopens App to keep reports.rb the reports.
   class App

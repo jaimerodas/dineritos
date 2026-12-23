@@ -4,7 +4,7 @@ require 'bigdecimal'
 require 'tempfile'
 require 'time'
 
-module Frijolero
+module Dineritos
   # The tax documents of a ledger: the rows of `cfdis` and `cfdi_lines`, and the XML of each
   # in the bucket (Config.cfdi_key). A ledger takes the documents of one RFC, its own
   # (`ledgers.rfc`), which is the issuer or the receiver of each one.

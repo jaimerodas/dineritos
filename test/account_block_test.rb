@@ -22,7 +22,7 @@ class AccountBlockTest < Minitest::Test
   TEXT
 
   def test_extract_first_block
-    result = Frijolero::AccountBlock.extract(FIXTURE, 'AMEX')
+    result = Dineritos::AccountBlock.extract(FIXTURE, 'AMEX')
     expected = %(AMEX:
   beancount_account: "Liabilities:Amex"
   openai_prompt_type: default
@@ -31,7 +31,7 @@ class AccountBlockTest < Minitest::Test
   end
 
   def test_extract_middle_block_keeps_indented_comment_and_trailing_blank
-    result = Frijolero::AccountBlock.extract(FIXTURE, 'Plata Investments')
+    result = Dineritos::AccountBlock.extract(FIXTURE, 'Plata Investments')
     expected = %(Plata Investments:
   beancount_account: "Assets:Investments:Plata"
   # US tax withheld at source
@@ -42,7 +42,7 @@ class AccountBlockTest < Minitest::Test
   end
 
   def test_extract_last_block
-    result = Frijolero::AccountBlock.extract(FIXTURE, 'Plata')
+    result = Dineritos::AccountBlock.extract(FIXTURE, 'Plata')
     expected = %(Plata:
   beancount_account: "Liabilities:Plata"
 
@@ -51,14 +51,14 @@ class AccountBlockTest < Minitest::Test
   end
 
   def test_extract_missing_key_returns_nil
-    result = Frijolero::AccountBlock.extract(FIXTURE, 'Unknown')
+    result = Dineritos::AccountBlock.extract(FIXTURE, 'Unknown')
     assert_nil result
   end
 
   def test_replace_middle_block_preserves_other_blocks_and_comments
     new_block = "Plata Investments:\n  beancount_account: \"Assets:Alpaca\""
 
-    result = Frijolero::AccountBlock.replace(FIXTURE, 'Plata Investments', new_block)
+    result = Dineritos::AccountBlock.replace(FIXTURE, 'Plata Investments', new_block)
 
     assert_equal <<~TEXT, result
       # Account Configuration
@@ -80,7 +80,7 @@ class AccountBlockTest < Minitest::Test
     text = "Key1:\n  value: 1\nKey2:\n  value: 2\n"
     new_block = "Key1:\n  value: 1_changed"
 
-    result = Frijolero::AccountBlock.replace(text, 'Key1', new_block)
+    result = Dineritos::AccountBlock.replace(text, 'Key1', new_block)
 
     # After replacement, Key2 should still start on its own line
     assert result.include?("\nKey2:")
@@ -88,7 +88,7 @@ class AccountBlockTest < Minitest::Test
 
   def test_replace_missing_key_raises_key_error
     assert_raises(KeyError) do
-      Frijolero::AccountBlock.replace(FIXTURE, 'Unknown', 'Block')
+      Dineritos::AccountBlock.replace(FIXTURE, 'Unknown', 'Block')
     end
   end
 end

@@ -1,5 +1,5 @@
 <%# The use of the model by `person`: this month against the cap, then month by month. %>
-<% usage = Frijolero::Usage %>
+<% usage = Dineritos::Usage %>
 <p>Este mes: <%= usage.usd(usage.month_micros(person.id)) %> de <%= usage.usd(usage.cap_micros(person.id)) %> USD.</p>
 <% months = usage_months(person) %>
 <% if months.empty? %>

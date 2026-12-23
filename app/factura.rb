@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The page of one tax document, /facturas/<uuid>, and its XML. Reopens App, after
   # app/facturas.rb: /facturas/lista is a route of that file, and it must match first.
   class App

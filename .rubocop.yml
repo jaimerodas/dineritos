@@ -66,7 +66,7 @@ Metrics/ParameterLists:
     - 'lib/statement.rb'
     - 'lib/usage.rb'
 
-# `s3` is what the class (Frijolero::S3) and the collaborator are called everywhere
+# `s3` is what the class (Dineritos::S3) and the collaborator are called everywhere
 # else, so it is the name the keyword argument has to have. The rest of the list is
 # the cop's own default, which must be repeated because AllowedNames replaces it
 # (`io` in particular is the converters' `run_to(io)`).

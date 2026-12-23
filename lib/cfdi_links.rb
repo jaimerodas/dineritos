@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The link between a transaction of the ledger and its tax documents. The transaction
   # says it, in one line of metadata: `cfdi: "<uuid>"`, with the UUID in lower case. A
   # transaction that several documents explain has their UUIDs in that one line, with a

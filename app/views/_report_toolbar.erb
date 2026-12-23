@@ -22,7 +22,7 @@
 </div>
 <div class="toolbar">
   <nav class="tabs" aria-label="Resolución">
-    <% Frijolero::Period::RESOLUTIONS.each do |resolution, label| %>
+    <% Dineritos::Period::RESOLUTIONS.each do |resolution, label| %>
       <a href="<%= here %>?<%= h(report_query(period.at(resolution, first: first, today: today))) %>"<% if period.resolution == resolution %> aria-current="true"<% end %>><%= label %></a>
     <% end %>
   </nav>

@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   # Decides which account a statement PDF belongs to and which period it covers.
   class Classifier
     UNKNOWN = 'unknown'

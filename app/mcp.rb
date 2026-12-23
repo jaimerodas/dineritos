@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # /api/mcp: a Model Context Protocol server over the ledger of the token, so Claude can
   # read it (a custom connector of claude.ai, with a `read` token as its API key). It is
   # the Streamable HTTP transport with no stream and no session: each POST is one JSON-RPC
@@ -11,14 +11,14 @@ module Frijolero
     MCP_VERSIONS = %w[2025-06-18 2025-03-26].freeze
 
     MCP_INSTRUCTIONS = <<~TEXT.tr("\n", ' ').strip
-      Frijolero: el ledger de Beancount de esta persona, hecho con sus estados de cuenta. Solo se lee.
+      Dineritos: el ledger de Beancount de esta persona, hecho con sus estados de cuenta. Solo se lee.
       Los datos de una cuenta llegan hasta el cierre de su último estado de cuenta, no hasta hoy: llama
       primero a `contexto`, y di hasta qué fecha llegan los datos cuando la respuesta dependa de eso.
       Los montos llevan el signo del ledger: un gasto y un activo son positivos; un ingreso, una deuda
       y el capital son negativos. La moneda es MXN, salvo donde una fila dice otra.
     TEXT
 
-    MCP_HELLO = { capabilities: { tools: {} }, serverInfo: { name: 'frijolero', version: '1' },
+    MCP_HELLO = { capabilities: { tools: {} }, serverInfo: { name: 'dineritos', version: '1' },
                   instructions: MCP_INSTRUCTIONS }.freeze
 
     post '/api/mcp' do

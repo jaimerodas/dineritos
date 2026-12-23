@@ -48,14 +48,14 @@ class StatementTest < Minitest::Test
 
   def setup
     @sink = StringIO.new
-    Frijolero::Log.sink = @sink
+    Dineritos::Log.sink = @sink
     @order = []
     @client = FakeClient.new(@order)
     @s3 = FakeS3.new(@order)
   end
 
   def teardown
-    Frijolero::Log.sink = $stdout
+    Dineritos::Log.sink = $stdout
   end
 
   # --- helpers -----------------------------------------------------------
@@ -81,7 +81,7 @@ class StatementTest < Minitest::Test
   def main_file(dir) = File.read(File.join(dir, 'main.beancount'))
 
   def statement(pdf, account: 'AMEX', period: '2508', **)
-    Frijolero::Statement.new(pdf, client: @client, s3: @s3, account: account, period: period, **)
+    Dineritos::Statement.new(pdf, client: @client, s3: @s3, account: account, period: period, **)
   end
 
   # --- tests -------------------------------------------------------------
@@ -90,7 +90,7 @@ class StatementTest < Minitest::Test
     with_configured_ledger do |dir|
       pdf = pdf_in_temp_dir('upload-abc123.pdf')
 
-      assert_equal Frijolero::Statement::OK, statement(pdf).process
+      assert_equal Dineritos::Statement::OK, statement(pdf).process
       assert_path_exists json_path(dir)
       assert_path_exists beancount_path(dir)
       assert_includes main_file(dir), 'include "accounts/AMEX/AMEX 2508.beancount"'
@@ -105,7 +105,7 @@ class StatementTest < Minitest::Test
 
       status = statement(pdf).process
 
-      assert_equal Frijolero::Statement::OVERWRITE_DECLINED, status
+      assert_equal Dineritos::Statement::OVERWRITE_DECLINED, status
       assert_equal 'sentinel', File.read(beancount_path(dir))
       assert_empty @client.extractions
       assert_includes @sink.string, 'AMEX 2508.beancount'
@@ -120,7 +120,7 @@ class StatementTest < Minitest::Test
 
       status = statement(pdf, overwrite: true).process
 
-      assert_equal Frijolero::Statement::OK, status
+      assert_equal Dineritos::Statement::OK, status
       refute_equal 'sentinel', File.read(beancount_path(dir))
     end
   end
@@ -130,19 +130,19 @@ class StatementTest < Minitest::Test
       pdf = pdf_in_temp_dir('NOPE 2508.pdf')
       status = statement(pdf, account: 'NOPE').process
 
-      assert_equal Frijolero::Statement::NO_ACCOUNT_CONFIG, status
+      assert_equal Dineritos::Statement::NO_ACCOUNT_CONFIG, status
       assert_empty @client.extractions
     end
   end
 
   def test_extraction_error_is_reported_and_ends_the_statement
     with_configured_ledger do
-      @client.extract_error = Frijolero::LLM::APIError.new('boom', status: 500)
+      @client.extract_error = Dineritos::LLM::APIError.new('boom', status: 500)
       pdf = pdf_in_temp_dir('AMEX 2508.pdf')
 
       run = statement(pdf)
 
-      assert_equal Frijolero::Statement::ERROR, run.process
+      assert_equal Dineritos::Statement::ERROR, run.process
       assert_includes @sink.string, 'OpenAI respondió con un error (HTTP 500): boom'
       assert_equal 'OpenAI respondió con un error (HTTP 500): boom', run.failure
     end
@@ -151,7 +151,7 @@ class StatementTest < Minitest::Test
   # The job fails with the reason, so the Bandeja and the job page can say what to do.
   def test_each_failure_keeps_its_reason
     with_configured_ledger do |dir|
-      @client.extract_error = Frijolero::LLM::RateLimitError.new('slow down', status: 429)
+      @client.extract_error = Dineritos::LLM::RateLimitError.new('slow down', status: 429)
       rate_limited = statement(pdf_in_temp_dir('AMEX 2508.pdf'))
       rate_limited.process
       unknown = statement(pdf_in_temp_dir('NOPE 2508.pdf'), account: 'NOPE')
@@ -174,7 +174,7 @@ class StatementTest < Minitest::Test
                  "AMEX:\n  beancount_account: \"Liabilities:Amex\"\n  openai_prompt_type: default\n  cutoff_day: 3\n")
       @client.payload = @client.payload.merge('closing_balance' => -10.0)
 
-      assert_equal Frijolero::Statement::OK, statement(pdf_in_temp_dir('AMEX 2508.pdf')).process
+      assert_equal Dineritos::Statement::OK, statement(pdf_in_temp_dir('AMEX 2508.pdf')).process
 
       assert_includes File.read(beancount_path(dir)), '2025-09-03 balance Liabilities:Amex  -10.00 MXN'
     end
@@ -197,7 +197,7 @@ class StatementTest < Minitest::Test
 
       status = statement(pdf).process
 
-      assert_equal Frijolero::Statement::OK, status
+      assert_equal Dineritos::Statement::OK, status
       assert_equal %i[put extract], @order
       assert_equal [['frijolero/accounts/AMEX/AMEX 2508.pdf', pdf]], @s3.calls
       assert_equal pdf, @client.extractions.first.first
@@ -214,7 +214,7 @@ class StatementTest < Minitest::Test
 
       run = statement(pdf)
 
-      assert_equal Frijolero::Statement::ERROR, run.process
+      assert_equal Dineritos::Statement::ERROR, run.process
       assert_path_exists pdf
       refute_path_exists json_path(dir)
       assert_includes @sink.string, 'transactions[0] lacks description'
@@ -224,12 +224,12 @@ class StatementTest < Minitest::Test
 
   def test_a_failed_s3_upload_stops_before_the_extraction
     with_configured_ledger do
-      @s3.error = Frijolero::S3::Error.new('boom', status: 500)
+      @s3.error = Dineritos::S3::Error.new('boom', status: 500)
       pdf = pdf_in_temp_dir('AMEX 2508.pdf')
 
       status = statement(pdf).process
 
-      assert_equal Frijolero::Statement::ERROR, status
+      assert_equal Dineritos::Statement::ERROR, status
       assert_empty @client.extractions
       assert_path_exists pdf
     end
@@ -254,7 +254,7 @@ class StatementTest < Minitest::Test
       ] }
       pdf = pdf_in_temp_dir('Plata Banco 2608.pdf')
 
-      assert_equal Frijolero::Statement::OK, statement(pdf, account: 'Plata Banco', period: '2608').process
+      assert_equal Dineritos::Statement::OK, statement(pdf, account: 'Plata Banco', period: '2608').process
 
       spec = @client.extractions.first.last
       properties = spec.dig('format', 'schema', 'properties')

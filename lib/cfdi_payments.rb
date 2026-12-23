@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # The payment receipts of a ledger (a CFDI of type P) and the invoices that they pay.
   #
   # An invoice that is paid later (MetodoPago PPD) says nothing of its payment: its FormaPago

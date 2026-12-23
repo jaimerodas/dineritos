@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Campos, the edit dialog's form, on the text of one transaction: what the form shows, and the
   # text that its save writes. The dialog's other tab, the text itself, is LedgerEdit's alone.
   module TransactionFields

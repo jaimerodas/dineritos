@@ -5,7 +5,7 @@ require 'test_helper'
 class LedgerEditTest < Minitest::Test
   include TestHelpers
 
-  LedgerEdit = Frijolero::LedgerEdit
+  LedgerEdit = Dineritos::LedgerEdit
 
   LEDGER = <<~BEANCOUNT
     2026-08-01 * "PASE" "PASE ENT S JERONIMO"
@@ -85,7 +85,7 @@ class LedgerEditTest < Minitest::Test
   def test_block_raises_when_the_line_is_past_the_end_or_has_no_header
     with_ledger do
       assert_raises(LedgerEdit::NotFound) { edit(40).block }
-      File.write(statement_path(Frijolero::Config.ledger_dir), "; only\n")
+      File.write(statement_path(Dineritos::Config.ledger_dir), "; only\n")
       assert_raises(LedgerEdit::NotFound) { edit(1).block }
     end
   end
@@ -93,7 +93,7 @@ class LedgerEditTest < Minitest::Test
   def test_block_without_a_line_is_the_whole_file
     with_ledger do
       assert_equal({ first: 1, last: 9, text: LEDGER }, edit(nil).block)
-      File.write(statement_path(Frijolero::Config.ledger_dir), '')
+      File.write(statement_path(Dineritos::Config.ledger_dir), '')
       assert_equal '', edit(nil).block[:text]
     end
   end
@@ -229,8 +229,8 @@ class LedgerEditTest < Minitest::Test
   def test_save_restores_the_file_when_the_checker_raises
     with_ledger do |dir|
       checker = Object.new
-      def checker.check = raise(Frijolero::Reports::Error, 'sin rledger')
-      assert_raises(Frijolero::Reports::Error) do
+      def checker.check = raise(Dineritos::Reports::Error, 'sin rledger')
+      assert_raises(Dineritos::Reports::Error) do
         edit(2, checker: checker).save(original: LEDGER.lines[0..2].join, edited: "2026-08-01 * \"x\"\n")
       end
 

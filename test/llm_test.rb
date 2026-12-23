@@ -34,7 +34,7 @@ class LLMTest < Minitest::Test
   end
 
   def transport
-    Frijolero::LLM::Transport.new(base_url: 'https://api.example/v1', headers: { 'x-key' => 'k' })
+    Dineritos::LLM::Transport.new(base_url: 'https://api.example/v1', headers: { 'x-key' => 'k' })
   end
 
   def request(result, &)
@@ -44,7 +44,7 @@ class LLMTest < Minitest::Test
   def test_authentication_error_on_401
     body = '{"error":{"message":"Invalid API key","code":"invalid_api_key"}}'
 
-    error = assert_raises(Frijolero::LLM::AuthenticationError) { request(make_response(Net::HTTPUnauthorized, '401', body)) }
+    error = assert_raises(Dineritos::LLM::AuthenticationError) { request(make_response(Net::HTTPUnauthorized, '401', body)) }
 
     assert_equal 401, error.status
     assert_equal 'invalid_api_key', error.code
@@ -54,7 +54,7 @@ class LLMTest < Minitest::Test
   def test_insufficient_quota_error_on_429_with_the_openai_code
     body = '{"error":{"message":"You exceeded your current quota","code":"insufficient_quota"}}'
 
-    error = assert_raises(Frijolero::LLM::InsufficientQuotaError) do
+    error = assert_raises(Dineritos::LLM::InsufficientQuotaError) do
       request(make_response(Net::HTTPTooManyRequests, '429', body))
     end
 
@@ -64,7 +64,7 @@ class LLMTest < Minitest::Test
   def test_rate_limit_error_on_429_without_the_quota_code
     body = '{"error":{"message":"Rate limit hit","code":"rate_limit_exceeded"}}'
 
-    error = assert_raises(Frijolero::LLM::RateLimitError) { request(make_response(Net::HTTPTooManyRequests, '429', body)) }
+    error = assert_raises(Dineritos::LLM::RateLimitError) { request(make_response(Net::HTTPTooManyRequests, '429', body)) }
 
     assert_equal 'rate_limit_exceeded', error.code
   end
@@ -73,7 +73,7 @@ class LLMTest < Minitest::Test
   def test_insufficient_quota_error_on_402
     body = '{"type":"error","error":{"type":"billing_error","message":"Your credit balance is too low"}}'
 
-    error = assert_raises(Frijolero::LLM::InsufficientQuotaError) do
+    error = assert_raises(Dineritos::LLM::InsufficientQuotaError) do
       request(make_response(Net::HTTPPaymentRequired, '402', body))
     end
 
@@ -85,7 +85,7 @@ class LLMTest < Minitest::Test
     body = '{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'
     resp = make_response(Net::HTTPServerError, '529', body)
 
-    error = assert_raises(Frijolero::LLM::RateLimitError) { request(resp) }
+    error = assert_raises(Dineritos::LLM::RateLimitError) { request(resp) }
 
     assert_equal 'overloaded_error', error.code
   end
@@ -93,27 +93,27 @@ class LLMTest < Minitest::Test
   def test_api_error_on_500
     body = '{"error":{"message":"Internal server error"}}'
 
-    error = assert_raises(Frijolero::LLM::APIError) { request(make_response(Net::HTTPInternalServerError, '500', body)) }
+    error = assert_raises(Dineritos::LLM::APIError) { request(make_response(Net::HTTPInternalServerError, '500', body)) }
 
     assert_equal 500, error.status
     assert_includes error.message, 'Internal server error'
   end
 
   def test_network_error_on_open_timeout
-    error = assert_raises(Frijolero::LLM::NetworkError) { request(Net::OpenTimeout.new('connection timed out')) }
+    error = assert_raises(Dineritos::LLM::NetworkError) { request(Net::OpenTimeout.new('connection timed out')) }
 
     assert_includes error.message, 'Net::OpenTimeout'
     assert_includes error.message, 'connection timed out'
   end
 
   def test_api_error_falls_back_when_body_is_not_json
-    error = assert_raises(Frijolero::LLM::APIError) { request(make_response(Net::HTTPInternalServerError, '500', '<html>')) }
+    error = assert_raises(Dineritos::LLM::APIError) { request(make_response(Net::HTTPInternalServerError, '500', '<html>')) }
 
     assert_includes error.message, '<html>'
   end
 
   def test_api_error_falls_back_when_body_is_empty
-    error = assert_raises(Frijolero::LLM::APIError) { request(make_response(Net::HTTPInternalServerError, '500', '')) }
+    error = assert_raises(Dineritos::LLM::APIError) { request(make_response(Net::HTTPInternalServerError, '500', '')) }
 
     assert_equal 500, error.status
     refute_nil error.message
@@ -131,24 +131,24 @@ class LLMTest < Minitest::Test
   # --- provider switch --------------------------------------------------
 
   def test_openai_is_the_default_provider
-    client = with_env('LLM_PROVIDER' => nil, 'OPENAI_API_KEY' => 'k') { Frijolero::LLM.client }
+    client = with_env('LLM_PROVIDER' => nil, 'OPENAI_API_KEY' => 'k') { Dineritos::LLM.client }
 
-    assert_kind_of Frijolero::OpenAIClient, client
-    assert_equal 'OPENAI_API_KEY', with_env('LLM_PROVIDER' => nil) { Frijolero::LLM.key_var }
+    assert_kind_of Dineritos::OpenAIClient, client
+    assert_equal 'OPENAI_API_KEY', with_env('LLM_PROVIDER' => nil) { Dineritos::LLM.key_var }
   end
 
   def test_anthropic_reads_its_own_key
     with_env('LLM_PROVIDER' => 'anthropic', 'ANTHROPIC_API_KEY' => nil, 'OPENAI_API_KEY' => 'k') do
-      assert_nil Frijolero::LLM.client
-      assert_equal 'ANTHROPIC_API_KEY', Frijolero::LLM.key_var
+      assert_nil Dineritos::LLM.client
+      assert_equal 'ANTHROPIC_API_KEY', Dineritos::LLM.key_var
     end
-    client = with_env('LLM_PROVIDER' => 'anthropic', 'ANTHROPIC_API_KEY' => 'k') { Frijolero::LLM.client }
+    client = with_env('LLM_PROVIDER' => 'anthropic', 'ANTHROPIC_API_KEY' => 'k') { Dineritos::LLM.client }
 
-    assert_kind_of Frijolero::AnthropicClient, client
+    assert_kind_of Dineritos::AnthropicClient, client
   end
 
   def test_unknown_provider_raises
-    error = with_env('LLM_PROVIDER' => 'gemini') { assert_raises(Frijolero::LLM::Error) { Frijolero::LLM.client } }
+    error = with_env('LLM_PROVIDER' => 'gemini') { assert_raises(Dineritos::LLM::Error) { Dineritos::LLM.client } }
 
     assert_includes error.message, 'gemini'
   end
@@ -157,23 +157,23 @@ class LLMTest < Minitest::Test
 
   def report(error)
     sink = StringIO.new
-    Frijolero::Log.sink = sink
-    Frijolero::LLM.report(error)
+    Dineritos::Log.sink = sink
+    Dineritos::LLM.report(error)
     sink.string
   ensure
-    Frijolero::Log.sink = $stdout
+    Dineritos::Log.sink = $stdout
   end
 
   def test_a_recoverable_error_is_logged_with_the_provider_name
-    out = with_env('LLM_PROVIDER' => 'anthropic') { report(Frijolero::LLM::APIError.new('boom', status: 500)) }
+    out = with_env('LLM_PROVIDER' => 'anthropic') { report(Dineritos::LLM::APIError.new('boom', status: 500)) }
 
     assert_includes out, 'Anthropic respondió con un error (HTTP 500): boom'
   end
 
   def test_a_bad_key_is_logged_and_raised
-    error = Frijolero::LLM::AuthenticationError.new('nope')
+    error = Dineritos::LLM::AuthenticationError.new('nope')
 
-    raised = with_env('LLM_PROVIDER' => nil) { assert_raises(Frijolero::LLM::AuthenticationError) { report(error) } }
+    raised = with_env('LLM_PROVIDER' => nil) { assert_raises(Dineritos::LLM::AuthenticationError) { report(error) } }
 
     assert_same error, raised
   end
@@ -181,13 +181,13 @@ class LLMTest < Minitest::Test
   # The Bandeja keeps the reason of a failed classification: a bad key is a reason too, not a crash.
   def test_reason_is_the_spanish_first_line_with_no_log_and_no_raise
     sink = StringIO.new
-    Frijolero::Log.sink = sink
+    Dineritos::Log.sink = sink
 
-    reason = with_env('LLM_PROVIDER' => nil) { Frijolero::LLM.reason(Frijolero::LLM::AuthenticationError.new('nope')) }
+    reason = with_env('LLM_PROVIDER' => nil) { Dineritos::LLM.reason(Dineritos::LLM::AuthenticationError.new('nope')) }
 
     assert_equal 'OpenAI rechazó la llave. Revisa OPENAI_API_KEY.', reason
     assert_empty sink.string
   ensure
-    Frijolero::Log.sink = $stdout
+    Dineritos::Log.sink = $stdout
   end
 end

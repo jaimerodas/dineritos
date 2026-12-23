@@ -4,7 +4,7 @@ require 'bigdecimal'
 require 'date'
 require 'rexml/document'
 
-module Frijolero
+module Dineritos
   # One tax document, read from its XML: a CFDI 3.3 or 4.0 (an invoice, a payroll receipt, a
   # payment receipt) or a CFDI de retenciones 1.0 or 2.0 (interest, dividends, rent).
   # `fields` are the columns of its row in `cfdis` and `lines` the rows of `cfdi_lines`,

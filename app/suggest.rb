@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Revisar's guesses (Suggestions): after each good job, and from "Sugerir cuentas" for a
   # statement processed before them. The call always runs on the job queue, never in a request,
   # because it can take longer than the proxy waits. Reopens App to keep app.rb a table of contents.

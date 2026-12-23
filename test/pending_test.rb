@@ -5,7 +5,7 @@ require 'test_helper'
 class PendingTest < Minitest::Test
   include TestHelpers
 
-  Pending = Frijolero::Pending
+  Pending = Dineritos::Pending
 
   class Repo
     attr_reader :messages

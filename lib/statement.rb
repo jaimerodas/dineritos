@@ -3,7 +3,7 @@
 require 'json'
 require 'fileutils'
 
-module Frijolero
+module Dineritos
   # One PDF's lifecycle: extract, save, detail, convert, merge, clean up. The job
   # knows the account and the period from the Bandeja, where a person confirmed them.
   class Statement

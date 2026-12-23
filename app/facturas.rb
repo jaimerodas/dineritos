@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # Facturas: the tax documents of the ledger's RFC (Cfdis). /facturas adds up one tax
   # year, /facturas/lista shows its documents, and /api/cfdi takes a new one. The page of
   # one document is in app/factura.rb, which must load after this file: its route

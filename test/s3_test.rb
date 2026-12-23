@@ -50,14 +50,14 @@ class S3Test < Minitest::Test
   EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
 
   def aws_docs_client
-    client = Frijolero::S3.new(endpoint: 's3.amazonaws.com', bucket: 'examplebucket',
+    client = Dineritos::S3.new(endpoint: 's3.amazonaws.com', bucket: 'examplebucket',
                                key_id: AWS_KEY_ID, key: AWS_SECRET, region: 'us-east-1')
     client.now = -> { Time.utc(2013, 5, 24) }
     client
   end
 
   def s3(now: Time.utc(2026, 9, 5, 14, 30, 5), path_style: false)
-    client = Frijolero::S3.new(endpoint: 's3.us-west-004.backblazeb2.com', bucket: 'my-bucket',
+    client = Dineritos::S3.new(endpoint: 's3.us-west-004.backblazeb2.com', bucket: 'my-bucket',
                                key_id: 'KEYID', key: 'SECRET')
     client.now = -> { now }
     client.path_style = path_style
@@ -168,7 +168,7 @@ class S3Test < Minitest::Test
 
   def test_from_env_names_the_missing_variables
     with_env('S3_ENDPOINT' => nil, 'S3_BUCKET' => 'b', 'S3_KEY_ID' => nil, 'S3_KEY' => nil) do
-      error = assert_raises(Frijolero::S3::Error) { Frijolero::S3.from_env }
+      error = assert_raises(Dineritos::S3::Error) { Dineritos::S3.from_env }
       assert_equal 'S3 no está configurado: faltan S3_ENDPOINT, S3_KEY_ID, S3_KEY', error.message
     end
   end
@@ -178,7 +178,7 @@ class S3Test < Minitest::Test
   end
 
   def test_explicit_region_overrides_the_endpoint
-    client = Frijolero::S3.new(endpoint: 's3.us-west-004.backblazeb2.com', bucket: 'my-bucket',
+    client = Dineritos::S3.new(endpoint: 's3.us-west-004.backblazeb2.com', bucket: 'my-bucket',
                                key_id: 'KEYID', key: 'SECRET', region: 'eu-central-003')
 
     assert_includes client.presigned_url('x.pdf'), '%2Feu-central-003%2Fs3%2F'
@@ -284,7 +284,7 @@ class S3Test < Minitest::Test
     response = make_response(Net::HTTPOK, '200', '<ListBucketResult></ListBucketResult>')
 
     result = Net::HTTP.stub(:new, FakeHttp.new(response)) do
-      Frijolero::S3::Transport.new.get(URI('https://example.com/b?list-type=2'), {})
+      Dineritos::S3::Transport.new.get(URI('https://example.com/b?list-type=2'), {})
     end
 
     assert_equal '<ListBucketResult></ListBucketResult>', result
@@ -294,8 +294,8 @@ class S3Test < Minitest::Test
     response = make_response(Net::HTTPForbidden, '403', '<Error>AccessDenied</Error>')
 
     error = Net::HTTP.stub(:new, FakeHttp.new(response)) do
-      assert_raises(Frijolero::S3::Error) do
-        Frijolero::S3::Transport.new.get(URI('https://example.com/b?list-type=2'), {})
+      assert_raises(Dineritos::S3::Error) do
+        Dineritos::S3::Transport.new.get(URI('https://example.com/b?list-type=2'), {})
       end
     end
 
@@ -308,8 +308,8 @@ class S3Test < Minitest::Test
     response = make_response(Net::HTTPForbidden, '403', '<Error>SignatureDoesNotMatch</Error>')
 
     error = Net::HTTP.stub(:new, FakeHttp.new(response)) do
-      assert_raises(Frijolero::S3::Error) do
-        Frijolero::S3::Transport.new.put(URI('https://example.com/b/k.pdf'), 'body', {})
+      assert_raises(Dineritos::S3::Error) do
+        Dineritos::S3::Transport.new.put(URI('https://example.com/b/k.pdf'), 'body', {})
       end
     end
 
@@ -321,7 +321,7 @@ class S3Test < Minitest::Test
     response = make_response(Net::HTTPOK, '200', '')
 
     result = Net::HTTP.stub(:new, FakeHttp.new(response)) do
-      Frijolero::S3::Transport.new.put(URI('https://example.com/b/k.pdf'), 'body', {})
+      Dineritos::S3::Transport.new.put(URI('https://example.com/b/k.pdf'), 'body', {})
     end
 
     assert_same response, result
@@ -331,7 +331,7 @@ class S3Test < Minitest::Test
     env = { 'S3_ENDPOINT' => 's3.us-west-000.backblazeb2.com', 'S3_BUCKET' => 'b',
             'S3_KEY_ID' => ' 000abc ', 'S3_KEY' => "K000 abc\n" }
 
-    s3 = with_env(env) { Frijolero::S3.from_env }
+    s3 = with_env(env) { Dineritos::S3.from_env }
 
     assert_equal '000abc', s3.instance_variable_get(:@key_id)
     assert_equal 'K000abc', s3.instance_variable_get(:@key)
@@ -342,7 +342,7 @@ class S3Test < Minitest::Test
     env = { 'S3_ENDPOINT' => 'account.r2.cloudflarestorage.com', 'S3_BUCKET' => 'b',
             'S3_KEY_ID' => 'k', 'S3_KEY' => 's', 'S3_REGION' => 'auto', 'S3_PATH_STYLE' => '1' }
 
-    url = with_env(env) { Frijolero::S3.from_env }.presigned_url('x.pdf')
+    url = with_env(env) { Dineritos::S3.from_env }.presigned_url('x.pdf')
 
     assert_includes url, 'https://account.r2.cloudflarestorage.com/b/x.pdf?'
     assert_includes url, '%2Fauto%2Fs3%2F'

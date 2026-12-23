@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Frijolero
+module Dineritos
   # "Por ligar", the third page of Facturas: the documents of a tax year that have one sure
   # transaction (CfdiCandidates.pairs), each with a ticked box, and one save for all. Under
   # them, the links that name an invoice whose payment receipt should have them, with one

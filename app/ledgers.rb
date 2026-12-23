@@ -2,7 +2,7 @@
 
 require_relative 'page'
 
-module Frijolero
+module Dineritos
   # / and /ledgers/…: the user's ledgers, a new one, and the delete of one. A new ledger is
   # the template in a repo of its own, or the person's own repo: a deploy key first, then a
   # clone over SSH. The ledger of a /ledgers/<id>/ path belongs to the user, or the answer

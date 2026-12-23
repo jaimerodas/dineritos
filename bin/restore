@@ -9,12 +9,12 @@
 
 ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
 require 'bundler/setup' # the image installs the gems for Bundler, not for plain ruby
-require_relative '../lib/frijolero'
+require_relative '../lib/dineritos'
 
 abort 'uso: bin/restore <respaldo.tar.gz> <directorio vacío>' unless ARGV.size == 2
 
 begin
-  Frijolero::Backup.restore(*ARGV)
+  Dineritos::Backup.restore(*ARGV)
 rescue StandardError => e
   abort "La restauración falló: #{e.message}"
 end

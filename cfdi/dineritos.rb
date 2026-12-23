@@ -4,10 +4,10 @@ require 'json'
 require 'net/http'
 
 module CfdiCli
-  # Frijolero's /api/cfdi, with a token for "Subir facturas": `latest` reads the day of the
+  # Dineritos's /api/cfdi, with a token for "Subir facturas": `latest` reads the day of the
   # ledger's latest documents, and `upload` sends one XML. Only XML goes there: nothing of
   # the e.firma is in this class.
-  class Frijolero
+  class Dineritos
     class Error < StandardError; end
 
     Sent = Data.define(:result, :detail)
@@ -29,11 +29,11 @@ module CfdiCli
       code, body = @request.call(:get, nil)
       return JSON.parse(body) if code == 200
 
-      raise Error, code == 401 ? 'El token no abre Frijolero: debe ser uno para «Subir facturas»' : failure(code, body)
+      raise Error, code == 401 ? 'El token no abre Dineritos: debe ser uno para «Subir facturas»' : failure(code, body)
     end
 
-    # :new, :known or :rejected, with what Frijolero says of the document. The bucket of
-    # Frijolero fails now and then (a 502), and the same document usually goes at the next try.
+    # :new, :known or :rejected, with what Dineritos says of the document. The bucket of
+    # Dineritos fails now and then (a 502), and the same document usually goes at the next try.
     def upload(xml, tries = TRIES)
       code, body = @request.call(:post, xml)
       return Sent.new(RESULTS[code], JSON.parse(body)) if RESULTS.key?(code)
@@ -45,14 +45,14 @@ module CfdiCli
 
     private
 
-    def failure(code, body) = "Frijolero respondió #{code}: #{body.to_s[0, 200]}"
+    def failure(code, body) = "Dineritos respondió #{code}: #{body.to_s[0, 200]}"
 
     def over_http(method, body)
       response = method == :get ? http.get(@uri.path, @headers) : http.post(@uri.path, body, @headers)
       [response.code.to_i, response.body]
     rescue *NETWORK => e
       @http = nil
-      raise Error, "No hubo respuesta de Frijolero (#{e.class.name.split('::').last}: #{e.message})"
+      raise Error, "No hubo respuesta de Dineritos (#{e.class.name.split('::').last}: #{e.message})"
     end
 
     # One connection for the whole run.

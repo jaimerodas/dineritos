@@ -6,8 +6,8 @@ require 'stringio'
 class UsageTest < Minitest::Test
   include TestHelpers
 
-  Usage = Frijolero::Usage
-  DB = Frijolero::DB
+  Usage = Dineritos::Usage
+  DB = Dineritos::DB
 
   def record(model: 'gpt-6.1-sol', input: 0, cached: 0, output: 0)
     Usage.record(prompt: 'default', model: model, pdf: '/data/incoming/0123abcd/AMEX.pdf', input_tokens: input,
@@ -36,14 +36,14 @@ class UsageTest < Minitest::Test
 
   def test_unknown_model_costs_zero_and_warns
     sink = StringIO.new
-    Frijolero::Log.sink = sink
+    Dineritos::Log.sink = sink
     with_db_ledger do
       assert_equal 0, record(model: 'claude-x', input: 1000, output: 500)
       assert_equal 0, DB.first('SELECT cost_micros FROM usage')['cost_micros']
     end
     assert_includes sink.string, 'claude-x'
   ensure
-    Frijolero::Log.sink = $stdout
+    Dineritos::Log.sink = $stdout
   end
 
   def test_record_writes_the_owner_and_the_ledger_of_the_current_ledger
@@ -51,7 +51,7 @@ class UsageTest < Minitest::Test
       record(input: 10, cached: 4, output: 2)
 
       row = DB.first('SELECT * FROM usage')
-      assert_equal [Frijolero::Ledger.current.owner_id, 'test', '0123abcd', 'default', 'gpt-6.1-sol', 10, 4, 2],
+      assert_equal [Dineritos::Ledger.current.owner_id, 'test', '0123abcd', 'default', 'gpt-6.1-sol', 10, 4, 2],
                    row.values_at('user_id', 'ledger_id', 'upload', 'prompt', 'model', 'input_tokens',
                                  'cached_tokens', 'output_tokens')
       assert_match(/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\z/, row['at'])
@@ -60,7 +60,7 @@ class UsageTest < Minitest::Test
 
   def test_month_micros_counts_only_this_month_and_this_user
     with_db_ledger do
-      me = Frijolero::Ledger.current.owner_id
+      me = Dineritos::Ledger.current.owner_id
       other = DB.insert("INSERT INTO users (email, role, status, created_at) VALUES ('b@example.com', 'user', " \
                         "'active', '2026-01-01T00:00:00Z')")
       now = Time.new(2026, 10, 15, 12)
@@ -78,7 +78,7 @@ class UsageTest < Minitest::Test
 
   def test_month_micros_in_december_reaches_the_next_year
     with_db_ledger do
-      me = Frijolero::Ledger.current.owner_id
+      me = Dineritos::Ledger.current.owner_id
       add_row(me, Time.new(2026, 12, 31, 23).utc.iso8601, 7)
       add_row(me, Time.new(2027, 1, 1).utc.iso8601, 900)
 
@@ -88,7 +88,7 @@ class UsageTest < Minitest::Test
 
   def test_the_cap_is_3_usd_unless_the_user_has_one
     with_db_ledger do
-      me = Frijolero::Ledger.current.owner_id
+      me = Dineritos::Ledger.current.owner_id
       assert_equal 3_000_000, Usage.cap_micros(me)
 
       DB.execute('UPDATE users SET monthly_cap_micros = 10000000 WHERE id = ?', me)
@@ -98,7 +98,7 @@ class UsageTest < Minitest::Test
 
   def test_capped_at_the_cap_and_past_it
     with_db_ledger do
-      me = Frijolero::Ledger.current.owner_id
+      me = Dineritos::Ledger.current.owner_id
       now = Time.new(2026, 10, 15, 12)
       add_row(me, Time.new(2026, 10, 2).utc.iso8601, 2_999_999)
       refute Usage.capped?(me, now: now)
@@ -112,7 +112,7 @@ class UsageTest < Minitest::Test
   # classified; a row from before the upload column is one file. September: one file.
   def test_history_counts_files_retries_and_cost_by_local_month
     with_db_ledger do
-      me = Frijolero::Ledger.current.owner_id
+      me = Dineritos::Ledger.current.owner_id
       october = Time.new(2026, 10, 15, 12).utc.iso8601
       [['a', 'classify', 1], ['a', 'default', 10], ['a', 'default', 10], ['b', 'classify', 1], [nil, 'default', 7]]
         .each { |upload, prompt, cost| add_row(me, october, cost, upload: upload, prompt: prompt) }
@@ -126,7 +126,7 @@ class UsageTest < Minitest::Test
   # Revisar's guesses read no file: they cost, but they are no file and no retry.
   def test_history_counts_a_suggestion_only_in_the_cost
     with_db_ledger do
-      me = Frijolero::Ledger.current.owner_id
+      me = Dineritos::Ledger.current.owner_id
       october = Time.new(2026, 10, 15, 12).utc.iso8601
       add_row(me, october, 10, upload: 'a')
       add_row(me, october, 3, prompt: 'suggest')

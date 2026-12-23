@@ -14,30 +14,30 @@ class ProfileTest < Minitest::Test
 
   def app
     Rack::Builder.new do
-      use Frijolero::ProfilePage
-      use Frijolero::Ledgers
+      use Dineritos::ProfilePage
+      use Dineritos::Ledgers
       run ->(_env) { [200, {}, ['abajo']] }
     end
   end
 
   def setup
     dir = enter_db_ledger
-    Frijolero::Ledger.current = nil
-    @owner = Frijolero::Users.find_by_email('admin@example.com')
-    env 'frijolero.user', @owner
-    @casa = Frijolero::Ledger.create(owner_id: @owner.id, name: 'Casa')
-    Frijolero::NewLedger.prepare(@casa.repo_dir)
-    @pdfs = Frijolero::LocalPdfs.new(File.join(dir, '..', 'bucket'))
-    Frijolero::App.s3 = @pdfs
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(dir, '..', 'jobs.jsonl'))
-    Frijolero::App.inbox = Frijolero::Inbox.new(File.join(dir, '..', 'incoming'))
+    Dineritos::Ledger.current = nil
+    @owner = Dineritos::Users.find_by_email('admin@example.com')
+    env 'dineritos.user', @owner
+    @casa = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Casa')
+    Dineritos::NewLedger.prepare(@casa.repo_dir)
+    @pdfs = Dineritos::LocalPdfs.new(File.join(dir, '..', 'bucket'))
+    Dineritos::App.s3 = @pdfs
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(dir, '..', 'jobs.jsonl'))
+    Dineritos::App.inbox = Dineritos::Inbox.new(File.join(dir, '..', 'incoming'))
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.s3 = nil
-    Frijolero::App.jobs = nil
-    Frijolero::App.inbox = nil
+    Dineritos::App.s3 = nil
+    Dineritos::App.jobs = nil
+    Dineritos::App.inbox = nil
   end
 
   def test_the_page_lists_the_ledgers_and_offers_the_delete_of_its_own
@@ -68,10 +68,10 @@ class ProfileTest < Minitest::Test
   # fake job log counts once.
   def test_the_history_counts_the_failed_jobs_of_the_month
     beto = user('beto@example.com')
-    Frijolero::Ledger.create(owner_id: beto.id, name: 'Beto')
-    Frijolero::App.jobs.push(label: 'AMEX 2610') { raise 'no' }
-    Frijolero::App.jobs.work_one
-    env 'frijolero.user', beto
+    Dineritos::Ledger.create(owner_id: beto.id, name: 'Beto')
+    Dineritos::App.jobs.push(label: 'AMEX 2610') { raise 'no' }
+    Dineritos::App.jobs.work_one
+    env 'dineritos.user', beto
 
     get '/profile'
 
@@ -90,8 +90,8 @@ class ProfileTest < Minitest::Test
 
     assert_includes last_response.body, '<h1>admin@example.com</h1>'
 
-    Frijolero::Users.rename(@owner.id, 'Ana')
-    env 'frijolero.user', Frijolero::Users.find(@owner.id)
+    Dineritos::Users.rename(@owner.id, 'Ana')
+    env 'dineritos.user', Dineritos::Users.find(@owner.id)
     get '/profile'
 
     assert_includes last_response.body, '<h1>Ana</h1>'
@@ -113,11 +113,11 @@ class ProfileTest < Minitest::Test
     post '/profile/name', name: '  Ana  '
 
     assert_equal [303, '/profile'], [last_response.status, URI(last_response.location).path]
-    assert_equal 'Ana', Frijolero::Users.find(@owner.id).name
+    assert_equal 'Ana', Dineritos::Users.find(@owner.id).name
 
     post '/profile/name', name: ' '
 
-    assert_nil Frijolero::Users.find(@owner.id).name
+    assert_nil Dineritos::Users.find(@owner.id).name
   end
 
   def test_change_email_mails_the_link_and_keeps_the_email_until_the_click
@@ -126,7 +126,7 @@ class ProfileTest < Minitest::Test
 
       assert_equal ['/profile', 'notice=email'], [URI(last_response.location).path, URI(last_response.location).query]
       assert_equal(['nuevo@example.com'], mailer.sent.map { it[:to] })
-      assert_equal 'admin@example.com', Frijolero::Users.find(@owner.id).email
+      assert_equal 'admin@example.com', Dineritos::Users.find(@owner.id).email
     end
   end
 
@@ -156,15 +156,15 @@ class ProfileTest < Minitest::Test
 
   def test_a_mail_failure_on_change_email_says_so
     failing = Object.new
-    def failing.deliver(**) = raise(Frijolero::Postmark::Error, 'Postmark: inactive recipient')
-    Frijolero::Log.sink = StringIO.new
+    def failing.deliver(**) = raise(Dineritos::Postmark::Error, 'Postmark: inactive recipient')
+    Dineritos::Log.sink = StringIO.new
     with_mailer(failing) do
       post '/profile/email', email: 'nuevo@example.com'
 
       assert_equal 'error=mail', URI(last_response.location).query
     end
   ensure
-    Frijolero::Log.sink = nil
+    Dineritos::Log.sink = nil
   end
 
   def test_the_delete_page_says_what_goes_and_links_the_export
@@ -178,7 +178,7 @@ class ProfileTest < Minitest::Test
   end
 
   def test_the_delete_page_names_the_remote_that_stays
-    Frijolero::LedgerRepo.for(@casa).git('remote', 'add', 'origin', 'git@github.com:ana/casa.git')
+    Dineritos::LedgerRepo.for(@casa).git('remote', 'add', 'origin', 'git@github.com:ana/casa.git')
 
     get "/ledgers/#{@casa.id}/delete"
 
@@ -192,7 +192,7 @@ class ProfileTest < Minitest::Test
 
     assert_equal [303, '/profile', 'notice=ledger_deleted'],
                  [last_response.status, URI(last_response.location).path, URI(last_response.location).query]
-    assert_nil Frijolero::Ledger.find(@casa.id)
+    assert_nil Dineritos::Ledger.find(@casa.id)
     refute_path_exists @casa.dir
     assert_empty @pdfs.list("#{@casa.pdf_prefix}/accounts/AMEX/")
   end
@@ -202,12 +202,12 @@ class ProfileTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'escribe el nombre del ledger: Casa'
-    assert Frijolero::Ledger.find(@casa.id)
+    assert Dineritos::Ledger.find(@casa.id)
   end
 
   # A job writes to the bucket and the ledger after its model call.
   def test_delete_waits_for_a_job_in_progress
-    Frijolero::App.jobs.push(label: 'AMEX 2610') { nil }
+    Dineritos::App.jobs.push(label: 'AMEX 2610') { nil }
 
     post "/ledgers/#{@casa.id}/delete", confirm: 'Casa'
 
@@ -219,7 +219,7 @@ class ProfileTest < Minitest::Test
   def test_delete_waits_for_a_classification_in_progress
     pdf = File.join(@casa.dir, 'x.pdf')
     File.write(pdf, 'pdf')
-    Frijolero::App.inbox.add(pdf, 'x.pdf')
+    Dineritos::App.inbox.add(pdf, 'x.pdf')
 
     post "/ledgers/#{@casa.id}/delete", confirm: 'Casa'
 
@@ -229,25 +229,25 @@ class ProfileTest < Minitest::Test
   # The row stays, so a second click finishes the delete.
   def test_a_bucket_failure_says_so_and_keeps_the_ledger
     failing = Object.new
-    def failing.delete_prefix(_) = raise(Frijolero::S3::Error, 'S3 DELETE failed (503)')
-    Frijolero::App.s3 = failing
+    def failing.delete_prefix(_) = raise(Dineritos::S3::Error, 'S3 DELETE failed (503)')
+    Dineritos::App.s3 = failing
 
     post "/ledgers/#{@casa.id}/delete", confirm: 'Casa'
 
     assert_equal 502, last_response.status
     assert_includes last_response.body, 'Prueba otra vez'
-    assert Frijolero::Ledger.find(@casa.id)
+    assert Dineritos::Ledger.find(@casa.id)
   end
 
   # The same answer as an unknown id, for the ledger of another user (the admin aside) and,
   # for everyone, the adopted ledger.
   def test_another_users_ledger_and_the_adopted_ledger_are_the_404_of_an_unknown_id
-    foreign = Frijolero::Ledger.create(owner_id: user('b@example.com').id, name: 'Ajeno')
+    foreign = Dineritos::Ledger.create(owner_id: user('b@example.com').id, name: 'Ajeno')
     get '/ledgers/nope0000/delete'
     unknown = [last_response.status, last_response.body]
 
     [[user('c@example.com'), foreign.id, 'Ajeno'], [@owner, 'test', 'Prueba']].each do |actor, id, name|
-      env 'frijolero.user', actor
+      env 'dineritos.user', actor
       %i[get post].each do |method|
         send(method, "/ledgers/#{id}/delete", confirm: name)
 
@@ -255,15 +255,15 @@ class ProfileTest < Minitest::Test
       end
     end
     assert_equal 404, unknown.first
-    assert Frijolero::Ledger.find(foreign.id)
-    assert Frijolero::Ledger.find('test')
+    assert Dineritos::Ledger.find(foreign.id)
+    assert Dineritos::Ledger.find('test')
   end
 
   # The admin deletes the ledger of another user from that user's page, and goes back there.
   def test_the_admin_deletes_the_ledger_of_another_user
     beto = user('b@example.com')
-    foreign = Frijolero::Ledger.create(owner_id: beto.id, name: 'Ajeno')
-    Frijolero::NewLedger.prepare(foreign.repo_dir)
+    foreign = Dineritos::Ledger.create(owner_id: beto.id, name: 'Ajeno')
+    Dineritos::NewLedger.prepare(foreign.repo_dir)
 
     get "/ledgers/#{foreign.id}/delete"
 
@@ -274,33 +274,33 @@ class ProfileTest < Minitest::Test
     post "/ledgers/#{foreign.id}/delete", confirm: 'Ajeno'
 
     assert_equal "/admin/users/#{beto.id}", URI(last_response.location).path
-    assert_nil Frijolero::Ledger.find(foreign.id)
+    assert_nil Dineritos::Ledger.find(foreign.id)
   end
 
   private
 
   # Signin's mailer and APP_URL for its links, put back after the block.
   def with_mailer(mailer = Struct.new(:sent) { def deliver(**message) = sent << message }.new([]))
-    Frijolero::Signin.mailer = mailer
-    with_env('APP_URL' => 'https://frijolero.test') { yield mailer }
+    Dineritos::Signin.mailer = mailer
+    with_env('APP_URL' => 'https://dineritos.test') { yield mailer }
   ensure
-    Frijolero::Signin.mailer = nil
+    Dineritos::Signin.mailer = nil
   end
 
   # The row of this month in the history.
   def month_row
-    month = "#{Frijolero::Period::MONTHS[Date.today.month - 1].capitalize} #{Date.today.year}"
+    month = "#{Dineritos::Period::MONTHS[Date.today.month - 1].capitalize} #{Date.today.year}"
     last_response.body[%r{<th scope="row">#{month}</th>.*?</tr>}m] || flunk('no row for this month')
   end
 
   def user(email)
-    Frijolero::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)", email,
+    Dineritos::DB.insert("INSERT INTO users (email, status, created_at) VALUES (?, 'active', ?)", email,
                          Time.now.utc.iso8601)
-    Frijolero::Users.find_by_email(email)
+    Dineritos::Users.find_by_email(email)
   end
 
   def add_usage(person, at, micros, upload:)
-    Frijolero::DB.execute('INSERT INTO usage (user_id, ledger_id, upload, prompt, model, input_tokens, ' \
+    Dineritos::DB.execute('INSERT INTO usage (user_id, ledger_id, upload, prompt, model, input_tokens, ' \
                           "output_tokens, cost_micros, at) VALUES (?, ?, ?, 'default', 'm', 1, 1, ?, ?)",
                           person.id, @casa.id, upload, micros, at.utc.iso8601)
   end

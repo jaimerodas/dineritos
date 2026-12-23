@@ -2,7 +2,7 @@
 
 require 'date'
 
-module Frijolero
+module Dineritos
   # Estado de resultados, Balance general and Diario over the whole ledger. Reopens App.
   class App
     helpers do

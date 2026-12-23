@@ -3,7 +3,7 @@
 require 'fileutils'
 require 'json'
 
-module Frijolero
+module Dineritos
   # "Varios cambios": while its file exists, a save of a person writes and checks the ledger,
   # and does not commit. The queue is the uncommitted files of the clone, so every page shows
   # the held saves. The file has the commit message of each one, a JSON string per line.

@@ -42,7 +42,7 @@
             <% tokens.each do |token| %>
               <tr>
                 <th scope="row"><%= h(token['name']) %></th>
-                <td data-label="Sirve para"><%= h(Frijolero::ApiTokens::SCOPES.fetch(token['scope'])) %></td>
+                <td data-label="Sirve para"><%= h(Dineritos::ApiTokens::SCOPES.fetch(token['scope'])) %></td>
                 <td class="date" data-label="Último uso"><%= token['last_used_at'] ? h(local_time(token['last_used_at'])) : 'nunca' %></td>
                 <td>
                   <form method="post" action="<%= ledger_path('/tokens/revoke') %>">
@@ -64,7 +64,7 @@
       <p class="note">Para reconocerlo en esta lista, por ejemplo el teléfono que lo usa.</p>
       <label for="scope">Sirve para</label>
       <select id="scope" name="scope">
-        <% Frijolero::ApiTokens::SCOPES.each do |scope, label| %>
+        <% Dineritos::ApiTokens::SCOPES.each do |scope, label| %>
           <option value="<%= scope %>"><%= h(label) %></option>
         <% end %>
       </select>

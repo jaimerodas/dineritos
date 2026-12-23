@@ -2,7 +2,7 @@
 
 require 'bigdecimal'
 
-module Frijolero
+module Dineritos
   module Converters
     # Number parsing and rendering shared by the statement converters.
     #

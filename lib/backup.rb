@@ -5,27 +5,27 @@ require 'open3'
 require 'sqlite3'
 require 'tmpdir'
 
-module Frijolero
+module Dineritos
   # One .tar.gz with what only the volume holds. The PDFs are in the bucket, an upload in
   # the Bandeja can be uploaded again, and the private deploy keys never leave the volume.
   #
-  #   frijolero.sqlite3          a copy of the live database, checked
+  #   dineritos.sqlite3          a copy of the live database, checked
   #   ledgers/<id>.bundle        every ref of the clone, verified
   #   ledgers/<id>/origin        the URL of origin, without the credentials a URL can carry
   #   ledgers/<id>/jobs.jsonl    the job log
   module Backup
     class Error < StandardError; end
 
-    DB_FILE = 'frijolero.sqlite3'
+    DB_FILE = 'dineritos.sqlite3'
 
     class << self
       # Every check runs before the archive exists, so a failure leaves nothing behind.
       # Returns the path of the archive. A ledger without repo/ or without a commit goes
       # without its repo, and stderr names it.
       def create(out_dir)
-        Dir.mktmpdir('frijolero-backup') do |tmp|
+        Dir.mktmpdir('dineritos-backup') do |tmp|
           copy_database(File.join(tmp, DB_FILE)).each { |ledger| add_ledger(ledger, File.join(tmp, 'ledgers')) }
-          archive = File.join(File.expand_path(out_dir), "frijolero-#{Time.now.utc.strftime('%Y%m%dT%H%M%SZ')}.tar.gz")
+          archive = File.join(File.expand_path(out_dir), "dineritos-#{Time.now.utc.strftime('%Y%m%dT%H%M%SZ')}.tar.gz")
           tar('-czf', archive, '-C', tmp, '.')
           archive
         rescue Error
@@ -39,7 +39,7 @@ module Frijolero
       def restore(archive, data_dir)
         raise Error, "#{data_dir} no está vacío: restaura en un directorio vacío" unless empty_dir?(data_dir)
 
-        Dir.mktmpdir('frijolero-restore') do |tmp|
+        Dir.mktmpdir('dineritos-restore') do |tmp|
           tar('-xzf', File.expand_path(archive), '-C', tmp)
           FileUtils.mkdir_p(data_dir)
           FileUtils.cp(File.join(tmp, DB_FILE), data_dir)

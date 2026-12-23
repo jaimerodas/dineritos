@@ -66,5 +66,5 @@ require_relative 'transaction_fields'
 require_relative 'period'
 require_relative 'ledger_tools'
 
-module Frijolero
+module Dineritos
 end

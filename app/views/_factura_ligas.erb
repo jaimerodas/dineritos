@@ -16,7 +16,7 @@
   <% unless links.empty? %>
     <ul>
       <% links.each do |link| %>
-        <li><form method="post" action="<%= h(action.('desligar')) %>"><a href="<%= h(link_path(link)) %>"><time><%= link[:date] %></time><span><%= h(link[:text]) %></span></a><% if (pick = Frijolero::CfdiCandidates.pick(link[:file], link[:line])) %><input type="hidden" name="pick[]" value="<%= h(pick) %>"><button>Quitar</button><% end %></form></li>
+        <li><form method="post" action="<%= h(action.('desligar')) %>"><a href="<%= h(link_path(link)) %>"><time><%= link[:date] %></time><span><%= h(link[:text]) %></span></a><% if (pick = Dineritos::CfdiCandidates.pick(link[:file], link[:line])) %><input type="hidden" name="pick[]" value="<%= h(pick) %>"><button>Quitar</button><% end %></form></li>
       <% end %>
     </ul>
   <% end %>

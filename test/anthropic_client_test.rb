@@ -32,8 +32,8 @@ class AnthropicClientTest < Minitest::Test
       Tempfile.create(['statement', '.pdf']) do |f|
         f.write('%PDF-1.4')
         f.flush
-        result = Frijolero::AnthropicClient.new('k', transport: transport).extract(f.path, spec)
-        [result, transport.calls.first, Frijolero::DB.execute('SELECT * FROM usage')]
+        result = Dineritos::AnthropicClient.new('k', transport: transport).extract(f.path, spec)
+        [result, transport.calls.first, Dineritos::DB.execute('SELECT * FROM usage')]
       end
     end
   end
@@ -80,7 +80,7 @@ class AnthropicClientTest < Minitest::Test
   def test_a_truncated_answer_raises_instead_of_parsing_half_a_json
     response = { 'stop_reason' => 'max_tokens', 'content' => [{ 'type' => 'text', 'text' => '{"transactions":[' }] }
 
-    error = assert_raises(Frijolero::LLM::APIError) { extract(response) }
+    error = assert_raises(Dineritos::LLM::APIError) { extract(response) }
 
     assert_includes error.message, 'max_tokens'
   end
@@ -88,14 +88,14 @@ class AnthropicClientTest < Minitest::Test
   def test_a_refusal_raises_with_its_details
     response = { 'stop_reason' => 'refusal', 'stop_details' => { 'category' => 'x' }, 'content' => [] }
 
-    error = assert_raises(Frijolero::LLM::APIError) { extract(response) }
+    error = assert_raises(Dineritos::LLM::APIError) { extract(response) }
 
     assert_includes error.message, 'refusal'
     assert_includes error.message, 'category'
   end
 
   def test_extract_raises_when_the_answer_has_no_text
-    error = assert_raises(Frijolero::LLM::APIError) { extract({ 'stop_reason' => 'end_turn', 'content' => [] }) }
+    error = assert_raises(Dineritos::LLM::APIError) { extract({ 'stop_reason' => 'end_turn', 'content' => [] }) }
 
     assert_includes error.message, 'Failed to extract'
   end
@@ -119,9 +119,9 @@ class AnthropicClientTest < Minitest::Test
     rows = nil
     with_db_ledger do
       Tempfile.create(['statement', '.pdf']) do |f|
-        client = Frijolero::AnthropicClient.new('k', transport: FakeTransport.new(response))
-        assert_raises(Frijolero::LLM::APIError) { client.extract(f.path, SPEC) }
-        rows = Frijolero::DB.execute('SELECT input_tokens, output_tokens FROM usage')
+        client = Dineritos::AnthropicClient.new('k', transport: FakeTransport.new(response))
+        assert_raises(Dineritos::LLM::APIError) { client.extract(f.path, SPEC) }
+        rows = Dineritos::DB.execute('SELECT input_tokens, output_tokens FROM usage')
       end
     end
 
@@ -133,9 +133,9 @@ class AnthropicClientTest < Minitest::Test
     transport = FakeTransport.new(DONE.merge('usage' => { 'input_tokens' => 5, 'output_tokens' => 9 }))
 
     rows = with_db_ledger do
-      client = Frijolero::AnthropicClient.new('k', transport: transport)
+      client = Dineritos::AnthropicClient.new('k', transport: transport)
       assert_equal({ 'transactions' => [] }, client.ask('Which account?', SPEC.merge('_prompt' => 'suggest')))
-      Frijolero::DB.execute('SELECT prompt, upload FROM usage').map(&:values)
+      Dineritos::DB.execute('SELECT prompt, upload FROM usage').map(&:values)
     end
 
     assert_equal [{ type: 'text', text: 'Which account?' }], transport.calls.first[1]['messages'].first[:content]

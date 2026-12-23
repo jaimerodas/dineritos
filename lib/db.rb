@@ -4,8 +4,8 @@ require 'fileutils'
 require 'monitor'
 require 'sqlite3'
 
-module Frijolero
-  # The app's own SQLite file, DATA_DIR/frijolero.sqlite3: users, ledgers, tokens and
+module Dineritos
+  # The app's own SQLite file, DATA_DIR/dineritos.sqlite3: users, ledgers, tokens and
   # usage. The ledgers themselves stay in git. Rows come back as hashes with string keys.
   #
   # One connection behind a Monitor, which is reentrant, so a transaction block can call
@@ -16,7 +16,7 @@ module Frijolero
     @lock = Monitor.new
 
     class << self
-      def path = File.join(Config.data_dir, 'frijolero.sqlite3')
+      def path = File.join(Config.data_dir, 'dineritos.sqlite3')
 
       def execute(sql, *binds) = @lock.synchronize { connection.execute(sql, binds) }
 

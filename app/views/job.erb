@@ -1,7 +1,7 @@
 <%
   # The label names the statement; a corrida of guesses ("Sugerencias AMEX 2610") leads to its Revisar.
-  suggest = job.label.start_with?(Frijolero::App::SUGGEST_LABEL)
-  account, _, period = job.label.delete_prefix(Frijolero::App::SUGGEST_LABEL).rpartition(' ')
+  suggest = job.label.start_with?(Dineritos::App::SUGGEST_LABEL)
+  account, _, period = job.label.delete_prefix(Dineritos::App::SUGGEST_LABEL).rpartition(' ')
   # The corrida of an upload leads back to it: the Bandeja keeps it there, failed or done.
   bandeja = %(<a class="button" href="#{ledger_path('/inbox')}">Ver la Bandeja</a>) if job.token
 %>

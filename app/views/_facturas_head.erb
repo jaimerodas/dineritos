@@ -30,7 +30,7 @@
   </div>
   <% if year %>
     <div class="toolbar"><%= period %></div>
-  <% elsif !Frijolero::Ledger.current.rfc %>
+  <% elsif !Dineritos::Ledger.current.rfc %>
     <p>Este ledger todavía no dice de quién son sus facturas. Pon el RFC en la <a href="<%= ledger_path('/ledger') %>">configuración</a>.</p>
   <% else %>
     <p>Este ledger no tiene facturas. Crea un <a href="<%= ledger_path('/tokens') %>">token</a> para subir facturas y corre <code>bin/cfdi</code> en tu computadora: baja tus CFDI del SAT y los manda aquí.</p>

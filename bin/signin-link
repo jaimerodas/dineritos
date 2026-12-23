@@ -9,8 +9,8 @@
 
 ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
 require 'bundler/setup' # the image installs the gems for Bundler, not for plain ruby
-require_relative '../lib/frijolero'
+require_relative '../lib/dineritos'
 
 email = ARGV.fetch(0) { abort 'uso: bin/signin-link <correo>' }
-user = Frijolero::Users.find_by_email(email) or abort "No hay una cuenta con #{email}"
-puts Frijolero::Signin.link(Frijolero::Signin.issue(user, ttl: Frijolero::Signin::LOGIN_TTL))
+user = Dineritos::Users.find_by_email(email) or abort "No hay una cuenta con #{email}"
+puts Dineritos::Signin.link(Dineritos::Signin.issue(user, ttl: Dineritos::Signin::LOGIN_TTL))

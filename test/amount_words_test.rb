@@ -3,7 +3,7 @@
 require 'test_helper'
 
 class AmountWordsTest < Minitest::Test
-  def words(amount, currency = 'MXN') = Frijolero::AmountWords.of((amount * 1_000_000).round, currency)
+  def words(amount, currency = 'MXN') = Dineritos::AmountWords.of((amount * 1_000_000).round, currency)
 
   def test_it_writes_an_amount_of_pesos_in_words
     { 0 => 'Cero pesos 00/100 M.N.', 1 => 'Un peso 00/100 M.N.', 16 => 'Dieciséis pesos 00/100 M.N.',
@@ -20,8 +20,8 @@ class AmountWordsTest < Minitest::Test
   end
 
   def test_it_rounds_to_cents
-    assert_equal 'Mil pesos 00/100 M.N.', Frijolero::AmountWords.of(999_995_000, 'MXN')
-    assert_equal 'Diez pesos 12/100 M.N.', Frijolero::AmountWords.of(10_123_456, 'MXN')
+    assert_equal 'Mil pesos 00/100 M.N.', Dineritos::AmountWords.of(999_995_000, 'MXN')
+    assert_equal 'Diez pesos 12/100 M.N.', Dineritos::AmountWords.of(10_123_456, 'MXN')
   end
 
   def test_another_currency_has_its_code

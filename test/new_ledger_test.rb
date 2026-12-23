@@ -28,7 +28,7 @@ class NewLedgerTest < Minitest::Test
     with_ledger_dir do |dir|
       Open3.capture3(scrubbed_env, SCRIPT, dir)
 
-      assert_empty Frijolero::Config.accounts
+      assert_empty Dineritos::Config.accounts
     end
   end
 
@@ -64,7 +64,7 @@ class NewLedgerTest < Minitest::Test
       assert_path_exists File.join(tmp, 'config', 'rules', '.gitkeep')
       log, = Open3.capture2(scrubbed_env, 'git', '-C', tmp, 'log', '--oneline')
       assert_equal 2, log.lines.size
-      assert_match(/Frijolero/, log.lines.first)
+      assert_match(/Dineritos/, log.lines.first)
     end
   end
 
@@ -85,17 +85,17 @@ class NewLedgerTest < Minitest::Test
       FileUtils.mkdir_p(File.join(tmp, 'viejo'))
       File.write(File.join(tmp, 'viejo', 'ledger.beancount'), '')
 
-      assert_equal 'ledger.beancount', Frijolero::NewLedger.prepare(File.join(tmp, 'viejo'))
-      assert_equal 'main.beancount', Frijolero::NewLedger.prepare(File.join(tmp, 'nuevo'))
+      assert_equal 'ledger.beancount', Dineritos::NewLedger.prepare(File.join(tmp, 'viejo'))
+      assert_equal 'main.beancount', Dineritos::NewLedger.prepare(File.join(tmp, 'nuevo'))
     end
   end
 
   # Not `git add -A`: the rest of the directory belongs to the person.
-  def test_prepare_commits_only_the_files_of_frijolero
+  def test_prepare_commits_only_the_files_of_dineritos
     with_temp_dir do |tmp|
       File.write(File.join(tmp, 'notas.txt'), "mías\n")
 
-      Frijolero::NewLedger.prepare(tmp)
+      Dineritos::NewLedger.prepare(tmp)
 
       status, = Open3.capture2(scrubbed_env, 'git', '-C', tmp, 'status', '--porcelain')
       assert_equal "?? notas.txt\n", status
@@ -104,7 +104,7 @@ class NewLedgerTest < Minitest::Test
 
   def test_prepare_with_a_title_writes_it_in_the_first_commit
     with_temp_dir do |tmp|
-      Frijolero::NewLedger.prepare(tmp, title: 'Casa')
+      Dineritos::NewLedger.prepare(tmp, title: 'Casa')
 
       assert_equal 'option "title" "Casa"', File.foreach(File.join(tmp, 'main.beancount')).first.chomp
       status, = Open3.capture2(scrubbed_env, 'git', '-C', tmp, 'status', '--porcelain')
@@ -117,7 +117,7 @@ class NewLedgerTest < Minitest::Test
       main = File.join(tmp, 'main.beancount')
       File.write(main, %(option "operating_currency" "MXN"\n))
 
-      Frijolero::NewLedger.write_title(main, 'Casa')
+      Dineritos::NewLedger.write_title(main, 'Casa')
 
       assert_equal %(option "title" "Casa"\noption "operating_currency" "MXN"\n), File.read(main)
     end
@@ -129,7 +129,7 @@ class NewLedgerTest < Minitest::Test
       main = File.join(tmp, 'main.beancount')
       File.write(main, %(; mío\noption "title" "Viejo"\noption "x" "y"\n  option\t"title" "Otro"\n))
 
-      Frijolero::NewLedger.write_title(main, 'Casa')
+      Dineritos::NewLedger.write_title(main, 'Casa')
 
       assert_equal %(; mío\noption "title" "Casa"\noption "x" "y"\n), File.read(main)
     end
@@ -139,7 +139,7 @@ class NewLedgerTest < Minitest::Test
     with_temp_dir do |tmp|
       main = File.join(tmp, 'main.beancount')
 
-      Frijolero::NewLedger.write_title(main, 'Casa "R" \\ x')
+      Dineritos::NewLedger.write_title(main, 'Casa "R" \\ x')
 
       assert_equal %(option "title" "Casa \\"R\\" \\\\ x"\n), File.read(main)
     end

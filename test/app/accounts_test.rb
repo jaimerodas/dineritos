@@ -31,7 +31,7 @@ class AccountsTest < Minitest::Test
 
     def list(prefix)
       @prefixes << prefix
-      raise Frijolero::S3::Error.new(@error, status: 403) if @error
+      raise Dineritos::S3::Error.new(@error, status: 403) if @error
 
       @entries
     end
@@ -61,18 +61,18 @@ class AccountsTest < Minitest::Test
 
     @repo = FakeRepo.new
     @s3 = FakeS3.new
-    Frijolero::App.repo = @repo
-    Frijolero::App.s3 = @s3
+    Dineritos::App.repo = @repo
+    Dineritos::App.s3 = @s3
   end
 
   def teardown
     leave_test_ledger
-    Frijolero::App.repo = nil
-    Frijolero::App.s3 = nil
+    Dineritos::App.repo = nil
+    Dineritos::App.s3 = nil
   end
 
   def app
-    Frijolero::App
+    Dineritos::App
   end
 
   def test_accounts_list_groups_the_accounts_with_rules_then_the_investments_then_the_closed
@@ -130,8 +130,8 @@ class AccountsTest < Minitest::Test
   end
 
   def test_accounts_list_links_the_main_file_then_its_includes_outside_accounts
-    main = File.basename(Frijolero::Config.main_file)
-    File.write(Frijolero::Config.main_file, <<~BEANCOUNT)
+    main = File.basename(Dineritos::Config.main_file)
+    File.write(Dineritos::Config.main_file, <<~BEANCOUNT)
       include "prices.beancount"
       include "accounts/AMEX/AMEX 2609.beancount"
     BEANCOUNT
@@ -156,7 +156,7 @@ class AccountsTest < Minitest::Test
 
   # The list comes from LedgerFiles, which refuses this ledger; the badge says why.
   def test_accounts_list_of_an_unsafe_ledger_links_no_files
-    File.write(Frijolero::Config.main_file, %(include "/etc/hosts"\n))
+    File.write(Dineritos::Config.main_file, %(include "/etc/hosts"\n))
 
     get '/accounts'
 
@@ -183,12 +183,12 @@ class AccountsTest < Minitest::Test
     post '/accounts/yaml', content: yaml
 
     assert_equal 303, last_response.status
-    assert Frijolero::Config.accounts.key?('HSBC')
+    assert Dineritos::Config.accounts.key?('HSBC')
     assert_equal ['accounts.yaml'], @repo.messages
   end
 
   def test_accounts_yaml_missing_beancount_account_is_rejected
-    original = File.read(Frijolero::Config.accounts_file)
+    original = File.read(Dineritos::Config.accounts_file)
 
     post '/accounts/yaml', content: <<~YAML
       AMEX:
@@ -199,13 +199,13 @@ class AccountsTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'HSBC'
-    assert_equal original, File.read(Frijolero::Config.accounts_file)
+    assert_equal original, File.read(Dineritos::Config.accounts_file)
     assert_empty @repo.messages
   end
 
   # Config.accounts would hide that key, so the editor says so instead of saving it.
   def test_accounts_yaml_with_a_key_that_could_leave_the_ledger_is_rejected
-    original = File.read(Frijolero::Config.accounts_file)
+    original = File.read(Dineritos::Config.accounts_file)
 
     post '/accounts/yaml', content: <<~YAML
       AMEX:
@@ -216,7 +216,7 @@ class AccountsTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, "#{Rack::Utils.escape_html('../HSBC')}: clave inválida"
-    assert_equal original, File.read(Frijolero::Config.accounts_file)
+    assert_equal original, File.read(Dineritos::Config.accounts_file)
     assert_empty @repo.messages
   end
 
@@ -226,7 +226,7 @@ class AccountsTest < Minitest::Test
       { key: 'frijolero/accounts/BBVA TDC/BBVA TDC 2508.pdf', size: 130_000, last_modified: Time.new(2025, 9, 1) },
       { key: 'frijolero/accounts/BBVA TDC/AMEX 2508.pdf', size: 140_000, last_modified: Time.new(2025, 9, 1) }
     ]
-    beancount_path = Frijolero::Config.statement_path('BBVA TDC', '2508', 'beancount')
+    beancount_path = Dineritos::Config.statement_path('BBVA TDC', '2508', 'beancount')
     FileUtils.mkdir_p(File.dirname(beancount_path))
     File.write(beancount_path, '')
 
@@ -265,7 +265,7 @@ class AccountsTest < Minitest::Test
 
     body = last_response.body
     assert_equal 200, last_response.status
-    months = Frijolero::Period::MONTHS.join('|')
+    months = Dineritos::Period::MONTHS.join('|')
     expected = ['agosto 2026', 'julio 2026', 'junio 2026', 'mayo 2026', 'abril 2026']
     assert_equal expected, body.scan(/(?:#{months}) 20\d\d/)
     assert_equal 3, body.scan('falta').size
@@ -345,7 +345,7 @@ class AccountsTest < Minitest::Test
 
     assert_equal 303, last_response.status
     assert_includes last_response.headers['Location'], '/accounts/BBVA%20TDC/config?saved=1'
-    assert_equal 'Liabilities:BBVA', Frijolero::Config.accounts['BBVA TDC']['beancount_account']
+    assert_equal 'Liabilities:BBVA', Dineritos::Config.accounts['BBVA TDC']['beancount_account']
     expected = <<~YAML
       # Account Configuration
       # maps keys to accounts
@@ -364,39 +364,39 @@ class AccountsTest < Minitest::Test
         beancount_account: "Assets:CETES"
         converter_type: cetes_directo
     YAML
-    assert_equal expected, File.read(Frijolero::Config.accounts_file)
+    assert_equal expected, File.read(Dineritos::Config.accounts_file)
     assert_equal ['accounts BBVA TDC'], @repo.messages
   end
 
   def test_saving_an_invalid_account_block_is_rejected
-    original = File.read(Frijolero::Config.accounts_file)
+    original = File.read(Dineritos::Config.accounts_file)
 
     post '/accounts/BBVA%20TDC/config', content: "BBVA TDC:\n  beancount_account: [unclosed"
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'YAML inválido'
-    assert_equal original, File.read(Frijolero::Config.accounts_file)
+    assert_equal original, File.read(Dineritos::Config.accounts_file)
     assert_empty @repo.messages
   end
 
   def test_saving_a_block_with_a_renamed_key_is_rejected
-    original = File.read(Frijolero::Config.accounts_file)
+    original = File.read(Dineritos::Config.accounts_file)
 
     post '/accounts/BBVA%20TDC/config', content: "HSBC:\n  beancount_account: \"Assets:HSBC\"\n"
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'debe definir solo BBVA TDC'
-    assert_equal original, File.read(Frijolero::Config.accounts_file)
+    assert_equal original, File.read(Dineritos::Config.accounts_file)
   end
 
   def test_saving_a_block_without_beancount_account_is_rejected
-    original = File.read(Frijolero::Config.accounts_file)
+    original = File.read(Dineritos::Config.accounts_file)
 
     post '/accounts/BBVA%20TDC/config', content: "BBVA TDC:\n  description: \"x\"\n"
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'falta beancount_account'
-    assert_equal original, File.read(Frijolero::Config.accounts_file)
+    assert_equal original, File.read(Dineritos::Config.accounts_file)
   end
 
   def test_unknown_account_config_404s
@@ -425,24 +425,24 @@ class AccountsTest < Minitest::Test
   end
 
   def test_without_s3_variables_the_pdfs_live_on_disk
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
     pdf = File.join(Dir.mktmpdir, 'x.pdf')
     File.write(pdf, 'pdf')
 
-    without_env(*Frijolero::S3::ENV_KEYS) do
-      assert_kind_of Frijolero::LocalPdfs, Frijolero::App.s3
-      Frijolero::App.s3.put(Frijolero::Config.pdf_key('AMEX', '2608'), pdf)
+    without_env(*Dineritos::S3::ENV_KEYS) do
+      assert_kind_of Dineritos::LocalPdfs, Dineritos::App.s3
+      Dineritos::App.s3.put(Dineritos::Config.pdf_key('AMEX', '2608'), pdf)
       get '/accounts/AMEX'
     end
 
     assert_equal 200, last_response.status
     assert_includes last_response.body, 'href="/accounts/AMEX/2608/pdf"'
-    assert_path_exists File.join(Frijolero::Config.pdfs_dir, 'frijolero/accounts/AMEX/AMEX 2608.pdf')
-    without_env(*Frijolero::S3::ENV_KEYS) { get '/accounts/AMEX/2608/pdf' }
+    assert_path_exists File.join(Dineritos::Config.pdfs_dir, 'frijolero/accounts/AMEX/AMEX 2608.pdf')
+    without_env(*Dineritos::S3::ENV_KEYS) { get '/accounts/AMEX/2608/pdf' }
     assert_equal 302, last_response.status
     assert_equal 'http://example.org/pdfs/frijolero/accounts/AMEX/AMEX%202608.pdf', last_response.headers['Location']
   ensure
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
   end
 
   # Under /l/<id>/ every link of these pages carries the prefix.
@@ -450,10 +450,10 @@ class AccountsTest < Minitest::Test
     @s3.entries = %w[2506 2508].map do |period|
       { key: "frijolero/accounts/BBVA TDC/BBVA TDC #{period}.pdf", size: 1, last_modified: Time.new(2025, 9, 1) }
     end
-    beancount = Frijolero::Config.statement_path('BBVA TDC', '2508', 'beancount')
+    beancount = Dineritos::Config.statement_path('BBVA TDC', '2508', 'beancount')
     FileUtils.mkdir_p(File.dirname(beancount))
     File.write(beancount, '')
-    File.write(Frijolero::Config.main_file, %(include "prices.beancount"\n))
+    File.write(Dineritos::Config.main_file, %(include "prices.beancount"\n))
     File.write(File.join(@dir, 'prices.beancount'), '')
 
     { '/accounts' => 'principal', '/accounts/BBVA%20TDC' => 'sin procesar',
@@ -466,31 +466,31 @@ class AccountsTest < Minitest::Test
   end
 
   def test_with_every_s3_variable_the_pdfs_go_to_s3
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
 
-    with_env(s3_env) { assert_kind_of Frijolero::S3, Frijolero::App.s3 }
+    with_env(s3_env) { assert_kind_of Dineritos::S3, Dineritos::App.s3 }
   ensure
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
   end
 
   def test_with_some_s3_variables_the_page_names_the_missing_ones
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
 
     with_env(s3_env.merge('S3_KEY' => nil)) { get '/accounts/AMEX' }
 
     assert_equal 502, last_response.status
     assert_includes last_response.body, 'faltan S3_KEY'
   ensure
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
   end
 
   def test_pdfs_route_serves_a_local_pdf_and_nothing_else
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
     pdf = File.join(Dir.mktmpdir, 'x.pdf')
     File.write(pdf, '%PDF-1.4')
 
-    without_env(*Frijolero::S3::ENV_KEYS) do
-      Frijolero::App.s3.put(Frijolero::Config.pdf_key('AMEX', '2608'), pdf)
+    without_env(*Dineritos::S3::ENV_KEYS) do
+      Dineritos::App.s3.put(Dineritos::Config.pdf_key('AMEX', '2608'), pdf)
       get '/pdfs/frijolero/accounts/AMEX/AMEX%202608.pdf'
       assert_equal 200, last_response.status
       assert_equal '%PDF-1.4', last_response.body
@@ -502,7 +502,7 @@ class AccountsTest < Minitest::Test
       assert_equal 404, last_response.status
     end
   ensure
-    Frijolero::App.s3 = nil
+    Dineritos::App.s3 = nil
   end
 
   def test_creating_an_account_appends_the_block_the_open_line_and_commits
@@ -513,10 +513,10 @@ class AccountsTest < Minitest::Test
 
     yaml = File.read(File.join(@dir, 'config', 'accounts.yaml'))
     assert_includes yaml, '# kept for the classifier'
-    assert_equal 'Assets:HSBC', Frijolero::Config.accounts['HSBC']['beancount_account']
-    assert_equal 'Cuenta HSBC', Frijolero::Config.accounts['HSBC']['description']
-    assert_equal 'default', Frijolero::Config.accounts['HSBC']['openai_prompt_type']
-    assert_equal 15, Frijolero::Config.accounts['HSBC']['cutoff_day']
+    assert_equal 'Assets:HSBC', Dineritos::Config.accounts['HSBC']['beancount_account']
+    assert_equal 'Cuenta HSBC', Dineritos::Config.accounts['HSBC']['description']
+    assert_equal 'default', Dineritos::Config.accounts['HSBC']['openai_prompt_type']
+    assert_equal 15, Dineritos::Config.accounts['HSBC']['cutoff_day']
     assert_equal "2026-09-01 open Assets:HSBC\n", File.read(File.join(@dir, 'main.beancount'))
     assert_equal ['cuenta HSBC'], @repo.messages
   end
@@ -544,7 +544,7 @@ class AccountsTest < Minitest::Test
     post '/accounts/new', new_account_params(cutoff_day: '')
 
     assert_equal 303, last_response.status
-    refute Frijolero::Config.accounts['HSBC'].key?('cutoff_day')
+    refute Dineritos::Config.accounts['HSBC'].key?('cutoff_day')
   end
 
   def test_creating_an_account_with_an_existing_key_is_rejected
@@ -624,7 +624,7 @@ class AccountsTest < Minitest::Test
   def assert_rejected(message)
     assert_equal 422, last_response.status
     assert_includes last_response.body, message
-    refute Frijolero::Config.accounts.key?('HSBC')
+    refute Dineritos::Config.accounts.key?('HSBC')
     refute File.exist?(File.join(@dir, 'main.beancount'))
     assert_empty @repo.messages
   end

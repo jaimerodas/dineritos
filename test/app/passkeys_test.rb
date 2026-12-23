@@ -19,15 +19,15 @@ class PasskeysPageTest < Minitest::Test
     @previous_env = ENV.to_h.slice(*ENV_VARS.keys)
     ENV.merge!(ENV_VARS)
     dir = enter_db_ledger
-    Frijolero::Ledger.current = nil
-    @admin = Frijolero::Users.find_by_email('admin@example.com')
+    Dineritos::Ledger.current = nil
+    @admin = Dineritos::Users.find_by_email('admin@example.com')
     @passkey = FakePasskey.new
-    Frijolero::Log.sink = @log = StringIO.new
+    Dineritos::Log.sink = @log = StringIO.new
 
     # config.ru calls App.jobs and App.inbox_worker for each ledger at load time.
-    Frijolero::App.jobs = Frijolero::Jobs.new(log_path: File.join(dir, 'jobs.jsonl'))
-    Frijolero::App.inbox = Frijolero::Inbox.new(File.join(dir, 'incoming'))
-    Frijolero::App.inbox_worker = Frijolero::Inbox::Worker.new(Frijolero::App.inbox) { {} }
+    Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(dir, 'jobs.jsonl'))
+    Dineritos::App.inbox = Dineritos::Inbox.new(File.join(dir, 'incoming'))
+    Dineritos::App.inbox_worker = Dineritos::Inbox::Worker.new(Dineritos::App.inbox) { {} }
     @app = Rack::Builder.parse_file(CONFIG_RU)
   end
 
@@ -35,10 +35,10 @@ class PasskeysPageTest < Minitest::Test
     ENV_VARS.each_key { |key| ENV.delete(key) }
     ENV.merge!(@previous_env)
     leave_test_ledger
-    Frijolero::App.jobs = nil
-    Frijolero::App.inbox = nil
-    Frijolero::App.inbox_worker = nil
-    Frijolero::Log.sink = nil
+    Dineritos::App.jobs = nil
+    Dineritos::App.inbox = nil
+    Dineritos::App.inbox_worker = nil
+    Dineritos::Log.sink = nil
   end
 
   attr_reader :app
@@ -51,7 +51,7 @@ class PasskeysPageTest < Minitest::Test
     JSON.parse(last_response.body)['challenge']
   end
 
-  def sign_in_by_link = post("/login/#{Frijolero::Signin.issue(@admin, ttl: 60)}")
+  def sign_in_by_link = post("/login/#{Dineritos::Signin.issue(@admin, ttl: 60)}")
 
   def create_passkey
     sign_in_by_link
@@ -62,7 +62,7 @@ class PasskeysPageTest < Minitest::Test
     post '/login/passkey', credential: passkey.get(challenge('/login/challenge'))
   end
 
-  def ids(user) = Frijolero::Passkeys.for_user(user.id).map { |row| row['id'] }
+  def ids(user) = Dineritos::Passkeys.for_user(user.id).map { |row| row['id'] }
 
   def assert_signed_out
     get '/'
@@ -91,7 +91,7 @@ class PasskeysPageTest < Minitest::Test
     post '/login', email: 'admin@example.com'
     refute_includes last_response.body, 'class="passkey"'
 
-    get "/login/#{Frijolero::Signin.issue(@admin, ttl: 60)}"
+    get "/login/#{Dineritos::Signin.issue(@admin, ttl: 60)}"
     refute_includes last_response.body, 'class="passkey"'
   end
 
@@ -163,9 +163,9 @@ class PasskeysPageTest < Minitest::Test
   end
 
   def test_a_person_cannot_delete_the_passkey_of_another
-    beto = Frijolero::Users.invite(email: 'beto@example.com')
-    pending = Frijolero::Passkeys.challenge
-    Frijolero::Passkeys.register(beto, @passkey.create(pending.first), pending)
+    beto = Dineritos::Users.invite(email: 'beto@example.com')
+    pending = Dineritos::Passkeys.challenge
+    Dineritos::Passkeys.register(beto, @passkey.create(pending.first), pending)
     sign_in_by_link
 
     post '/passkeys/delete', id: @passkey.id

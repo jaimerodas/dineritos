@@ -12,7 +12,7 @@ class BackupTest < Minitest::Test
   # remote_url, as the first ledger, one with a remote_url and a deploy key, and one that
   # is not connected.
   def setup
-    @frijolero_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    @dineritos_head = run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
     @tmp = Dir.mktmpdir
     @data_dir_before = ENV.fetch('DATA_DIR', nil)
     ENV['DATA_DIR'] = @data = File.join(@tmp, 'data')
@@ -38,16 +38,16 @@ class BackupTest < Minitest::Test
   def teardown
     FileUtils.rm_rf(@tmp)
     @data_dir_before ? ENV['DATA_DIR'] = @data_dir_before : ENV.delete('DATA_DIR')
-    assert_equal @frijolero_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
+    assert_equal @dineritos_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
   end
 
   # One round trip, because each one costs half a second of git.
   def test_restore_gives_back_the_rows_the_repos_and_the_job_log
     restore(create)
-    copy = SQLite3::Database.new(File.join(@restored, 'frijolero.sqlite3'), results_as_hash: true)
+    copy = SQLite3::Database.new(File.join(@restored, 'dineritos.sqlite3'), results_as_hash: true)
 
     %w[users ledgers].each do |table|
-      assert_equal Frijolero::DB.execute("SELECT * FROM #{table} ORDER BY id"),
+      assert_equal Dineritos::DB.execute("SELECT * FROM #{table} ORDER BY id"),
                    copy.execute("SELECT * FROM #{table} ORDER BY id")
     end
     { 'aaaa1111' => @a, 'bbbb2222' => @b }.each do |id, repo|
@@ -110,20 +110,20 @@ class BackupTest < Minitest::Test
     File.chmod(0o644, object)
     File.binwrite(object, 'basura')
 
-    assert_raises(Frijolero::LedgerRepo::Error) { create }
+    assert_raises(Dineritos::LedgerRepo::Error) { create }
     assert_empty Dir.children(@out)
   end
 
   # An index that no longer matches its table: the copy keeps the damage, and the check
   # finds it.
   def test_a_failed_integrity_check_raises_and_leaves_no_archive
-    Frijolero::DB.execute('CREATE TABLE junk (a)')
-    Frijolero::DB.execute('CREATE INDEX junk_a ON junk (a)')
-    Frijolero::DB.execute('INSERT INTO junk VALUES (1), (2)')
-    Frijolero::DB.execute('PRAGMA writable_schema = ON')
-    Frijolero::DB.execute("UPDATE sqlite_schema SET sql = 'CREATE INDEX junk_a ON junk (a + 1)' WHERE name = 'junk_a'")
+    Dineritos::DB.execute('CREATE TABLE junk (a)')
+    Dineritos::DB.execute('CREATE INDEX junk_a ON junk (a)')
+    Dineritos::DB.execute('INSERT INTO junk VALUES (1), (2)')
+    Dineritos::DB.execute('PRAGMA writable_schema = ON')
+    Dineritos::DB.execute("UPDATE sqlite_schema SET sql = 'CREATE INDEX junk_a ON junk (a + 1)' WHERE name = 'junk_a'")
 
-    assert_raises(Frijolero::Backup::Error) { create }
+    assert_raises(Dineritos::Backup::Error) { create }
     assert_empty Dir.children(@out)
   end
 
@@ -132,7 +132,7 @@ class BackupTest < Minitest::Test
     FileUtils.mkdir_p(@restored)
     File.write(File.join(@restored, 'algo'), "x\n")
 
-    assert_raises(Frijolero::Backup::Error) { restore(archive) }
+    assert_raises(Dineritos::Backup::Error) { restore(archive) }
     assert_equal ['algo'], Dir.children(@restored)
   end
 
@@ -140,21 +140,21 @@ class BackupTest < Minitest::Test
 
   def create
     archive = nil
-    @stdout, @stderr = capture_io { archive = Frijolero::Backup.create(@out) }
+    @stdout, @stderr = capture_io { archive = Dineritos::Backup.create(@out) }
     archive
   end
 
   def restore(archive)
-    @stdout, @stderr = capture_io { Frijolero::Backup.restore(archive, @restored) }
+    @stdout, @stderr = capture_io { Dineritos::Backup.restore(archive, @restored) }
   end
 
   def add_user(email)
-    Frijolero::DB.insert("INSERT INTO users (email, role, status, created_at) VALUES (?, 'user', 'active', ?)",
+    Dineritos::DB.insert("INSERT INTO users (email, role, status, created_at) VALUES (?, 'user', 'active', ?)",
                          email, Time.now.utc.iso8601)
   end
 
   def add_ledger(id, owner, remote_url)
-    Frijolero::DB.execute('INSERT INTO ledgers (id, owner_id, name, pdf_prefix, remote_url, created_at) ' \
+    Dineritos::DB.execute('INSERT INTO ledgers (id, owner_id, name, pdf_prefix, remote_url, created_at) ' \
                           "VALUES (?, ?, ?, 'frijolero', ?, ?)", id, owner, "Ledger #{id}", remote_url,
                           Time.now.utc.iso8601)
     FileUtils.mkdir_p(ledger_dir(id))

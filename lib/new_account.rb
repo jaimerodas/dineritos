@@ -3,7 +3,7 @@
 require 'date'
 require 'yaml'
 
-module Frijolero
+module Dineritos
   # The two edits one new Default-pipeline account needs in the ledger: a block at
   # the end of accounts.yaml and an `open` line in account_opens.beancount.
   module NewAccount

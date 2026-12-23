@@ -2,7 +2,7 @@
 
 require 'json'
 
-module Frijolero
+module Dineritos
   # The Responses API in background mode with a 2 s poll, because an extraction can
   # take minutes. The PDF goes inline as base64 (the API takes up to 50 MB).
   class OpenAIClient
