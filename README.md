@@ -85,9 +85,10 @@ todo".
 
 **Patrimonio** muestra lo que tienes y lo que debes, mes por mes, en pesos:
 una barra por mes con tus bienes, inversiones y efectivo, y las deudas abajo de
-cero. Se ven 12 meses, y las flechas llevan a los anteriores. Al señalar un
-mes, la gráfica da el neto y la lista de abajo da sus montos. Cada franja se
-abre para ver qué tiene adentro, hasta llegar al Diario de una cuenta.
+cero. Se ven 12 meses, y las flechas llevan a los anteriores. La casilla
+"Bienes" los quita de la gráfica, de la lista y del total. Al señalar un mes, la
+gráfica da el neto y la lista de abajo da sus montos. Cada franja se abre para
+ver qué tiene adentro, hasta llegar al Diario de una cuenta.
 [ledger.md](docs/ledger.md#los-grupos-de-patrimonio) dice en qué grupo cae cada
 cuenta.
 

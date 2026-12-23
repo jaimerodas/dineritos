@@ -382,44 +382,60 @@ function icicle() {
 // the person points at another, which stays picked. Its figures are the total in the clear strip over
 // the bars and the list under the chart, whose rows are in the order of the bands. Both scales hold for
 // every month, so a length means the same wherever the person looks. A band opens its level, as its row
-// does; not on a touch screen, where a finger on the chart picks the month.
+// does; not on a touch screen, where a finger on the chart picks the month. On the first level, a box
+// takes Bienes out of the bars, the list, the total and both scales.
 function worth() {
   const MONTHS = 12;
   const STEP = 6;
-  const h = Math.min(fill(), 470);
-  const margin = { top: 106, right: 0, bottom: 38, left: 48 };
+  // On a phone, the box and the buttons have their own line under the total.
+  const top = matchMedia('(max-width: 40rem)').matches ? 166 : 106;
+  const h = Math.min(fill(), 364 + top);
+  const margin = { top, right: 0, bottom: 38, left: 48 };
   // A bar is a month, so the balance of the end of April is the bar of April.
   const dates = data.dates.map((d) => d3.utcMonth(parse(d)));
   const last = dates.length - 1;
-  const totals = dates.map((_, i) => d3.sum(data.bands, (b) => b.values[i]));
-  // Each band has its part over zero and its part under it, each in its own stack: a debt overpaid
-  // for a month stands over zero that month.
-  const side = (part) => d3.stack().keys(d3.range(data.bands.length)).value((i, k) => part(0, data.bands[k].values[i]))(d3.range(dates.length));
-  const over = side(Math.max);
-  const under = side(Math.min);
-  const [low, high] = d3.extent([over, under].flat(3));
-  const y = d3.scaleLinear([Math.min(0, low), Math.max(0, high)], [h - margin.bottom, margin.top]).nice();
   const slot = (width - margin.left - margin.right) / MONTHS;
   const middle = (i) => margin.left + (i + 0.5) * slot;
   const svg = figure('MXN', h);
   const canHover = matchMedia('(hover: hover)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
+
+  // Bienes, when there is something else to see. `shown` goes from 1 to 0 as it leaves: each frame is
+  // the page with that part of it, on scales that are that far from the ones without it.
+  const goods = data.bands.length > 1 && data.bands.find((b) => b.key === 'bienes');
+  let shown = 1;
+  const value = (b, i) => (b === goods ? b.values[i] * shown : b.values[i]);
+  // Of the chart (y) and of the list (x, in percent), each with its marks.
+  const across = Math.max(2, Math.floor(document.querySelector('.holdings .scale').clientWidth / 90));
+  const scales = (bands) => {
+    const sums = (part) => dates.map((_, i) => d3.sum(bands, (b) => part(0, b.values[i])));
+    const y = d3.scaleLinear([d3.min(sums(Math.min)), d3.max(sums(Math.max))], [h - margin.bottom, margin.top]).nice();
+    const x = d3.scaleLinear(d3.extent([0, ...bands.flatMap((b) => b.values)]), [0, 100]);
+    return { y, x, yMarks: y.ticks(5), xMarks: x.ticks(across) };
+  };
+  const whole = scales(data.bands);
+  const rest = goods ? scales(data.bands.filter((b) => b !== goods)) : whole;
+  const blend = (one, other) => shown * one + (1 - shown) * other;
+  const y = (v) => blend(whole.y(v), rest.y(v));
+  const x = (v) => blend(whole.x(v), rest.x(v));
+  // The marks of both are on the page. One of the other scale fades, and one past an edge is not drawn:
+  // it would stand on the total, or widen the page.
+  const marks = (name) => [...new Set([...whole[name], ...rest[name]])];
+  const mark = (nodes, name, inside) => nodes.style('display', (v) => (inside(v) ? null : 'none'))
+    .style('opacity', (v) => blend(+whole[name].includes(v), +rest[name].includes(v)));
 
   const axis = svg.append('g').attr('class', 'grid').attr('transform', `translate(${margin.left},0)`)
-    .call(d3.axisLeft(y).ticks(5).tickFormat(short).tickSize(-(width - margin.left - margin.right)));
+    .call(d3.axisLeft(whole.y).tickValues(marks('yMarks')).tickFormat(short).tickSize(-(width - margin.left - margin.right)));
   axis.select('.domain').remove();
   svg.append('clipPath').attr('id', 'months').append('rect').attr('x', margin.left).attr('width', slot * MONTHS).attr('height', h);
   const strip = svg.append('g').attr('clip-path', 'url(#months)').append('g');
-  const part = (stack) => (_, k) => dates.map((_, i) => {
-    const [from, to] = stack[k][i];
-    return from === to ? '' : `M${margin.left + (i + 0.14) * slot},${y(from)}h${slot * 0.72}V${y(to)}h${-slot * 0.72}Z`;
-  }).join('');
-  strip.selectAll('a').data(data.bands).join('a')
+  const bars = strip.selectAll('a').data(data.bands).join('a')
     .attr('class', (b) => `band slot-${b.slot}`)
     .attr('href', (b) => (canHover ? b.href : null))
     // With no href, a tabindex would give the tapped band a focus ring.
     .attr('tabindex', canHover ? -1 : null)
-    .append('path').attr('d', (b, k) => part(over)(b, k) + part(under)(b, k));
-  svg.append('line').attr('class', 'zero').attr('x1', margin.left).attr('x2', width - margin.right).attr('y1', y(0)).attr('y2', y(0));
+    .append('path');
+  const zero = svg.append('line').attr('class', 'zero').attr('x1', margin.left).attr('x2', width - margin.right);
   // Twelve months always hold one January, so the year under it dates the window.
   const names = strip.selectAll('.month-name').data(dates).join('text').attr('class', 'month-name')
     .attr('x', (_, i) => middle(i)).attr('y', h - 17).text(month);
@@ -428,34 +444,58 @@ function worth() {
   const cursor = strip.append('line').attr('class', 'cursor').attr('y1', margin.top - 8).attr('y2', h - margin.bottom);
   const dot = strip.append('circle').attr('class', 'dot').attr('r', 5);
 
-  // The list: one scale from the lowest figure of any month to the highest, with its zero.
-  const rows = d3.selectAll('.holdings li').data(data.bands);
-  const share = d3.scaleLinear(d3.extent([0, ...data.bands.flatMap((b) => b.values)]), [0, 100]);
-  const marks = share.ticks(Math.max(2, Math.floor(document.querySelector('.holdings .scale').clientWidth / 90)));
-  d3.select('.holdings .scale').selectAll('span').data(marks).join('span')
-    .classed('zero', (v) => v === 0).style('left', (v) => `${share(v)}%`).text(short);
-
+  const list = d3.select('.holdings');
+  const rows = list.selectAll('li').data(data.bands);
+  const steps = list.select('.scale').selectAll('span').data(marks('xMarks')).join('span')
+    .classed('zero', (v) => v === 0).text(short);
   const total = d3.select('.worth-total');
+  const controls = d3.select(section).append('div').attr('class', 'window');
+  const label = goods && controls.append('label');
+  const box = goods && label.append('input').attr('type', 'checkbox').property('checked', true).on('change', toggle);
+  if (goods) label.append('span').text(goods.name);
+
   let picked;
   function pick(i, band) {
     picked = i;
-    total.select('data').text(amount.format(totals[i]));
-    total.select('.when').text(`${month(dates[i])} ${year(dates[i])}`);
+    const net = d3.sum(data.bands, (b) => value(b, i));
+    total.select('data').text(amount.format(net));
+    total.select('.when').text(`${month(dates[i])} ${year(dates[i])}${!box || box.property('checked') ? '' : `, sin ${goods.name.toLowerCase()}`}`);
     rows.classed('over', (b) => b === band);
     rows.select('data').text((b) => amount.format(b.values[i]));
-    rows.select('.track > span').style('left', (b) => `${share(Math.min(0, b.values[i]))}%`)
-      .style('width', (b) => `${share(Math.abs(b.values[i])) - share(0)}%`);
+    rows.select('.track > span').style('left', (b) => `${x(Math.min(0, value(b, i)))}%`)
+      .style('width', (b) => `${x(Math.abs(value(b, i))) - x(0)}%`);
     names.classed('picked', (_, k) => k === i);
     cursor.attr('x1', middle(i)).attr('x2', middle(i));
-    dot.attr('cx', middle(i)).attr('cy', y(totals[i]));
+    dot.attr('cx', middle(i)).attr('cy', y(net));
+  }
+
+  // Each band has its part over zero and its part under it, each in its own stack: a debt overpaid
+  // for a month stands over zero that month.
+  function draw() {
+    const stacks = [Math.max, Math.min].map((part) => d3.stack().keys(d3.range(data.bands.length))
+      .value((i, k) => part(0, value(data.bands[k], i)))(d3.range(dates.length)));
+    bars.attr('d', (_, k) => stacks.flatMap((stack) => stack[k].map(([from, to], i) => (from === to ? ''
+      : `M${margin.left + (i + 0.14) * slot},${y(from)}h${slot * 0.72}V${y(to)}h${-slot * 0.72}Z`))).join(''));
+    mark(axis.selectAll('.tick').attr('transform', (v) => `translate(0,${y(v)})`), 'yMarks', (v) => y(v) > margin.top - 1 && y(v) < h - margin.bottom + 1);
+    zero.attr('y1', y(0)).attr('y2', y(0));
+    mark(steps.style('left', (v) => `${x(v)}%`), 'xMarks', (v) => x(v) > -1 && x(v) < 101);
+    if (goods) rows.filter((b) => b === goods).style('--shown', shown).style('display', shown ? null : 'none');
+  }
+
+  function toggle() {
+    const way = d3.interpolateNumber(shown, +box.property('checked'));
+    // The bars of the list follow the frames, and not their own transition.
+    list.classed('moving', true);
+    d3.select(section).transition().duration(motion)
+      .tween('shown', () => (t) => { shown = way(t); draw(); pick(picked); })
+      .on('end', () => list.classed('moving', false));
   }
 
   // The first month of the window. A picked month that slides out gives its place to the nearest one.
   const end = Math.max(0, dates.length - MONTHS);
   const within = (v, min, max) => Math.min(Math.max(v, min), max);
-  const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
   let start;
-  const button = (label, text, by) => d3.select(section).append('button').attr('type', 'button')
+  const button = (label, text, by) => controls.append('button').attr('type', 'button')
     .attr('aria-label', label).attr('title', label).text(text).on('click', () => slide(start + by, motion));
   const buttons = end > 0 ? [button('Seis meses antes', '‹', -STEP), button('Seis meses después', '›', STEP)] : [];
   function slide(to, duration) {
@@ -483,6 +523,7 @@ function worth() {
   // The picked month goes along to the next level, in the hash of its link.
   const asked = data.dates.findIndex((d) => location.hash === `#${d.slice(0, 7)}`);
   picked = asked < 0 ? last : asked;
+  draw();
   // The newest window that the buttons reach and that holds it.
   slide(end - Math.max(0, Math.ceil((end - picked) / STEP)) * STEP, 0);
   d3.selectAll('.crumbs a, .holdings a, .band[href]').on('click', function () {

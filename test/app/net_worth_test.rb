@@ -58,6 +58,8 @@ class NetWorthPageTest < Minitest::Test
     assert_includes body, %(<span class="when">#{month}</span>)
     assert_includes body, 'Todas las cantidades están en MXN.'
     assert_equal(%w[Efectivo Inversiones Deudas], chart['bands'].map { |band| band['name'] })
+    # charts.js finds Bienes by its key.
+    assert_equal(%w[efectivo inversiones deudas], chart['bands'].map { |band| band['key'] })
     assert_equal Date.today.iso8601, chart['dates'].last
     assert_equal chart['dates'].size, chart['bands'].first['values'].size
     assert_includes body, %(<a href="#{LEDGER_ROOT}/patrimonio" aria-current="page">Patrimonio</a>)
