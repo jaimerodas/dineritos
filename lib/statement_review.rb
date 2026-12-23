@@ -9,7 +9,7 @@ module Dineritos
   # and new, on the rows left. It writes nothing: the route checks the ledger and commits.
   class StatementReview
     FIXME = BeancountDetailer::FIXME
-    FIELDS = %w[account payee narration pattern].freeze
+    FIELDS = %w[account payee narration rule pattern foreign].freeze
     RULE_FIELDS = %w[payee narration account].freeze
     # Where the pattern of a new rule ends: at the RFC, the /REF of the charge, or the amount in
     # dollars, because the next charge of the same merchant has another reference and amount.
@@ -58,15 +58,17 @@ module Dineritos
       @known = YAML.safe_load(rules)&.dig('start_with')
       @known = {} unless @known.is_a?(Hash)
       @closed = closed
+      @currencies = LedgerAccounts.currencies
       @opening = open.select { |account| LedgerAccounts.openable?(account, accounts, closed) }
       @accounts = accounts + @opening
       @added = {}
     end
 
     # `values` is the form: { line => { 'account', 'payee', 'narration', 'rule', 'pattern', 'parts' } },
-    # where 'parts' is [{ 'account', 'amount' }], what "Dividir" takes out of the row. A row can also
-    # have 'cfdi', the UUID of the tax document to link (CfdiLinks). The caller puts there the one
-    # that the server matched, never a value of the form.
+    # where 'parts' is [{ 'account', 'amount' }], what "Dividir" takes out of the row, and 'foreign' the
+    # amount in the currency of an account that does not take the row's. A row can also have 'cfdi',
+    # the UUID of the tax document to link (CfdiLinks). The caller puts there the one that the server
+    # matched, never a value of the form.
     def apply(values)
       chosen = choose(values)
       @chosen = chosen.each(&:write)
@@ -94,9 +96,8 @@ module Dineritos
       return unless transaction && fields.is_a?(Hash)
 
       choice = FIELDS.to_h { |name| [name, self.class.collapse(fields[name])] }
-      parts = TransactionFields.parts(fields['parts'])
-      choice['pattern'] = '' unless fields['rule'] && parts.empty?
-      ReviewRow.new(line.to_s, transaction, choice, parts, fields['cfdi'])
+      ReviewRow.new(line.to_s, transaction, choice, TransactionFields.parts(fields['parts']),
+                    fields['cfdi'], @currencies[choice['account']])
     end
 
     # The rows that change, and the rules to add in @added; Invalid when a row cannot be saved.
@@ -136,7 +137,7 @@ module Dineritos
     end
 
     def problem(row)
-      account_problem(row) || row.split_problem || (pattern_problem(row) unless row.pattern.empty?)
+      account_problem(row) || row.amount_problem || (pattern_problem(row) unless row.pattern.empty?)
     end
 
     def account_problem(row)

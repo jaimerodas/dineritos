@@ -5,6 +5,8 @@ module Dineritos
   # payees that the ledger already uses, for the payee fields.
   module LedgerAccounts
     OPEN = /^\d{4}-\d{2}-\d{2} open (\S+)/
+    # An `open` with one currency and no booking method: an account of lots ("FIFO") is bought at a cost.
+    ONE_CURRENCY = /^\d{4}-\d{2}-\d{2} open (\S+)[ \t]+([A-Z][A-Z0-9._'-]*)[ \t]*(?:;.*)?$/
     CLOSE = /^(\d{4}-\d{2}-\d{2}) close (\S+)/
     # The first of two strings in a transaction's header.
     PAYEE = /^\d{4}-\d{2}-\d{2}[ \t]+(?:[*!]|txn)[ \t]+"((?:[^"\\]|\\.)*)"[ \t]+"/
@@ -14,6 +16,9 @@ module Dineritos
     def self.active
       (text.scan(OPEN).flatten - closed.keys).uniq.sort
     end
+
+    # { account => the one currency that it takes }, for the accounts that take only one.
+    def self.currencies = text.scan(ONE_CURRENCY).to_h
 
     # { account => the date of its `close` }.
     def self.closed = text.scan(CLOSE).to_h { |date, account| [account, date] }

@@ -398,6 +398,7 @@ function fieldsForm(form) {
   const hint = form.querySelector('.hint');
   const errors = form.querySelector('.errors');
   const { payee, narration } = form.elements;
+  const currencies = JSON.parse(postings.dataset.currencies);
   let kept = false;
   let busy = false;
 
@@ -434,7 +435,7 @@ function fieldsForm(form) {
     input.setAttribute('aria-label', label);
     return input;
   }
-  const suggest = (input) => input.addEventListener('keydown', accountAutocomplete(input, /^\s*$/).handleKey);
+  const suggest = (input, accepted) => input.addEventListener('keydown', accountAutocomplete(input, /^\s*$/, accepted).handleKey);
 
   const money = (value) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -446,8 +447,24 @@ function fieldsForm(form) {
     const data = element('data', { textContent: rest, className: (amount ?? rest).startsWith('-') ? 'debit' : 'credit' });
     const input = accountInput(`account[${index}]`, account, rest ? `Cuenta ${n + 1}, ${rest}` : `Cuenta ${n + 1}`);
     line.append(input, data);
-    suggest(input);
-    if (amount === undefined) return line;
+    if (amount === undefined) {
+      suggest(input);
+      return [line];
+    }
+
+    // An account that takes only another currency (MetaSegura, in USD) needs the amount in it too.
+    const foreign = element('div', { className: 'posting foreign' });
+    const units = element('input', { name: `foreign[${index}]`, id: `edit-foreign-${index}`, className: 'amount', inputMode: 'decimal', autocomplete: 'off' });
+    const label = element('label', { htmlFor: units.id });
+    foreign.append(label, units);
+    const showForeign = () => {
+      const own = currencies[input.value.trim()];
+      foreign.hidden = !own || own === currency;
+      label.textContent = `Monto en ${own}`;
+    };
+    input.addEventListener('input', showForeign);
+    suggest(input, showForeign);
+    showForeign();
 
     const whole = Number(amount);
     const parts = () => [...postings.querySelectorAll(`.part[data-of="${index}"]`)];
@@ -471,12 +488,12 @@ function fieldsForm(form) {
       });
       part.append(to, value, remove);
       suggest(to);
-      (parts().at(-1) ?? line).after(part);
+      (parts().at(-1) ?? foreign).after(part);
       showKept();
       to.focus();
     });
     line.append(divide);
-    return line;
+    return [line, foreign];
   }
 
   function open(block) {
@@ -492,10 +509,10 @@ function fieldsForm(form) {
     narration.value = narration.defaultValue = fields.narration;
     kept = fields.source_desc;
     hint.hidden = true;
-    postings.replaceChildren(...fields.postings.map(posting));
+    postings.replaceChildren(...fields.postings.flatMap(posting));
     showErrors(block.errors || []);
     if (!dialog.open) dialog.showModal();
-    const accounts = [...postings.querySelectorAll('input')];
+    const accounts = [...postings.querySelectorAll('input.account')];
     const target = accounts.find((input) => input.value === 'Expenses:FIXME') ?? accounts.at(-1) ?? payee;
     target.focus();
     target.select();

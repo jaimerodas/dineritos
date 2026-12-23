@@ -11,13 +11,14 @@ module Dineritos
       end
 
       # The text that a save writes: the Beancount tab's `content`, or Campos's fields on the original,
-      # with the parts that "Dividir" takes out of a posting.
+      # with the parts that "Dividir" takes out of a posting, and the amounts in another currency.
       def edited_text
         return params[:content] if params.key?('content')
 
-        accounts, splits = params.values_at(:account, :split).map { |sent| sent.is_a?(Hash) ? sent : {} }
+        accounts, splits, foreign =
+          params.values_at(:account, :split, :foreign).map { |sent| sent.is_a?(Hash) ? sent : {} }
         TransactionFields.apply(params[:original], payee: params[:payee], narration: params[:narration],
-                                                   accounts: accounts, splits: splits)
+                                                   accounts: accounts, splits: splits, foreign: foreign)
       end
     end
 

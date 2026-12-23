@@ -1264,6 +1264,26 @@ class ReportsPageTest < Minitest::Test
     end
   end
 
+  def test_the_fields_can_put_a_posting_on_an_account_in_another_currency
+    with_statement do |path|
+      File.write(File.join(File.dirname(path, 3), 'main.beancount'), "2020-01-01 open Assets:Meta USD\n", mode: 'a')
+      fields = { file: 'accounts/AMEX/AMEX 2607.beancount', line: 2, original: STATEMENT.lines[0..2].join,
+                 payee: 'AMAZON', narration: 'Ahorro', account: { '2' => 'Assets:Meta' } }
+      post '/edit', **fields, foreign: { '2' => '' }
+
+      assert_equal 422, last_response.status
+      assert_equal ['La cuenta Assets:Meta solo acepta USD: falta el monto en USD'],
+                   JSON.parse(last_response.body)['errors']
+      assert_equal STATEMENT, File.read(path)
+
+      post '/edit', **fields, foreign: { '2' => '5' }, split: { '2' => [{ account: 'Expenses:Casa', amount: '50' }] }
+
+      assert_equal 204, last_response.status
+      assert_equal ["  Liabilities:AMEX  -150.00 MXN\n", "  Assets:Meta  5.00 USD @@ 100.00 MXN\n",
+                    "  Expenses:Casa  50.00 MXN\n"], File.read(path).lines[2..4]
+    end
+  end
+
   # The amount of a statement row is its posting on the statement's account, as the PDF has it.
   def test_the_posting_of_the_statements_own_account_cannot_be_divided
     with_statement do |path|

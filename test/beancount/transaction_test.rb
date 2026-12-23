@@ -358,6 +358,37 @@ class BeancountTransactionTest < Minitest::Test
     end
   end
 
+  # MetaSegura: pesos leave the bank, and the account takes only dollars.
+  def test_exchange_writes_the_amount_in_the_other_currency_for_the_same_total
+    transaction = undetailed
+    transaction.exchange(2, 'Assets:Meta', ' 1,052.625 ', 'USD')
+
+    assert_equal "  Assets:Meta  1,052.625 USD @@ 800.00 MXN\n", transaction.block[:lines][2]
+
+    transaction = undetailed
+    transaction.exchange(1, 'Assets:Meta', '40', 'USD')
+
+    assert_equal "  Assets:Meta  -40.00 USD @@ 800.00 MXN\n", transaction.block[:lines][1]
+  end
+
+  def test_exchange_leaves_a_posting_in_that_currency_alone
+    transaction = undetailed
+    before = render(transaction)
+    transaction.exchange(2, 'Assets:Meta', '', 'MXN')
+
+    assert_equal before, render(transaction)
+  end
+
+  # 366,15 would be 36,615 without its comma.
+  def test_exchange_refuses_an_amount_that_is_missing_or_not_a_number
+    assert_equal 'La cuenta Assets:Meta solo acepta USD: falta el monto en USD',
+                 assert_raises(SplitError) { undetailed.exchange(2, 'Assets:Meta', ' ', 'USD') }.message
+    ['0', '-5', 'abc', '366,15', 'Infinity', '1e3', ['5']].each do |amount|
+      assert_equal 'El monto en USD debe ser un número mayor que cero, como 1,052.62',
+                   assert_raises(SplitError) { undetailed.exchange(2, 'Assets:Meta', amount, 'USD') }.message
+    end
+  end
+
   def test_divisible_is_the_amount_of_the_posting_written_or_left_out
     assert_equal [BigDecimal('-800'), 'MXN'], undetailed.divisible(1)
     assert_equal [BigDecimal('800'), 'MXN'], undetailed.divisible(2)

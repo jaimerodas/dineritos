@@ -74,6 +74,17 @@ The account autocomplete lists `LedgerAccounts.active`: the `open` lines minus t
 - Sobrescribir loses a split, as it loses every edit.
 - The amounts that the pages show while the person types (`showRest` in `reports.js`, `showKept` in `editor.js`) are for the person. The server does the real subtraction, with `BigDecimal`.
 
+## An account in another currency (December 2026)
+
+Every six months, three charges of the user's BBVA pay MetaSegura, whose `open` takes only USD. An account alone on such a row failed the check with rledger's `E5002`. Revisar and Campos now ask for the amount in that currency, and `Beancount::Splitting#exchange` writes `Assets:Meta  366.15 USD @@ 7,026.22 MXN`: the total is what the posting has, so the person types one number and the transaction balances.
+
+- `LedgerAccounts.currencies` has the accounts whose `open` has one currency and no booking method. An account of lots (`"FIFO"`) is bought at a cost, which `@@` does not say, so it stays a hand edit.
+- The field shows when the account takes one currency and the posting is in another. The page has the map in `data-currencies`, and the server decides again: it ignores the amount for any other account, because the form sends the hidden field too.
+- Without the amount, the save is refused on that row or posting. The app never fills it in: a wrong guess would be hard to see.
+- `366,15` is refused. Without its comma, it would be 36,615.
+- With "Dividir", the account gets the rest: the parts come out first. A part cannot be in another currency.
+- A rule cannot hold the amount, so the server ignores the Regla box of such a row.
+
 ## A missing account (issue #16, December 2026)
 
 An account field can name an account that the ledger does not open. Revisar and Campos then say "No existe la cuenta X" and offer "Abrir la cuenta y guardar". Before, the person left the form, added the `open` line in a file editor, and came back.

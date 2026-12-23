@@ -23,16 +23,17 @@ module Dineritos
     end
 
     # `text` with what Campos sent: the accounts, { index => account }, the splits,
-    # { index => [{ 'account', 'amount' }] }, then the payee and the narration.
+    # { index => [{ 'account', 'amount' }] }, the amounts in the currency of an account
+    # that takes only one, { index => amount }, then the `header`: the payee and the narration.
     # A field as it was, or an empty account, changes nothing; an empty payee removes it.
     # Transaction#apply keeps the first narration in `source_desc`, as the rules do.
-    # A split that cannot be written raises Beancount::Transaction::SplitError.
-    def apply(text, payee:, narration:, accounts:, splits: {})
+    # A split or an amount that cannot be written raises Beancount::Transaction::SplitError.
+    def apply(text, accounts:, splits: {}, foreign: {}, **header)
       transaction = parse(text.to_s.gsub("\r\n", "\n"))
       if transaction.parsed?
         apply_accounts(transaction, accounts)
-        apply_splits(transaction, splits)
-        apply_header(transaction, payee: payee, narration: narration)
+        apply_amounts(transaction, splits, foreign)
+        apply_header(transaction, **header)
       end
       transaction.block[:lines].join
     end
@@ -64,11 +65,19 @@ module Dineritos
       end
     end
 
-    # From the last line up, and the last part first: each split adds a line under its posting.
-    def apply_splits(transaction, splits)
-      splits.sort_by { |index, _| -index.to_i }.each do |index, sent|
-        parts(sent).reverse_each { |account, amount| transaction.split(index.to_i, account, amount) }
+    # From the last line up, and the last part first: each split adds a line under its posting. The
+    # posting then has the rest, which is what an amount in another currency is for.
+    def apply_amounts(transaction, splits, foreign)
+      (splits.keys | foreign.keys).sort_by { |index| -index.to_i }.each do |index|
+        parts(splits[index]).reverse_each { |account, amount| transaction.split(index.to_i, account, amount) }
+        exchange(transaction, index.to_i, foreign[index]) if foreign.key?(index)
       end
+    end
+
+    def exchange(transaction, index, amount)
+      account = transaction.postings.find { |posting| posting[:index] == index }&.fetch(:account)
+      currency = LedgerAccounts.currencies[account]
+      transaction.exchange(index, account, amount, currency) if currency
     end
 
     # Only what changed: Transaction#apply records `source_desc` for any narration that it gets.
@@ -77,6 +86,6 @@ module Dineritos
       transaction.apply(**changed.transform_values(&:strip)) unless changed.empty?
     end
 
-    private_class_method :parse, :posting_fields, :apply_accounts, :apply_splits, :apply_header
+    private_class_method :parse, :posting_fields, :apply_accounts, :apply_amounts, :exchange, :apply_header
   end
 end

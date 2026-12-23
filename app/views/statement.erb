@@ -82,7 +82,7 @@
       <% if review_rows.empty? %>
         <p>Nada que revisar: cada movimiento tiene su cuenta. <a href="<%= base %>">Ver los movimientos</a></p>
       <% else %>
-        <form method="post" action="<%= base %>/review" class="review">
+        <form method="post" action="<%= base %>/review" class="review" data-currencies="<%= h(JSON.generate(currencies)) %>">
           <%# The first submit button is the one Enter presses. Disabled, it makes Enter in a field do nothing: ⌘↩ saves. %>
           <button type="submit" disabled hidden></button>
           <input type="hidden" name="digest" value="<%= digest %>">
@@ -120,6 +120,8 @@
                   <% end %>
                   <div class="fields">
                     <input name="choice[<%= line %>][account]" value="<%= h(chosen) %>" class="account" list="review-accounts" placeholder="Cuenta" aria-label="Cuenta de <%= h(merchant) %>" autocomplete="off" spellcheck="false">
+                    <%# For an account that takes only another currency: reports.js shows it and names the currency. %>
+                    <input name="choice[<%= line %>][foreign]" value="<%= h(given['foreign']) %>" class="amount foreign" inputmode="decimal" data-from="<%= h(tx[:currency]) %>" data-of="<%= h(merchant) %>" autocomplete="off" hidden>
                     <input name="choice[<%= line %>][payee]" value="<%= h(given.fetch('payee', tx[:payee])) %>" list="review-payees" placeholder="Payee" aria-label="Payee de <%= h(merchant) %>">
                     <input name="choice[<%= line %>][narration]" value="<%= h(given.fetch('narration', invoice && tx[:narration].to_s.empty? ? invoice.narration : tx[:narration])) %>" placeholder="Narración" aria-label="Narración de <%= h(merchant) %>">
                     <label><input type="checkbox" name="choice[<%= line %>][rule]" value="1" class="remember"<% if given['rule'] %> checked<% end %>> Regla</label>

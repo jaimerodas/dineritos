@@ -124,7 +124,7 @@ class ReviewTest < Minitest::Test
 
     assert_equal 200, last_response.status
     body = last_response.body
-    assert_includes body, '<form method="post" action="/accounts/AMEX/2610/review" class="review">'
+    assert_includes body, '<form method="post" action="/accounts/AMEX/2610/review" class="review" '
     assert_includes body, %(name="digest" value="#{Digest::SHA256.hexdigest(STATEMENT)}")
     assert_equal %w[1 5 15 19], body.scan(/name="choice\[(\d+)\]\[account\]"/).flatten
     refute_includes body, 'UBER EATS'
@@ -496,6 +496,40 @@ class ReviewTest < Minitest::Test
     assert_equal 303, last_response.status
     assert_includes main, "2026-10-01 open Assets:Por-cobrar:Ana\n"
     assert_includes File.read(@path), "  Assets:Por-cobrar:Ana  99.00 MXN\n"
+  end
+
+  # MetaSegura takes only dollars: the row gives them, for the pesos that a part left on it.
+  def test_an_account_in_another_currency_gets_its_amount_for_the_total_of_the_row
+    File.write(File.join(@dir, 'main.beancount'), "2020-01-01 open Assets:Meta USD\n", mode: 'a')
+    save('1' => { account: 'Assets:Meta', foreign: '26.05', narration: 'Ahorro', rule: '1', pattern: 'PORTAL' },
+         '15' => { account: 'Assets:Meta', foreign: '150',
+                   parts: [{ account: 'Expenses:Home:Supplies', amount: '150' }] })
+
+    assert_equal 303, last_response.status
+    text = File.read(@path)
+    assert_includes text, "  Liabilities:Amex  -499.00 MXN\n  Assets:Meta  26.05 USD @@ 499.00 MXN\n"
+    assert_includes text, "  Assets:Meta  150.00 USD @@ 3,000.00 MXN\n  Expenses:Home:Supplies  150.00 MXN\n"
+    assert_equal RULES, File.read(@rules), 'a rule cannot hold the amount'
+  end
+
+  def test_an_account_in_another_currency_without_its_amount_is_422_on_its_row
+    File.write(File.join(@dir, 'main.beancount'), "2020-01-01 open Assets:Meta USD\n", mode: 'a')
+    save('1' => { account: 'Assets:Meta', foreign: '' }, '5' => { account: 'Assets:Meta', foreign: '10,5' })
+
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, 'La cuenta Assets:Meta solo acepta USD: falta el monto en USD'
+    assert_includes last_response.body, 'El monto en USD debe ser un número mayor que cero'
+    assert_includes last_response.body, 'name="choice[5][foreign]" value="10,5"'
+    assert_includes last_response.body, 'data-currencies="{&quot;Assets:Meta&quot;:&quot;USD&quot;}"'
+    assert_equal STATEMENT, File.read(@path)
+  end
+
+  # The form sends the hidden field too: it counts for nothing on an account in the row's currency.
+  def test_the_amount_in_another_currency_is_ignored_on_an_account_that_takes_the_row
+    save('1' => { account: 'Expenses:Utilities:Phone', foreign: '26.05' })
+
+    assert_equal 303, last_response.status
+    assert_includes File.read(@path), "  Liabilities:Amex  -499.00 MXN\n  Expenses:Utilities:Phone\n"
   end
 
   # A rule cannot hold a split, so the Regla box of a divided row counts for nothing.

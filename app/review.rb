@@ -52,6 +52,7 @@ module Dineritos
         invoices = CfdiMatch.of(rows)
         { review: { error: nil, errors: {}, open: {}, opening: {}, values: {} }.merge(review),
           accounts: LedgerAccounts.active, payees: LedgerAccounts.payees, invoices: invoices,
+          currencies: LedgerAccounts.currencies,
           **suggest_locals(account, period, rows.select { |row| invoices[row[:line]] }) }
       end
 

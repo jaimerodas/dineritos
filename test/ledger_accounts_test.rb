@@ -44,6 +44,22 @@ class LedgerAccountsTest < Minitest::Test
     end
   end
 
+  # An account of lots is bought at a cost, which an amount and a total do not say.
+  def test_currencies_has_the_accounts_that_take_only_one
+    with_ledger_dir do |dir|
+      File.write(File.join(dir, 'main.beancount'), <<~BEAN)
+        2020-01-01 open Assets:Free
+        2020-01-01 open Assets:Meta USD
+        2020-01-01 open Assets:Two USD,MXN
+        2020-01-01 open Assets:Three USD, MXN
+        2020-01-01 open Assets:Lots VOO "FIFO"
+        2020-01-01 open Assets:Note  MXN ; pesos
+      BEAN
+
+      assert_equal({ 'Assets:Meta' => 'USD', 'Assets:Note' => 'MXN' }, Dineritos::LedgerAccounts.currencies)
+    end
+  end
+
   # The editors still open on a ledger that LedgerFiles refuses, so the badge can say why.
   def test_an_unsafe_ledger_has_no_accounts
     with_ledger_dir do |dir|

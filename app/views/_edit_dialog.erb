@@ -23,7 +23,7 @@
         <p class="hint note" hidden>La descripción original queda en source_desc.</p>
       </div>
       <span class="label" id="edit-accounts">Cuentas</span>
-      <div class="postings" role="group" aria-labelledby="edit-accounts"></div>
+      <div class="postings" role="group" aria-labelledby="edit-accounts" data-currencies="<%= h(JSON.generate(Dineritos::LedgerAccounts.currencies)) %>"></div>
     </div>
     <ul class="errors error" role="alert" hidden></ul>
     <p class="actions"><button type="submit" class="primary">Guardar</button><button type="button" value="cancel">Cancelar</button><span class="note keys">↩ guarda</span></p>

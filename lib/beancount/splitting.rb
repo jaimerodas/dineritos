@@ -4,14 +4,18 @@ require 'bigdecimal'
 
 module Dineritos
   module Beancount
-    # Transaction's "Dividir": one posting becomes two, and the transaction balances as before.
+    # Transaction's "Dividir": one posting becomes two, and the transaction balances as before. And
+    # `exchange`: one posting changes currency, for the same total.
     module Splitting
       # A posting that is an account and an amount, and one that is an account alone.
       PLAIN_RE = /\A\s+\S+\s+(-?[\d,]+(?:\.\d+)?)\s+([A-Z][A-Z0-9._'-]*)\s*\z/
       ELIDED_RE = /\A\s+\S+\s*\z/
       ACCOUNT_RE = /\A[[:upper:]][[:word:]:-]*\z/
 
-      # A split that cannot be written. The message is for the person.
+      # What a person types: 1052.62 or 1,052.62. Never 366,15, which would be read as 36,615.
+      TYPED_RE = /\A(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\z/
+
+      # A split or an exchange that cannot be written. The message is for the person.
       class SplitError < StandardError; end
 
       # [amount, currency] of the posting on line `index`, as a split can divide it: the amount that it
@@ -37,7 +41,34 @@ module Dineritos
         reset_cache
       end
 
+      # Puts the posting on line `index` on `account`, which takes only `currency`: `amount` of it, for
+      # all that the posting has (`366.15 USD @@ 7,026.22 MXN`). It changes nothing when the posting is
+      # in that currency, or has a cost or a price: the check of the ledger judges those.
+      def exchange(index, account, amount, currency)
+        whole, from = divisible(index)
+        return if whole.nil? || from == currency
+
+        units = units_of(account, amount, currency) * (whole <=> 0)
+        price = "#{exact(units)} #{currency} @@ #{exact(whole.abs)} #{from}"
+        @block[:lines][index] = "#{@block[:lines][index][/\A\s*/]}#{account}  #{price}#{@header.eol}"
+        reset_cache
+      end
+
       private
+
+      def units_of(account, amount, currency)
+        amount = amount.to_s.strip
+        missing = "La cuenta #{account} solo acepta #{currency}: falta el monto en #{currency}"
+        raise SplitError, missing if amount.empty?
+
+        units = BigDecimal(amount.delete(',')) if amount.match?(TYPED_RE)
+        return units if units&.positive?
+
+        raise SplitError, "El monto en #{currency} debe ser un número mayor que cero, como 1,052.62"
+      end
+
+      # With each decimal that the value has: a total cut to cents would not balance.
+      def exact(value) = money(value, [2, value.scale].max)
 
       # `line`, a posting, with `rest` as its amount, and under it a posting of `part` on `account`.
       def divided(line, rest, account, part, currency)

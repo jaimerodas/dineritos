@@ -221,6 +221,26 @@ La app escribe una partida por cada parte, con su monto:
 - "Sobrescribir" un estado de cuenta pierde las divisiones, como cualquier
   otra edición.
 
+### Una cuenta en otra moneda
+
+Un cargo en pesos puede pagar algo que está en dólares, como un seguro de
+ahorro. Si la cuenta solo acepta otra moneda (su línea dice
+`open Assets:Seguro USD`), después de Cuenta aparece "Monto en USD". Escribe
+cuántos dólares fueron. La app pone los pesos del movimiento:
+
+```beancount
+2026-11-23 * "Seguro de ahorro"
+  Assets:Banco   -7,026.22 MXN
+  Assets:Seguro     366.15 USD @@ 7,026.22 MXN
+```
+
+- Sin ese monto, la app no guarda, y la fila dice qué falta.
+- Los decimales van con punto: `366.15`, no `366,15`.
+- El monto cambia cada vez, así que "Regla" no aparece en esa fila.
+- La pestaña Campos de una transacción también tiene el campo.
+- No aparece en las cuentas de inversión que llevan lotes (su `open` termina en
+  `"FIFO"`). Esas se escriben en el texto, con su costo.
+
 ### Una cuenta que no existe
 
 Si escribes una cuenta que el ledger no tiene, la fila dice "No existe la

@@ -64,6 +64,7 @@ Revisar is a mode. The month is plain text, with no menu and no arrows, so nothi
 - On a touch screen, the fields, Regla and the guesses are 44 px tall, and Cuenta is 16 px. Under 16 px, iOS Safari zooms the page when a field gets the focus.
 - A row can have a tax document: a received invoice of its amount, within 3 days (`CfdiMatch`, see `cfdi.md`). For an invoice that is paid later, the document is its payment receipt, within 10 days of the day of the payment. The row then shows a "Factura" box, ticked, with the issuer, which links to the document, and what the document says was bought. Narración starts with the first concept, cut at 80 characters, when the row has none. A save with the box ticked writes `cfdi: "<uuid>"` under the header of the transaction, also when the row gets no account, and the notice counts the rows "con su factura". The document is then offered to no other row.
 - "Dividir" on a row adds a part, an account and an amount, under its fields (see Splits). Cuenta keeps the rest, and a note under the parts shows that rest while the person types. A part with an empty Cuenta is saved too: the rest stays unclassified, and the row comes back with what each account has.
+- An account that takes only another currency shows "Monto en USD" after Cuenta (see "An account in another currency"). Such a row has no Regla, like a divided one.
 - After a save, the page goes back to Revisar with the rows left, or to the movements when no row is left.
 
 ### Guesses (`lib/suggestions.rb`, `app/suggest.rb`, `prompts/suggest/`)

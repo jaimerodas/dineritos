@@ -46,12 +46,24 @@ function showRest(row) {
   rest.querySelector('data').textContent = (Number(rest.dataset.whole) - taken)
     .toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+// Revisar: the amount in the currency of an account that does not take the row's (MetaSegura, in
+// USD). The field shows only for such an account, and it is empty until the person types.
+function showForeign(row) {
+  const field = row.querySelector('.foreign');
+  const currency = JSON.parse(row.closest('form').dataset.currencies)[row.querySelector('input.account').value.trim()];
+  field.hidden = !currency || currency === field.dataset.from;
+  field.placeholder = `Monto en ${currency}`;
+  field.setAttribute('aria-label', `Monto en ${currency} de ${field.dataset.of}`);
+}
 // Revisar: a suggested account goes into the Cuenta of its row. Dividir adds a part under the
 // fields of its row, from the row's <template>, and Quitar takes that part away.
 document.querySelector('form.review')?.addEventListener('click', (event) => {
   const row = event.target.closest('li');
   const guess = event.target.closest('button.guess');
-  if (guess) row.querySelector('input.account').value = guess.dataset.account;
+  if (guess) {
+    row.querySelector('input.account').value = guess.dataset.account;
+    showForeign(row);
+  }
   if (event.target.closest('button.divide')) {
     row.querySelector('.parts').append(row.querySelector('template').content.cloneNode(true));
     row.querySelector('.part:last-child input').focus();
@@ -65,9 +77,11 @@ document.querySelector('form.review')?.addEventListener('click', (event) => {
 });
 document.querySelector('form.review')?.addEventListener('input', (event) => {
   if (event.target.matches('.part .amount')) showRest(event.target.closest('li'));
+  if (event.target.matches('.account')) showForeign(event.target.closest('li'));
 });
 // A save that the server refused comes back with its parts.
 document.querySelectorAll('form.review li:has(.part)').forEach(showRest);
+document.querySelectorAll('form.review li').forEach(showForeign);
 // The Bandeja's sheets: a button with data-sheet opens its dialog, and Cancelar (data-close) closes it.
 // On the document, because poll.js replaces the list. Descartar (data-confirm) shows the button after
 // it, which discards. Closing resets the fields, as Cancelar promises, and asks again next time.
