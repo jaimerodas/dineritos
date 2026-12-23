@@ -10,9 +10,6 @@
   <main>
     <div class="account-head">
       <h1 class="crumbs"><% parents.each do |name, href| %><a href="<%= h(href) %>"><%= h(name) %></a> <span aria-hidden="true">›</span> <% end %><%= h(title) %></h1>
-      <% unless error || empty %>
-        <p class="worth-total"><span class="when"><%= short_month(Date.today) %></span> <span><data><%= datum(worth.total) %></data> MXN</span></p>
-      <% end %>
     </div>
 
     <% if error %>
@@ -20,20 +17,25 @@
     <% elsif empty %>
       <%= erb :_empty_ledger, layout: false %>
     <% else %>
-      <% if chart %>
-        <section class="chart worth" aria-label="Gráfica">
-          <script type="application/json" id="chart-data"><%= JSON.generate(chart).gsub('<', '\u003c') %></script>
-        </section>
-      <% end %>
-      <%# The legend, the way into each level and the amounts: charts.js writes those of the
-          month under the pointer, in the order of its bands, and the length of each bar. %>
-      <ul class="holdings">
-        <% worth.bands.each do |band| %>
-          <li class="slot-<%= band.slot %>">
-            <a href="<%= h(band_href(band, worth.slug)) %>"><span><%= h(band.name) %></span> <data><%= datum(band.values.last) %></data></a>
-          </li>
-        <% end %>
-      </ul>
+      <section class="chart worth" aria-label="Gráfica">
+        <p class="worth-total"><span class="when"><%= short_month(Date.today) %></span> <data><%= datum(worth.total) %></data></p>
+        <% if chart %><script type="application/json" id="chart-data"><%= JSON.generate(chart).gsub('<', '\u003c') %></script><% end %>
+      </section>
+      <%# The legend, the way into each level and the amounts: charts.js writes those of the month
+          that the person picks, in the order of its bands, and draws the scale and the bars. %>
+      <div class="holdings">
+        <div class="scale" aria-hidden="true"></div>
+        <ul>
+          <% worth.bands.each do |band| %>
+            <li class="slot-<%= band.slot %>">
+              <a href="<%= h(band_href(band, worth.slug)) %>"><%= h(band.name) %></a>
+              <data><%= datum(band.values.last) %></data>
+              <span class="track" aria-hidden="true"><span></span></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      <p class="note">Todas las cantidades están en MXN.</p>
       <% unless worth.unpriced.empty? %>
         <p class="note">Sin precio en pesos, y por eso fuera de la suma: <%= h(worth.unpriced.join(', ')) %>.</p>
       <% end %>

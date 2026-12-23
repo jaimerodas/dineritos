@@ -689,11 +689,11 @@ body:has(.printed) { background: var(--gutter-bg); }
 .chart.sankey a[href]:is(:hover, :focus-visible) .label { fill: var(--accent); }
 
 /* Patrimonio: the bands in the colors of Dineritos. The first 11 are the ones of its chart: 11 even
-   steps of d3's rainbow, at 80% over its grey page, in an order that keeps neighbours apart. The next
-   11 are half a step on, and the last two a quarter. A slot never changes, so a new account moves no
-   other's color. After the 24th, a band is grey. The text on a bar is at least 4.5:1 on every one:
-   that takes black on the purples, and 45% on the dark ground. */
-[class*="slot-"] { --tone: var(--muted); --band: light-dark(color-mix(in srgb, var(--tone) 80%, #e9edef), color-mix(in srgb, var(--tone) 45%, var(--bg))); }
+   steps of d3's rainbow, at 80% over its grey page (60% on the dark ground), in an order that keeps
+   neighbours apart. The next 11 are half a step on, and the last two a quarter. A slot never changes,
+   so a new account moves no other's color. After the 24th, a band is grey. No text stands on them:
+   it cannot be read on all of them. */
+[class*="slot-"] { --tone: var(--muted); --band: light-dark(color-mix(in srgb, var(--tone) 80%, #e9edef), color-mix(in srgb, var(--tone) 60%, var(--bg))); }
 .slot-0 { --tone: #ff6956; } .slot-1 { --tone: #19d3b5; } .slot-2 { --tone: #5069d9; }
 .slot-3 { --tone: #b83cb0; } .slot-4 { --tone: #c4d93e; } .slot-5 { --tone: #f59f30; }
 .slot-6 { --tone: #29a0dd; } .slot-7 { --tone: #f6478d; } .slot-8 { --tone: #6e40aa; }
@@ -702,30 +702,47 @@ body:has(.printed) { background: var(--gutter-bg); }
 .slot-15 { --tone: #aff05b; } .slot-16 { --tone: #ddbd30; } .slot-17 { --tone: #3c84e1; }
 .slot-18 { --tone: #ff5572; } .slot-19 { --tone: #923db3; } .slot-20 { --tone: #22e597; }
 .slot-21 { --tone: #5af663; } .slot-22 { --tone: #ff7549; } .slot-23 { --tone: #1ac7c2; }
-.chart.worth { border-bottom: 0; }
+.chart.worth { border-bottom: 0; padding-bottom: 0; }
 /* A finger picks the month, and still scrolls the page up and down. */
 .chart.worth svg { touch-action: pan-y; }
 .chart .band path { fill: var(--band); stroke: var(--bg); }
-.chart .cursor { stroke: var(--ink); }
-.chart .dot { fill: var(--ink); stroke: var(--bg); stroke-width: 1.5px; }
-.chart.worth :is(.balance, .cursor, .dot) { pointer-events: none; }
+.chart .cursor { stroke: var(--ink); stroke-width: 1.5px; }
+.chart .dot { fill: var(--ink); stroke: var(--bg); stroke-width: 2px; }
+.chart.worth :is(.cursor, .dot, .zero) { pointer-events: none; }
+.chart.worth :is(.zero, .ticks) { stroke: var(--muted); }
+.chart .month-name { fill: var(--muted); text-anchor: middle; }
+.chart .month-name.picked { fill: var(--ink); font-weight: 600; }
+/* The month and its net stand in the strip that the chart keeps clear over its bars, with the two
+   buttons of the window at the right. */
+.worth-total { position: absolute; top: 0.75rem; left: 0; display: grid; margin: 0; color: var(--muted); pointer-events: none; }
+.worth-total data { font-size: 2.75rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.worth-total:only-child { position: static; }
+.chart.worth > button { position: absolute; top: 1.25rem; right: 0; display: grid; place-content: center; width: 2.75rem; height: 2.75rem; padding: 0 0 0.25rem; border-color: var(--rule); font-size: 1.5rem; line-height: 1; }
+.chart.worth > button:disabled { color: var(--rule); background: none; cursor: default; }
+.chart.worth > button:has(+ button) { right: 3.25rem; }
 .crumbs span { color: var(--muted); font-weight: 400; }
 .crumbs a { text-decoration: none; }
 .crumbs a:hover { text-decoration: underline; }
-/* The figure of the page: the month over the total, which is bigger than the title. */
-.worth-total { display: grid; justify-items: end; margin: 0 0 0 auto; color: var(--muted); }
-.worth-total data { font-family: var(--mono); font-size: 2.25rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
-/* A row is a bar with its name and its amount on it, all from the same edge, so that they stay put
-   while the bar grows. A short bar ends under them. */
-.holdings { margin: 1rem 0 2rem; padding: 0; list-style: none; border-left: 1px solid var(--muted); }
-.holdings li { position: relative; margin-bottom: 0.25rem; }
-.holdings li.over { background: var(--gutter-alt); }
-.holdings li::before { content: ""; position: absolute; inset-block: 0; left: 0; width: var(--share, 0); background: var(--band); }
-.holdings a { position: relative; display: grid; padding: 0.375rem 0.75rem; font-size: 0.9375rem; line-height: 1.3; color: light-dark(#000000, var(--ink)); text-decoration: none; overflow-wrap: anywhere; }
-.holdings a:hover span { text-decoration: underline; }
-.holdings data { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* The list: the name over the amount, then the bar on one scale whose lines run down all the rows. A
+   debt grows to the left of the zero. */
+.holdings { display: grid; grid-template: 1.5rem auto / fit-content(40%) minmax(0, 1fr); column-gap: 1.5rem; margin-block: 1.5rem 1rem; }
+.holdings .scale { grid-area: 1 / 2 / 3 / 3; position: relative; }
+.holdings .scale span { position: absolute; inset-block: 0; width: 0; display: flex; justify-content: center; font-family: var(--mono); font-size: 0.75rem; line-height: 1; color: var(--muted); }
+.holdings .scale span::after { content: ""; position: absolute; inset: 1.25rem auto 0 0; border-left: 1px solid var(--rule); }
+.holdings .scale span.zero::after { border-color: var(--muted); }
+.holdings ul { grid-area: 2 / 1 / 3 / -1; display: grid; grid-template-columns: subgrid; margin: 0; padding: 0; list-style: none; }
+.holdings li { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-content: center; min-height: 2.75rem; font-size: 0.875rem; line-height: 1.25; }
+.holdings a { text-decoration: none; overflow-wrap: anywhere; }
+/* The link takes the whole row. */
+.holdings a::after { content: ""; position: absolute; inset: 0; }
+.holdings li:is(.over, :hover) a { text-decoration: underline; }
+.holdings data { grid-column: 1; font-family: var(--mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.holdings .track { grid-area: 1 / 2 / 3 / 3; position: relative; }
+.holdings .track span { position: absolute; inset-block: 0; background: var(--band); }
 @media (max-width: 40rem) {
-  .worth-total { justify-items: start; margin-left: 0; flex-basis: 100%; }
+  .worth-total data { font-size: 2.125rem; }
+  .chart.worth .month-name { font-size: 0.6875rem; }
+  .holdings { column-gap: 1rem; }
 }
 
 /* Login: the wordmark alone, yellow on its cobalt block, as in the header. The block is as wide
