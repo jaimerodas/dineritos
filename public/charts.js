@@ -12,6 +12,8 @@ const query = new URLSearchParams(location.search);
 // The journal of this ledger, under the prefix that _head.erb puts in its meta tag.
 const journal = `${document.querySelector('meta[name="ledger-root"]').content}/journal`;
 let width;
+// What the person chose on the chart: a redraw starts from it.
+const chosen = {};
 const height = 200;
 const parse = d3.utcParse('%Y-%m-%d');
 const from = parse(data.period?.from);
@@ -64,7 +66,7 @@ const fill = () => Math.max(320, window.innerHeight - section.getBoundingClientR
 function figure(currency, h = height) {
   const fig = d3.select(section).append('figure');
   if (currencies.length > 1) fig.append('figcaption').text(currency);
-  return fig.append('svg').attr('viewBox', [0, 0, width, h]);
+  return fig.append('svg').attr('viewBox', [0, 0, width, h]).attr('height', h);
 }
 
 // Histogram. Finest first; a bucket is offered only when it is finer than the
@@ -134,13 +136,13 @@ function drawHistory(by) {
 
 function history() {
   const options = FINER[data.period.resolution];
-  let by = DEFAULT[data.period.resolution];
+  let by = chosen.by ?? DEFAULT[data.period.resolution];
   if (options.length > 1) {
     const nav = d3.select(section).insert('nav', ':first-child').attr('class', 'tabs').attr('aria-label', 'Agrupar por');
     const buttons = nav.selectAll('button').data(options).join('button').attr('type', 'button')
       .attr('aria-pressed', (name) => name === by).text((name) => BUCKETS[name].label);
     buttons.on('click', (_, name) => {
-      by = name;
+      by = chosen.by = name;
       buttons.attr('aria-pressed', (other) => other === by);
       drawHistory(by);
     });
@@ -360,6 +362,7 @@ function icicle() {
   // and a line shows only where the cell is tall enough for it.
   function show(p, duration) {
     focus = p;
+    chosen.focus = p.id;
     root.each((d) => {
       d.to = { top: ((d.x0 - p.x0) / (p.x1 - p.x0)) * height, bottom: ((d.x1 - p.x0) / (p.x1 - p.x0)) * height, left: d.y0 - p.y0 };
     });
@@ -374,7 +377,7 @@ function icicle() {
     const p = d === focus ? d.parent : d;
     if (p) show(p, motion);
   }
-  show(root, 0);
+  show(root.find((d) => d.id === chosen.focus) ?? root, 0);
 }
 
 // Patrimonio. One stacked bar per month, the debts under zero, through a window of 12 months that the
@@ -406,7 +409,7 @@ function worth() {
   // Bienes, when there is something else to see. `shown` goes from 1 to 0 as it leaves: each frame is
   // the page with that part of it, on scales that are that far from the ones without it.
   const goods = data.bands.length > 1 && data.bands.find((b) => b.key === 'bienes');
-  let shown = 1;
+  let shown = chosen.noGoods ? 0 : 1;
   const value = (b, i) => (b === goods ? b.values[i] * shown : b.values[i]);
   // Of the chart (y) and of the list (x, in percent), each with its marks.
   const across = Math.max(2, Math.floor(document.querySelector('.holdings .scale').clientWidth / 90));
@@ -448,14 +451,15 @@ function worth() {
   const cursor = strip.append('line').attr('class', 'cursor').attr('y1', margin.top - 8).attr('y2', h - margin.bottom);
   const dot = strip.append('circle').attr('class', 'dot').attr('r', 5);
 
-  const list = d3.select('.holdings');
+  // A redraw stops the animation of Bienes, which takes this class off at its end.
+  const list = d3.select('.holdings').classed('moving', false);
   const rows = list.selectAll('li').data(data.bands).classed('goods', (b) => b === goods).style('--tone', tone);
   const steps = list.select('.scale').selectAll('span').data(marks('xMarks')).join('span')
     .classed('zero', (v) => v === 0).text(short);
   const total = d3.select('.worth-total');
   const controls = d3.select(section).append('div').attr('class', 'window');
   const label = goods && controls.append('label');
-  const box = goods && label.append('input').attr('type', 'checkbox').property('checked', true).on('change', toggle);
+  const box = goods && label.append('input').attr('type', 'checkbox').property('checked', !chosen.noGoods).on('change', toggle);
   if (goods) label.append('span').text(goods.name);
 
   // The total counts to its new figure, as long as the bars of the list take. On its way to one
@@ -475,7 +479,7 @@ function worth() {
 
   let picked;
   function pick(i, band, duration = still ? 0 : 200) {
-    picked = i;
+    picked = chosen.picked = i;
     const net = d3.sum(data.bands, (b) => value(b, i));
     count(net, duration);
     total.select('.when').text(`${month(dates[i])} ${year(dates[i])}${!box || box.property('checked') ? '' : `, sin ${goods.name.toLowerCase()}`}`);
@@ -502,7 +506,8 @@ function worth() {
   }
 
   function toggle() {
-    const way = d3.interpolateNumber(shown, +box.property('checked'));
+    chosen.noGoods = !box.property('checked');
+    const way = d3.interpolateNumber(shown, +!chosen.noGoods);
     // The bars of the list follow the frames, and not their own transition.
     list.classed('moving', true);
     d3.select(section).transition().duration(motion)
@@ -518,7 +523,7 @@ function worth() {
     .attr('aria-label', label).attr('title', label).text(text).on('click', () => slide(start + by, motion));
   const buttons = end > 0 ? [button('Seis meses antes', '‹', -STEP), button('Seis meses después', '›', STEP)] : [];
   function slide(to, duration) {
-    start = within(to, 0, end);
+    start = chosen.start = within(to, 0, end);
     strip.transition().duration(duration).attr('transform', `translate(${-start * slot},0)`);
     buttons.forEach((b, k) => b.property('disabled', start === (k ? end : 0)));
     hideTip();
@@ -541,20 +546,31 @@ function worth() {
 
   // The picked month goes along to the next level, in the hash of its link.
   const asked = data.dates.findIndex((d) => location.hash === `#${d.slice(0, 7)}`);
-  picked = asked < 0 ? last : asked;
+  picked = chosen.picked ?? (asked < 0 ? last : asked);
   draw();
   // The newest window that the buttons reach and that holds it.
-  slide(end - Math.max(0, Math.ceil((end - picked) / STEP)) * STEP, 0);
+  slide(chosen.start ?? end - Math.max(0, Math.ceil((end - picked) / STEP)) * STEP, 0);
   d3.selectAll('.crumbs a, .holdings a, .band[href]').on('click', function () {
     const href = this.getAttribute('href').split('#')[0];
     this.setAttribute('href', picked === last ? href : `${href}#${data.dates[picked].slice(0, 7)}`);
   });
 }
 
-// Drawn once the stylesheet is in, so the block's width is the laid-out one, not the unstyled page.
 function draw() {
   width = section.clientWidth;
+  hideTip();
+  // An animation of the old drawing would go on over the new one.
+  d3.select(section).interrupt().selectAll('figure, nav, .window').remove();
   const charts = { sankey, icicle, history, balance, worth };
   (charts[data.chart] ?? tree)(data.chart);
+  // A transition of 0 ms waits for the next frame, and this one would show its start.
+  d3.timerFlush();
 }
-if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);
+// Again each time the width changes, with the window or while the menu slides. The observer answers
+// before the frame is painted. The height does not count: a phone changes it as the page scrolls.
+function follow() {
+  draw();
+  new ResizeObserver(() => { if (section.clientWidth && section.clientWidth !== width) draw(); }).observe(section);
+}
+// Drawn once the stylesheet is in, so the block's width is the laid-out one, not the unstyled page.
+if (document.readyState === 'complete') follow(); else window.addEventListener('load', follow);

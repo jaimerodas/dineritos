@@ -39,7 +39,7 @@ The user designed it in December 2026, in rounds. The groups Finanzas and Docume
 - The wordmark is not a link: it was one, under the arrow, and two controls in one line looked wrong. Dashboard goes to the same page.
 - A count that is only transparent still takes clicks, so the one that does not show is `visibility: hidden`, not only transparent. It follows the class of `<html>`, not `aria-expanded`, which is set after the first paint and made it flash.
 - The red counts are things to do: `Dashboard#to_do` (a statement missing, failed or to review, and the uploads that wait) and the errors. Subidas has the uploads again, so the button leaves that count out of its sum. A failed balance is in Errores, and the transfers are only on the page, because they need a query. They read every statement of two periods on each page, 4.6 ms on the real ledger. When an account or a statement is broken, the menu shows no counts, because it is also on the page that repairs it (`waiting_counts`).
-- The width of `main` changes with the menu, and the charts measure it only when the page loads. They do not redraw yet.
+- The width of `main` changes with the menu, and the charts follow it (see Charts).
 
 ## Statuses, polling and tables
 
