@@ -46,7 +46,7 @@
   <%= head("#{party} · Facturas") %>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main class="document">
     <div class="account-nav"><a href="<%= h(list_path(row['year'], **keep)) %>">‹ Documentos de <%= row['year'] %></a><nav class="tabs" aria-label="Documento"><span class="period"><%= step.(around[:earlier], 'Anterior', '&lsaquo;') %><%= step.(around[:later], 'Siguiente', '&rsaquo;') %></span><% if detail %><a href="<%= ledger_path("/facturas/#{row['uuid']}/impresa") %>">Imprimir</a><% end %><a href="<%= ledger_path("/facturas/#{row['uuid']}/xml") %>">XML</a></nav></div>
     <header class="page-head">

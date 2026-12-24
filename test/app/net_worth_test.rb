@@ -63,7 +63,7 @@ class NetWorthPageTest < Minitest::Test
     assert_equal(%w[efectivo inversiones deudas], chart['bands'].map { |band| band['key'] })
     assert_equal Date.today.iso8601, chart['dates'].last
     assert_equal chart['dates'].size, chart['bands'].first['values'].size
-    assert_includes body, %(<a href="#{LEDGER_ROOT}/patrimonio" aria-current="page">Patrimonio</a>)
+    assert_includes body, %(<a href="#{LEDGER_ROOT}/reports/balance" aria-current="page">Balance general</a>)
     assert_ledger_links(body)
   end
 

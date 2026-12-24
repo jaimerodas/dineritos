@@ -5,7 +5,7 @@
   <script src="/reports.js" defer></script>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <h1>Configuración del ledger</h1>
     <% if error %>
@@ -55,6 +55,11 @@
 
     <h2>API</h2>
     <p class="files"><a href="<%= ledger_path('/tokens') %>">Tokens de la API</a></p>
+
+    <h2>Fuera de este ledger</h2>
+    <p class="files"><a href="/profile">Mi cuenta</a></p>
+    <p class="files"><a href="/ledgers/new">Nuevo ledger</a></p>
+    <% if env['dineritos.user']&.admin? %><p class="files"><a href="/admin">Usuarios</a></p><% end %>
   </main>
 </body>
 </html>

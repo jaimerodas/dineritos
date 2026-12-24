@@ -10,7 +10,7 @@ paths:
 
 # Patrimonio (`/patrimonio`, `app/net_worth.rb`, `lib/net_worth.rb`)
 
-What the person has and owes, month by month: a chart of stacked bars, and under it one row for each band. It is a section of its own at the top, and not a report, because it answers "how am I doing" and not "what happened in this period". It may become the home page.
+What the person has and owes, month by month: a chart of stacked bars, and under it one row for each band. It has its own page, which the tabs of Balance general open (the user asked, December 2026: a chart of the balance sheet, too big for one tab). It is not a report, because it answers "how am I doing" and not "what happened in this period". It may become the home page.
 
 - The dates are the last day of each closed month after the month of the first transaction, and today. The first month is left out because only some accounts are in the ledger then, and the rest look like growth (the user asked, December 2026). It goes back ten years at most, because each date is a query and a typo in a year would ask for thousands. Each date is one `Reports.worth`. The total of a date is the "Patrimonio neto" of Balance general on that day (checked for each month of the user's ledger in December 2026).
 - Everything comes from the ledger. The user does not want balances typed by hand, nor the history of the first Dineritos (the Rails app that this one replaced, repo `dineritos-rails`) in here.

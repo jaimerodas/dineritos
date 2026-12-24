@@ -44,6 +44,7 @@
     <a href="<%= here %>?<%= h(report_query(period, mxn: true, chart: (params[:chart] unless diagram))) %>"<% if mxn? && !diagram? %> aria-current="true"<% end %>>MXN</a>
     <a href="<%= here %>?<%= h(report_query(period, mxn: false, chart: (params[:chart] unless diagram))) %>"<% unless mxn? %> aria-current="true"<% end %>>Por moneda</a>
     <% if diagram %><a href="<%= here %>?<%= h(report_query(period, mxn: true, chart: diagram)) %>"<% if diagram? %> aria-current="true"<% end %>>Diagrama</a><% end %>
+    <% if path == '/reports/balance' %><a href="<%= h(ledger_path('/patrimonio')) %>">Patrimonio</a><% end %>
   </nav>
 </div>
 <% if params[:pull] == 'ok' %>

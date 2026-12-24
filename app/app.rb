@@ -98,11 +98,6 @@ module Dineritos
         erb :_head, layout: false, locals: { title: title, refresh: refresh }
       end
 
-      # The header every page shares: wordmark and the two sections.
-      def topbar
-        erb :_topbar, layout: false
-      end
-
       # A path of this App in the current ledger: '/accounts' → '/l/<id>/accounts'. The
       # static files and Login's /logout live outside the ledger, so they do not use it.
       def ledger_path(path) = "#{request.script_name}#{path}"
@@ -211,10 +206,7 @@ module Dineritos
     end
 
     get '/' do
-      # jobs.all is newest first, so uniq keeps the newest job of each label: a retry hides the failure.
-      jobs = self.class.jobs.all.uniq(&:label).to_h { |job| [job.label, job] }
-      erb :dashboard, locals: { dashboard: Dashboard.new(jobs: jobs, errors: ledger_errors), waiting: inbox_rows.size,
-                                transfers: unmatched_transfers }
+      erb :dashboard, locals: { waiting: inbox_rows.size, transfers: unmatched_transfers }
     end
 
     get '/jobs' do
@@ -245,6 +237,7 @@ module Dineritos
 end
 
 # Each file reopens App with the routes of one page, so app.rb stays a table of contents.
+require_relative 'menu'
 require_relative 'uploads'
 require_relative 'statements'
 require_relative 'review'

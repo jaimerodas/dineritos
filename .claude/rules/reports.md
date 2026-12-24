@@ -32,7 +32,7 @@ Each ledger is the data of its owner, so rledger runs only after `LedgerFiles.al
 - It raises `LedgerFiles::Unsafe` when an `include`, a `document`, or `option "documents"` resolves outside the real path of the ledger. It also raises when a `plugin` is not the whole name of a built-in plugin of rledger 0.25, or is `document_discovery`, which lists the directories in its config. rledger 0.25 reads any other name with a dot (`x.zerosum`) as a Python file: it downloads a Python runtime and runs the file. 0.24 looked at the last segment only.
 - The regexes match more than rledger follows. Its parser skips what it does not know, so `include ! "../../other/repo/main.beancount"` read another ledger on 0.24, and an `include` after a CR did on 0.25 (found and closed in December 2026). So any text may stand between the words, and a string may hold a newline. Before a new version of rledger, run random lines with a target outside the ledger through the new binary: each one that it follows must raise `Unsafe`.
 - A glob include with `[ ] { }`, or any path with `\`, is refused. Ruby's `Dir.glob` reads those characters in another way than rledger's glob, so the walk could check other files than rledger reads.
-- `Reports.run` turns `Unsafe` into a `Reports::Error`. `Reports.check` returns it as one `UNSAFE` error at the line to fix, so the badge and the editors show it, and an edit can repair the ledger.
+- `Reports.run` turns `Unsafe` into a `Reports::Error`. `Reports.check` returns it as one `UNSAFE` error at the line to fix, so the menu and the editors show it, and an edit can repair the ledger.
 - It refuses a ledger with more than 4 MB of text (`LedgerFiles::MAX_BYTES`), and counts each file before it reads it. rledger 0.25 needs about 11 MB of memory for each MB of text, plus 10 MB (measured on 0.75 and 4 MB ledgers; 0.24 needed twice that). The user's ledger is 0.74 MB.
 - On the real ledger (150 files), a walk takes 8 to 9 ms. There is no cache, because the stamp of `ledger_errors` sees only `.beancount` files.
 - `Reports.safe_capture` holds the ledger's lock from the walk through the rledger run, so no pull or write lands in between.
@@ -94,6 +94,6 @@ Each report has a third tab, Diagrama, in MXN only (`App::DIAGRAMS`). It replace
 
 ## Errors (`app/errors.rb`)
 
-`Reports.check` runs `rledger check -f json` and keeps each error once, with its code, message, file, first line and end line. `App.ledger_errors` caches the result by the mtime of every `.beancount` file. On the real ledger, the scan takes 3 ms, and the check takes 46 ms and a 20 MB child process. The topbar badge, the journal, the editors and `/errors` all read it.
+`Reports.check` runs `rledger check -f json` and keeps each error once, with its code, message, file, first line and end line. `App.ledger_errors` caches the result by the mtime of every `.beancount` file. On the real ledger, the scan takes 3 ms, and the check takes 46 ms and a 20 MB child process. The count of Errores in the menu, the journal, the editors and `/errors` all read it.
 
 A failed balance (`E2001`) shows in Spanish with the gap. It links to the journal of its account for the year of the day before the balance. A balance counts what came before its date, and that year also holds the last good balance.

@@ -36,13 +36,17 @@ module Dineritos
     # ponytail: no cache. Counting the rows reads every statement of the two periods: 4.6 ms for
     # the 13 statements of the real ledger (November 2026).
     def rows
-      AccountConfig.active.map do |account, config|
+      @rows ||= AccountConfig.active.map do |account, config|
         row = Row.new(account:, cutoff_day: config['cutoff_day'], balance_errors: balance_errors(account, config),
                       unclassified: periods.to_h { |period| [period, Dashboard.unclassified(account, period)] }.compact)
         row.statuses = periods.to_h { |period| [period, status_for(row, period)] }
         row
       end
     end
+
+    # The statements that wait for the person: missing, or with rows for Revisar. A failed corrida
+    # is in the Bandeja, and a failed balance is an error of the ledger, and each has its count.
+    def to_do = rows.sum { |row| row.statuses.values.count { |status| %i[missing review].include?(status) } }
 
     # A day inside the period of the newest statement that has closed by `today`, for an
     # account that closes on `day` of each month (nil or 31 for the last day). A statement

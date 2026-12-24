@@ -192,7 +192,7 @@ ejemplo la app de tu banco. El PDF espera en la Bandeja hasta que lo
 confirmas, salvo el estado de cuenta que la cuenta espera (ver
 [Sin confirmar](#sin-confirmar)).
 
-1. En la app, abre el ledger, luego el menú con su nombre → "Configuración" → "Tokens de la API", y crea
+1. En la app, abre el ledger, luego "Configuración" → "Tokens de la API", y crea
    un token que sirve para "Subir estados de cuenta". La página muestra el token una sola vez: cópialo.
 2. En la app Atajos, crea un atajo que recibe PDF de la hoja de compartir.
    Para cada PDF, el atajo hace este request con la acción "Obtener
@@ -297,7 +297,7 @@ Las herramientas:
 
 Los datos de una cuenta llegan hasta el cierre de su último estado de cuenta,
 no hasta hoy. Las cifras de `resultados` y de `balance` son las mismas que las
-de Reportes. Lo que Claude lee pasa por Anthropic: aplican los ajustes de
+de los reportes. Lo que Claude lee pasa por Anthropic: aplican los ajustes de
 privacidad de tu cuenta de Claude.
 
 ## Bajar tus facturas del SAT

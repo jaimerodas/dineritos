@@ -29,7 +29,7 @@
   <script src="/reports.js" defer></script>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <%= erb :_facturas_head, layout: false, locals: { years: years, year: year, keep: {}, party: nil } %>
     <% if summary && summary.to_h.values.all?(&:empty?) %>

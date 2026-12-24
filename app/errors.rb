@@ -2,7 +2,7 @@
 
 module Dineritos
   # What `rledger check` says about the ledger: the red lines of the editors, and
-  # what the badge, the error page and the journal read. Reopens App.
+  # what the menu, the error page and the journal read. Reopens App.
   class App
     # The message of a failed balance (E2001), as rledger writes it.
     BALANCE_FAILED = /\ABalance failed for (?<account>\S+): expected (?<expected>\S+) (?<currency>\S+), got (?<got>\S+)/

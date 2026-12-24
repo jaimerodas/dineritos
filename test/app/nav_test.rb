@@ -3,7 +3,7 @@
 require 'test_helper'
 require 'rack/test'
 
-# The topbar's four sections and the secondary nav of Estados.
+# The menu and the secondary nav of Cuentas.
 class NavTest < Minitest::Test
   include Rack::Test::Methods
   include TestHelpers
@@ -34,17 +34,18 @@ class NavTest < Minitest::Test
     Dineritos::App.inbox = nil
   end
 
-  SECTIONS = %w[/ /upload /inbox /jobs /accounts /accounts/new /accounts/AMEX /accounts/AMEX/2608
-                /accounts/AMEX/config /accounts/AMEX/rules].to_h { |p| [p, 'Estados de cuenta'] }.freeze
+  PAGES = { '/' => %w[Dashboard /], '/upload' => %w[Subidas /inbox], '/inbox' => %w[Subidas /inbox],
+            '/jobs' => %w[Subidas /inbox] }.merge(
+              %w[/accounts /accounts/new /accounts/AMEX /accounts/AMEX/2608 /accounts/AMEX/config
+                 /accounts/AMEX/rules].to_h { |path| [path, %w[Cuentas /accounts]] }
+            ).freeze
 
-  HREFS = { 'Estados de cuenta' => '/', 'Reportes' => '/reports' }.freeze
-
-  def test_topbar_marks_the_section_of_each_page
-    SECTIONS.each do |path, section|
+  def test_menu_marks_the_entry_of_each_page
+    PAGES.each do |path, (name, href)|
       get path
 
       assert_equal 200, last_response.status, path
-      assert_includes last_response.body, %(<a href="#{HREFS[section]}" aria-current="page">#{section}</a>), path
+      assert_match(/<a href="#{href}" aria-current="page">#{name}\b/, last_response.body, path)
       assert_equal 1, last_response.body.scan('aria-current="page"').size, path
     end
   end
@@ -57,7 +58,7 @@ class NavTest < Minitest::Test
 
     get '/'
 
-    assert_includes last_response.body, '<a class="brand" href="/">Casa &lt;Rodas&gt;</a>'
+    assert_match %r{<p class="brand">.*<span>Casa &lt;Rodas&gt;</span></p>}, last_response.body
     assert_includes last_response.body, '<title>Casa &lt;Rodas&gt;</title>'
     refute_includes last_response.body, 'Del archivo'
   end
@@ -86,14 +87,14 @@ class NavTest < Minitest::Test
   end
 
   # Under /l/<id>/ each link carries the prefix, while the marks still compare the plain path.
-  def test_topbar_and_title_row_link_inside_the_ledger
+  def test_menu_and_title_row_link_inside_the_ledger
     Dineritos::App.reports = OneError.new
     get '/accounts/new', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
     body = last_response.body
-    assert_includes body, %(<a class="brand" href="#{LEDGER_ROOT}/">)
-    assert_includes body, %(<a class="errors" href="#{LEDGER_ROOT}/errors")
-    assert_includes body, %(<a href="#{LEDGER_ROOT}/" aria-current="page">Estados de cuenta</a>)
+    assert_includes body, %(<a href="#{LEDGER_ROOT}/">Dashboard)
+    assert_includes body, %(<a href="#{LEDGER_ROOT}/errors">Errores)
+    assert_includes body, %(<a href="#{LEDGER_ROOT}/accounts" aria-current="page">Cuentas</a>)
     assert_includes body, %(<a href="#{LEDGER_ROOT}/accounts" aria-current="true">Cuentas</a>)
     assert_includes body, '<form method="post" action="/logout">'
     assert_ledger_links(body)
@@ -117,21 +118,14 @@ class NavTest < Minitest::Test
     refute_includes last_response.body, '<table'
   end
 
-  def test_topbar_has_four_sections
-    get '/'
-
-    nav = last_response.body[%r{<nav aria-label="Secciones">.*?</nav>}m]
-    assert_equal ['Patrimonio', 'Estados de cuenta', 'Reportes', 'Facturas'], nav.scan(%r{>([^<]+)</a>}).flatten
-  end
-
-  # The menu: a generic name, because the wordmark already names the ledger and a name can
-  # be long; the settings, a new ledger and Salir, so the header fits on a phone.
-  def test_ledger_menu_has_the_settings_a_new_ledger_and_salir
+  # The dividers are words, not links.
+  def test_menu_has_its_groups_the_settings_and_salir
     get '/accounts', {}, 'SCRIPT_NAME' => LEDGER_ROOT, 'dineritos.user' => owner
 
-    assert_includes menu, '<summary>Opciones</summary>'
-    assert_includes menu, %(<a href="#{LEDGER_ROOT}/ledger">Configuración</a>)
-    assert_includes menu, '<a href="/ledgers/new">Nuevo ledger</a>'
+    words = menu.scan(/<(?:p|a href="[^"]+"(?: aria-current="page")?|button type="submit")>([^<]+)/)
+    assert_equal ['Dashboard', 'Finanzas', 'Estado de resultados', 'Balance general', 'Diario', 'Facturas',
+                  'Documentos', 'Cuentas', 'Subidas', 'Configuración', 'Salir'], words.flatten.map(&:strip)
+    assert_equal %w[Finanzas Documentos], menu.scan(%r{<p>(.*?)</p>}).flatten
     assert_includes menu, '<form method="post" action="/logout">'
     assert_equal 1, last_response.body.scan('action="/logout"').size, 'Salir only in the menu'
     refute_includes menu, 'href="/l/test/"', 'one ledger: nothing to switch to'
@@ -151,34 +145,64 @@ class NavTest < Minitest::Test
     assert_includes menu, %(<a href="/ledgers/#{unconnected.id}/connect">Mío</a>)
   end
 
+  # The button has the sum, and each count is beside its name.
+  def test_menu_counts_what_waits
+    get '/'
+    waiting = last_response.body.scan('class="status missing"').size
+
+    assert_operator waiting, :>, 0, 'the statement of a month is missing'
+    assert_includes menu, %(Dashboard <span class="count">#{waiting}</span>)
+    refute_includes menu, 'Errores'
+
+    Dineritos::App.reports = OneError.new
+    Dineritos::App.inbox.add(__FILE__, 'x.pdf')
+    get '/jobs'
+
+    assert_includes menu, 'Subidas <span class="count">1</span>'
+    assert_includes menu, 'Errores <span class="count">1</span>'
+    assert_match %r{class="burger".*?</svg>\s*<span class="count">#{waiting + 2}</span>}m, last_response.body
+  ensure
+    Dineritos::App.reports = nil
+  end
+
+  # The menu reads each account and statement on each page, and one that is broken must not take
+  # down the page that repairs it.
+  def test_a_broken_account_leaves_the_menu_without_counts
+    File.write(File.join(@dir, 'config', 'accounts.yaml'), "AMEX:\n  cutoff_day: fin\n")
+
+    ['/accounts/yaml', '/ledger', '/errors'].each do |path|
+      _, log = capture_io { get path }
+
+      assert_equal 200, last_response.status, path
+      assert_match(/menú/, log)
+      refute_includes menu, 'class="count"'
+    end
+  end
+
   def test_ledger_menu_marks_the_settings_page
     get '/ledger', {}, 'dineritos.user' => owner
 
     assert_includes menu, '<a href="/ledger" aria-current="page">Configuración</a>'
   end
 
-  def test_ledger_menu_has_admin_only_for_an_admin
-    get '/', {}, 'dineritos.user' => owner
-    assert_includes menu, '<a href="/admin">Usuarios</a>'
+  # The pages outside the ledger are a click away, on its settings page.
+  def test_settings_lead_to_the_profile_a_new_ledger_and_the_users_for_an_admin
+    get '/ledger', {}, 'dineritos.user' => owner
+    { '/profile' => 'Mi cuenta', '/ledgers/new' => 'Nuevo ledger', '/admin' => 'Usuarios' }.each do |href, label|
+      assert_includes last_response.body, %(<a href="#{href}">#{label}</a>)
+    end
 
-    get '/', {}, 'dineritos.user' => owner.with(role: 'user')
+    get '/ledger', {}, 'dineritos.user' => owner.with(role: 'user')
     refute_includes last_response.body, 'href="/admin"'
   end
 
-  def test_dashboard_is_recientes_with_its_peers_beside_it_and_the_upload_cta
+  def test_dashboard_is_recientes_with_its_peers_beside_it_and_the_upload
     get '/'
 
     nav = last_response.body[%r{<nav aria-label="Estados de cuenta">.*?</nav>}m]
     assert_equal ['<h1>Recientes</h1>', '<a href="/accounts">Cuentas</a>', '<a href="/jobs">Bitácora</a>'],
                  nav.scan(%r{<h1>.*?</h1>|<a href.*?</a>})
-    assert_includes last_response.body, '<a class="button primary" href="/upload">Subir estado de cuenta</a>'
-  end
-
-  # Yellow is the one main action of a page, so off Recientes the upload is a plain button: on
-  # Revisar it would sit beside a yellow Guardar.
-  def test_upload_is_yellow_only_on_recientes
-    get '/jobs'
-
+    # Never yellow: the PDFs come from the Shortcut of the phone.
     assert_includes last_response.body, '<a class="button" href="/upload">Subir estado de cuenta</a>'
   end
 
@@ -260,7 +284,7 @@ class NavTest < Minitest::Test
       assert_includes body, '<div class="account-nav"><a href="/accounts">‹ Cuentas</a>', path
       refute_includes body, 'Subir estado de cuenta', path
       assert_includes body, %(<a href="#{TAB_HREFS[tab]}" aria-current="true">#{tab}</a>), path
-      # The topbar's section and the account's tab; a statement's own views are a level below.
+      # The entry of the menu and the account's tab; a statement's own views are a level below.
       assert_equal 2, body.sub(%r{<nav [^>]*"Vistas">.*?</nav>}m, '').scan('aria-current=').size, path
     end
   end
@@ -295,5 +319,5 @@ class NavTest < Minitest::Test
   # The owner of the test ledger, an admin, as Login puts the user in env.
   def owner = Dineritos::Users.find_by_email('admin@example.com')
 
-  def menu = last_response.body[%r{<details class="menu">.*?</details>}m].to_s
+  def menu = last_response.body[%r{<nav aria-label="Menú">.*?</nav>}m].to_s
 end

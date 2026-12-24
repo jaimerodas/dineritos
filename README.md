@@ -19,7 +19,15 @@ configuras uno.
 
 ## Las secciones de la app
 
-**Estados de cuenta** tiene tres páginas y el botón "Subir estado de cuenta":
+El menú va a la izquierda: Dashboard; en Finanzas, Estado de resultados, Balance
+general, Diario y Facturas; en Documentos, Cuentas y Subidas; y al final,
+Configuración y Salir. En una ventana angosta, un clic en el nombre lo encoge
+hasta dejar una "D", y otro lo abre. En el teléfono, un botón abajo a la derecha
+lo abre. Un disco rojo dice cuántas cosas esperan: estados de cuenta que faltan
+o que hay que revisar, subidas por confirmar y errores del ledger.
+
+**Dashboard** abre en Recientes, con Cuentas y Bitácora al lado, y el botón
+"Subir estado de cuenta":
 
 - Recientes: el estado de los dos últimos periodos de cada cuenta: listo,
   "N por revisar", "saldo no cuadra", falta, falló, o el día en que cierra.
@@ -83,7 +91,7 @@ guardarlo, y la app ya lo muestra, pero no sube.
 de guardar, los pendientes quedan en un commit propio, que sube con "Guardar
 todo".
 
-**Patrimonio** muestra lo que tienes y lo que debes, mes por mes, en pesos:
+**Patrimonio**, una pestaña de Balance general, muestra lo que tienes y lo que debes, mes por mes, en pesos:
 una barra por mes con tus bienes, inversiones y efectivo, y las deudas abajo de
 cero. Se ven 12 meses, y las flechas llevan a los anteriores. La casilla
 "Bienes" los quita de la gráfica, de la lista y del total. Al señalar un mes, la
@@ -92,14 +100,14 @@ ver qué tiene adentro, hasta llegar al Diario de una cuenta.
 [ledger.md](docs/ledger.md#los-grupos-de-patrimonio) dice en qué grupo cae cada
 cuenta.
 
-**Reportes** tiene tres páginas: Estado de resultados, Balance general y
-Diario. Los dos reportes van por año, trimestre o mes, en MXN o por moneda.
+**Finanzas** tiene los reportes: Estado de resultados, Balance general y
+Diario. Los dos primeros van por año, trimestre o mes, en MXN o por moneda.
 Cada cifra lleva al Diario, que lista los movimientos detrás de ella. En una
 cuenta de activo, pasivo o capital, el Diario también da el saldo después de
 cada movimiento.
 
-Si el ledger tiene errores, un disco rojo con el número aparece en la barra
-de arriba. El disco lleva a la página de errores.
+Si el ledger tiene errores, el menú tiene además "Errores", con el número, que
+lleva a la página de errores.
 
 Claude puede leer el ledger y contestar preguntas sobre tu dinero, por ejemplo
 en qué se fue el mes (ver [setup.md](docs/setup.md#preguntarle-a-claude)).

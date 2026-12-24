@@ -12,7 +12,7 @@
   <%= head(refresh: rows.any? { |row| row.statuses.value?(:running) } ? 3 : nil) %>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <%= erb :_cuentas, layout: false %>
     <% if waiting.positive? %>

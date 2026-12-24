@@ -2,7 +2,7 @@
 
 module Dineritos
   # "Varios cambios": the saves of a person wait in the clone, uncommitted, and "Guardar todo"
-  # makes one commit and one push of them (Pending). The bar is in the top bar of every page.
+  # makes one commit and one push of them (Pending). The bar is at the top of every page.
   # Reopens App.
   class App
     # A plain path of this ledger: one slash first, so the redirect stays on this host.

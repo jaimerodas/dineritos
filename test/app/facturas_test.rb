@@ -639,7 +639,7 @@ class FacturasTest < Minitest::Test
     assert_ledger_links(last_response.body)
     assert_includes last_response.body, '<title>TIE010101AB2 A 17</title>', 'the name of the saved file'
     assert_includes last_response.body, %(<a href="#{LEDGER_ROOT}/facturas/aaaaaaaa-0000-4000-8000-000000000001">)
-    refute_includes last_response.body, 'class="topbar"'
+    refute_includes last_response.body, 'class="side"'
     assert_includes main, '<h1>TIENDA DE EJEMPLO &amp; HIJOS</h1>'
     assert_includes main, '<p class="kind">Factura</p>'
     assert_includes main, '<div><dt>Folio</dt><dd>A 17</dd></div>' \

@@ -8,7 +8,7 @@ module Dineritos
   # PasskeysPage (/passkeys…) and ProfilePage (/profile…). Each is a middleware between
   # Login and LedgerScope, and passes every other path down. They have no current ledger,
   # so they must not read one: a page here names its ledger by id and checks its owner.
-  # Their header is _bar.erb. Login has already put the user in env.
+  # Their menu has no ledger in it. Login has already put the user in env.
   class Page < Sinatra::Base
     set :views, App.views
 
@@ -17,13 +17,22 @@ module Dineritos
 
     helpers LocalTime
     helpers do
+      # Ledgers is the way back: / opens the one ledger, or lists them.
+      def menu
+        path = request.path_info
+        entries = [['Ledgers', '/', ('page' if path == '/' || path.start_with?('/ledgers')), nil],
+                   ['Mi cuenta', '/profile', ('page' if %w[/profile /passkeys].include?(path)), nil]]
+        entries << ['Usuarios', '/admin', ('page' if path.start_with?('/admin')), nil] if user.admin?
+        erb :_menu, layout: false, locals: { name: 'Dineritos', groups: [[nil, entries]], foot: [] }
+      end
+    end
+
+    helpers do
       def user = env['dineritos.user']
 
       def h(text) = Rack::Utils.escape_html(text.to_s)
 
       def head(title) = erb(:_head, layout: false, locals: { title: title, refresh: nil })
-
-      def bar = erb(:_bar, layout: false)
 
       def connected?(ledger) = File.directory?(ledger.repo_dir)
 

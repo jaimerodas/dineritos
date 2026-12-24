@@ -10,7 +10,7 @@
   <%= head(key) %>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <%= erb :_account, layout: false, locals: { account: key, tab: :statements } %>
     <div class="account-head"><h1><%= h(key) %></h1></div>

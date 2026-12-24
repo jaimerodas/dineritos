@@ -108,7 +108,7 @@ class ReportsPageTest < Minitest::Test
 
     # What the check finds. Set by the test: a list ([] means clean), or a lambda
     # that reads the ledger, as rledger does, for a save that checks before and after
-    # its write. Counted apart from `calls`: every page's topbar may run it too.
+    # its write. Counted apart from `calls`: every page's menu may run it too.
     attr_accessor :check_errors
 
     def check
@@ -212,7 +212,7 @@ class ReportsPageTest < Minitest::Test
 
       assert_match zero, last_response.body, title
     end
-    refute_includes last_response.body, 'Cuenta', 'an empty table has no column headers to sort'
+    refute_includes last_response.body[%r{<main>.*</main>}m], 'Cuenta', 'an empty table has no column headers to sort'
   end
 
   def test_an_empty_ledger_has_no_guide_when_a_query_fails
@@ -379,10 +379,14 @@ class ReportsPageTest < Minitest::Test
     assert_includes last_response.body, '<p class="error" role="alert">git pull: CONFLICT</p>'
   end
 
-  def test_topbar_marks_reportes_current
+  def test_menu_marks_the_report_and_only_the_balance_sheet_leads_to_patrimonio
     get '/reports/income'
+    assert_includes last_response.body, '<a href="/reports/income" aria-current="page">Estado de resultados</a>'
+    refute_includes last_response.body, 'href="/patrimonio"'
 
-    assert_includes last_response.body, '<a href="/reports" aria-current="page">Reportes</a>'
+    get '/reports/balance'
+    assert_includes last_response.body, '<a href="/reports/balance" aria-current="page">Balance general</a>'
+    assert_includes last_response.body, '<a href="/patrimonio">Patrimonio</a>'
   end
 
   def test_journal_is_a_peer_in_the_reports_toolbar_and_is_the_title_on_its_own_page

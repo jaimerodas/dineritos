@@ -19,7 +19,7 @@
   <script src="/reports.js" defer></script>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <%= erb :_account, layout: false, locals: { account: account, tab: :statements } %>
     <%# The title is the account and the month. Its controls: Revisar while something waits, and the views. %>

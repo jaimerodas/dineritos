@@ -145,7 +145,7 @@ A transaction of the ledger names its tax documents in one line of metadata: `cf
   - A payroll receipt, a payment receipt and a retención have their own sections. Any other complement (a charity's permit, dividends, an airline's charges) is the list of its attributes, with a Spanish label when `CfdiCatalogs::LABELS` has one and the name of the XML when not. There a value with two to six decimals shows as money.
   - `CfdiCatalogs` names the codes of the SAT's catalogs (payment form, use, régimen). A code that it lacks shows as it is. The "Tipo de pago" of a retención shows its code: its catalog was not found to check the names.
   - When the bucket or the file fails, the answer is a 502 with the same page, which says so and keeps what the row has.
-  - The page does not show the seals, the certificate numbers or the QR code. Its "Imprimir" goes to the printed representation. `@media print` still hides the top bar and the row of links, for a person who prints this page with the browser.
+  - The page does not show the seals, the certificate numbers or the QR code. Its "Imprimir" goes to the printed representation. `@media print` still hides the menu and the row of links, for a person who prints this page with the browser.
 - `/facturas/<uuid>/impresa` is the printed representation of one document (`app/factura_impresa.rb`, December 2026). The service of the SAT gives no PDF, so for many documents this page is the only way to paper. The browser prints it or saves it as a PDF: the app makes no PDF.
   - The `document` helper is its gate too. When the bucket or the file fails, it redirects to the page of the document, which says so.
   - The printed page of a payment receipt has no amount in words: the Total of the document itself is 0.

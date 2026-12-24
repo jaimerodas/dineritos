@@ -46,6 +46,7 @@ class ProfileTest < Minitest::Test
     body = last_response.body
     assert_equal 200, last_response.status
     assert_includes body, '<a href="/profile" aria-current="page">Mi cuenta</a>'
+    assert_includes body, '<a href="/">Ledgers</a>', 'the way back'
     assert_includes body, 'admin@example.com'
     assert_includes body, %(<a href="/l/#{@casa.id}/">Casa</a>)
     assert_includes body, %(href="/ledgers/#{@casa.id}/delete")

@@ -6,7 +6,7 @@
   <script src="/reports.js" defer></script>
 </head>
 <body>
-  <%= bar %>
+  <%= menu %>
   <main>
     <h1><%= h(person.name || person.email) %></h1>
     <p class="meta"><% if person.name %><%= h(person.email) %> · <% end %><span class="status <%= glyph %>"><%= word %></span></p>

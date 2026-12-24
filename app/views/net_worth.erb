@@ -6,8 +6,9 @@
   <% if chart %><script src="/d3.min.js" defer></script><script src="/charts.js" defer></script><% end %>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
+    <div class="account-nav"><a href="<%= h(ledger_path('/reports/balance')) %>">‹ Balance general</a></div>
     <div class="title">
       <nav class="crumbs" aria-label="Patrimonio">
         <% parents.each do |name, href| %><a href="<%= h(href) %>"><%= h(name) %></a> <span aria-hidden="true">›</span> <% end %><h1><%= h(title) %></h1>

@@ -1,0 +1,32 @@
+<%# The menu of every page, in a ledger (app/menu.rb) and out of one (Page). menu.js opens and closes
+    it. Closed on a computer, it is a bar with the D and an arrow, and the button is that whole line;
+    on a phone, only the ☰ button. A wide window always shows it, with no button. The wordmark is no
+    link, because Dashboard goes to the same page. The button carries the sum of the counts, which
+    show beside their names when the menu is open. %>
+<%
+  entry = lambda do |(label, href, current, count)|
+    %(<li><a href="#{h(href)}"#{%( aria-current="#{current}") if current}>#{h(label)}#{%( <span class="count">#{count}</span>) if count&.positive?}</a></li>)
+  end
+  total = groups.flat_map(&:last).sum { |*, count| count.to_i }
+%>
+<header class="side">
+  <button class="burger" type="button" aria-controls="menu" aria-expanded="false">
+    <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Menú"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <svg class="icon arrow" viewBox="0 0 24 24" role="img" aria-label="Menú"><path d="m15 18-6-6 6-6"/></svg>
+    <%# Empty with nothing to do, so poll.js finds the same children and keeps the button. %>
+    <span class="count"><%= total if total.positive? %></span>
+  </button>
+  <div id="menu">
+    <p class="brand"><b aria-hidden="true">D</b><span><%= h(name) %></span></p>
+    <nav aria-label="Menú">
+      <% groups.each do |group, entries| %>
+        <% if group %><p><%= group %></p><% end %>
+        <ul><%= entries.map(&entry).join %></ul>
+      <% end %>
+      <ul class="foot">
+        <%= foot.map(&entry).join %>
+        <li><form method="post" action="/logout"><button type="submit">Salir</button></form></li>
+      </ul>
+    </nav>
+  </div>
+</header>

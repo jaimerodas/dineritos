@@ -3,6 +3,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="ledger-root" content="<%= Rack::Utils.escape_html(request.script_name) %>">
   <title><%= Rack::Utils.escape_html(title) %></title>
+  <script src="/menu.js"></script>
   <% if refresh %><meta name="poll" content="<%= refresh %>"><script src="/poll.js" defer></script><% end %>
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">

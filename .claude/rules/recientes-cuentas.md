@@ -21,6 +21,8 @@ paths:
 
 ## Dashboard (`app/dashboard.rb`)
 
+"Subir estado de cuenta" is a plain button on every page, never yellow: the user sends the PDFs from the iOS Shortcut, and wants the upload at hand but not prominent (December 2026).
+
 `Dashboard` computes a status for each open account on each request. Its two columns are the newest period that some account has closed and the period before it. An account closes a statement on its `cutoff_day` (31, or none, means the last day of the month). That statement belongs to the month 15 days before the closing date, the same rule as the classifier. Before the cutoff, the column shows the closing date ("cierra el 9 nov", `AccountConfig.closing`).
 
 The user opens Recientes to upload a missing statement and to open a new one. They keep the older column, because they work on the last period for 10 to 12 days after the month starts (asked in November 2026). So each cell says what to do:

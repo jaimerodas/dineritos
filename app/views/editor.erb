@@ -8,7 +8,7 @@
   <script src="/editor.js" defer></script>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <% if account %>
       <%= erb :_account, layout: false, locals: { account: account, tab: tab } %>

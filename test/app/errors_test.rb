@@ -90,7 +90,7 @@ class LedgerErrorsTest < Minitest::Test
   end
 end
 
-# The topbar badge and the /errors page: web tests over the routes.
+# The count in the menu and the /errors page: web tests over the routes.
 class ErrorsPageTest < Minitest::Test
   include Rack::Test::Methods
   include TestHelpers
@@ -109,60 +109,36 @@ class ErrorsPageTest < Minitest::Test
     Dineritos::App.reports = nil
   end
 
-  def test_badge_shows_the_count_and_links_to_errors
-    @reports.errors = [LedgerErrorsTest::ERROR]
-
-    get '/'
-
-    link = last_response.body[%r{<a class="errors".*?</a>}m]
-    refute_nil link
-    assert_includes link, 'href="/errors"'
-    assert_includes link, 'aria-label="1 error"'
-    assert_includes link, '<span>1</span>'
-    refute_includes link, 'aria-current'
-  end
-
-  # Beside the wordmark, out of the section links, so on a phone the sections and
-  # Opciones keep their own line.
-  def test_badge_sits_next_to_the_wordmark
-    @reports.errors = [LedgerErrorsTest::ERROR]
-
-    get '/'
-
-    assert_match %r{<a class="brand"[^>]*>[^<]*</a>\s*<a class="errors"}, last_response.body
-    refute_includes last_response.body[%r{<nav aria-label="Secciones">.*?</nav>}m], 'class="errors"'
-  end
-
-  def test_badge_is_plural_for_more_than_one_error
+  def test_menu_shows_the_count_and_links_to_errors
     @reports.errors = [LedgerErrorsTest::ERROR, LedgerErrorsTest::ERROR.merge(line: 9)]
 
     get '/'
 
-    assert_includes last_response.body[%r{<a class="errors".*?</a>}m], 'aria-label="2 errores"'
+    assert_includes last_response.body, '<a href="/errors">Errores <span class="count">2</span></a>'
   end
 
-  def test_badge_is_hidden_when_the_ledger_is_clean
+  def test_menu_has_no_errores_when_the_ledger_is_clean
     @reports.errors = []
 
     get '/'
 
-    refute_includes last_response.body, 'class="errors"'
+    refute_includes last_response.body, 'Errores <'
   end
 
-  def test_badge_is_hidden_when_the_check_failed
+  def test_menu_has_no_errores_when_the_check_failed
     @reports.failure = 'rustledger no está instalado'
 
     get '/'
 
-    refute_includes last_response.body, 'class="errors"'
+    refute_includes last_response.body, 'Errores <'
   end
 
-  def test_errors_page_marks_its_own_badge_as_current
+  def test_errors_page_marks_its_entry_as_current
     @reports.errors = [LedgerErrorsTest::ERROR]
 
     get '/errors'
 
-    assert_includes last_response.body, 'title="1 error" aria-current="page"><span>1</span></a>'
+    assert_includes last_response.body, '<a href="/errors" aria-current="page">Errores <span class="count">1</span></a>'
   end
 
   def test_errors_page_says_when_the_ledger_could_not_be_checked
@@ -343,10 +319,10 @@ class UnsafeLedgerPagesTest < Minitest::Test
     assert_includes last_response.body, 'main.beancount:2: &quot;/etc/hosts&quot; está fuera del ledger'
   end
 
-  def test_the_badge_counts_it_and_the_error_page_links_its_line
+  def test_the_menu_counts_it_and_the_error_page_links_its_line
     without_rledger { get '/errors' }
 
-    assert_includes last_response.body, 'aria-label="1 error"'
+    assert_includes last_response.body, 'Errores <span class="count">1</span>'
     assert_includes last_response.body, '<code>UNSAFE</code> &quot;/etc/hosts&quot; está fuera del ledger'
     assert_includes last_response.body, '<a href="/files/main.beancount#L2">línea 2</a>'
   end

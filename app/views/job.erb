@@ -11,7 +11,7 @@
   <%= head(label_name(job.label), refresh: job.done? || refusal ? nil : 3) %>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <%= erb :_cuentas, layout: false %>
     <h1><%= h(label_name(job.label)) %></h1>

@@ -7,10 +7,10 @@
     <% end %>
   </nav>
   <%# Without an account there is nothing to upload to, so the one button is the first account, in ink.
-      The upload is yellow only on Recientes: elsewhere the page has its own main action. %>
+      The upload is a plain button: most PDFs come from the phone's Shortcut. %>
   <% if Dineritos::Config.accounts.empty? %>
     <% unless path == '/accounts/new' %><a class="button primary ink" href="<%= ledger_path('/accounts/new') %>">Dar de alta una cuenta</a><% end %>
   <% else %>
-    <% unless path == '/upload' %><a class="button<%= ' primary' if path == '/' %>" href="<%= ledger_path('/upload') %>">Subir estado de cuenta</a><% end %>
+    <% unless path == '/upload' %><a class="button" href="<%= ledger_path('/upload') %>">Subir estado de cuenta</a><% end %>
   <% end %>
 </div>

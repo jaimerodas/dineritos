@@ -30,8 +30,9 @@ async function poll() {
       if (touched) return; // the person typed while the request ran
       // A sheet opened while the request ran: the next tick tries again, so the page never stops stale.
       if (!still()) {
-        // The error badge (a corrida can add an error) and the page. Not the menu, which can be open.
-        for (const selector of ['.brand-row', 'main']) swap(document.querySelector(selector), page.querySelector(selector));
+        // The counts of the menu (a corrida can add an error) and the page. The menu stays open or
+        // closed: that is on <html>, and the button itself keeps its state.
+        for (const selector of ['.burger', '#menu nav', 'main']) swap(document.querySelector(selector), page.querySelector(selector));
         if (!page.querySelector('meta[name="poll"]')) return;
       }
     } catch {

@@ -54,7 +54,7 @@ The Bandeja holds the uploads that wait for a person. The API answers in JSON, e
 - Procesar writes the choice into `classification.json` before it queues the job. So a row whose job fails comes back as the person left it.
 - A choice made before the classifier answers wins. The worker writes its answer with a hard link (`Inbox#record_first`), which fails when the file exists, and then it skips `auto_process`. An upload with an answer before its turn costs no model call.
 - The page follows itself every 3 s (`poll.js`) while a row is classifying, and while a job holds an upload or runs on one that left. It holds still while a sheet is open.
-- The dashboard shows "▲ N por confirmar" when uploads wait for a person. An upload that a job holds does not count. There is no tab, because four tabs do not fit on a phone.
+- The dashboard shows "▲ N por confirmar" when uploads wait for a person. An upload that a job holds does not count. The menu has the same count beside Subidas, which opens the Bandeja.
 - At the owner's monthly cap (`Usage.capped?`), the classifier makes no model call and answers `{"error": "Límite del mes"}`, and "Procesar" and "Reintentar" are refused. The Bandeja, Subir and the job page say so (`cap_note`, "Hasta el 1 de diciembre…"), and they offer no button that calls the model (`model_ready?`), as without a key. A `<Key> YYMM.pdf` name, "Guardar solo el PDF" and a job already in the queue still work. The dashboard shows "Uso del mes: 1.20 de 3.00 USD".
 
 ### Without a click (`App.auto_process`)

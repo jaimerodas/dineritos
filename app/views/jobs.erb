@@ -4,7 +4,7 @@
   <%= head('Bitácora', refresh: jobs.all?(&:done?) ? nil : 3) %>
 </head>
 <body>
-  <%= topbar %>
+  <%= menu %>
   <main>
     <%= erb :_cuentas, layout: false %>
     <% if jobs.empty? %>

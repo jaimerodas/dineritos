@@ -1,42 +1,40 @@
 :root {
   color-scheme: light dark;
-  /* Talavera: the cobalt and yolk yellow of Puebla tiles. Cobalt is the header band, the links and
-     every color that answers the pointer; yellow is the wordmark and the primary button. The
-     neutrals lean toward the cobalt. Yellow never sits on white as text: 1.5:1. */
-  --bg: light-dark(#ffffff, #0b0f22);
-  --ink: light-dark(#0f1530, #eef0fa);
-  --muted: light-dark(#586079, #9aa1bb);
-  --rule: light-dark(#dde1ee, #262c4a);
-  --accent: light-dark(#22359c, #9fb2ff);
-  --on-accent: light-dark(#ffffff, #0b0f22);
-  /* The header band. Yellow on it (the wordmark, the current section's underline) is 6.5:1, and
-     8.2:1 on the dark band. */
-  --band: light-dark(#22359c, #1a2878);
-  --on-band: #ffffff;
-  /* Yellow: the wordmark, and the primary button apart from the links. Ink on yellow is 11:1. */
+  /* Black and yellow. Black is the menu, the text and the links; yellow is the wordmark, the
+     primary button, the mark of the current page and a chart under the pointer. The neutrals are
+     warm greys. Yellow never sits on white as text: 1.5:1. */
+  --bg: light-dark(#ffffff, #111111);
+  --ink: light-dark(#111111, #f2f2f0);
+  --muted: light-dark(#5f5f5c, #a3a39e);
+  --rule: light-dark(#e2e2de, #30302e);
+  --accent: var(--ink);
+  --on-accent: var(--bg);
+  /* The menu and the block of the login page, black in both schemes. Yellow on it is 13.3:1. */
+  --band: #000000;
+  /* Yellow, and the ink on it: 12:1. */
   --key: #ffc533;
-  --on-key: light-dark(#0f1530, #0b0f22);
+  --on-key: #111111;
   /* The alert marks (■, ▲, a band, the error disc) and the words of a missing or failed status:
      4.8:1 on paper, 6.8:1 on the dark ground. White on it is 4.8:1 on paper; on the dark ground the
      tone is lighter, so black (7.5:1). */
   --alert: light-dark(#d92d20, #ff6b5e);
   --on-alert: light-dark(#ffffff, #000000);
-  /* The code editors: the numbers' column, and the caret's line in a cobalt tint. On the dark
+  /* The code editors: the numbers' column, and the caret's line in a yellow tint. On the dark
      ground a percentage mix vanishes, so each scheme has its own value, set by eye. */
-  --gutter-bg: light-dark(#f4f5fa, #121733);
-  --gutter-alt: light-dark(#e9ecf5, #1a2040);
-  --current-line: light-dark(#eaeefb, #19234d);
+  --gutter-bg: light-dark(#f6f6f3, #191918);
+  --gutter-alt: light-dark(#edede8, #242422);
+  --current-line: light-dark(#fff3d1, #3a2f10);
   /* A line or a journal row in error: the same red band everywhere. */
   --error-line: light-dark(#fde8e6, #3a1519);
   --credit: light-dark(#12784f, #4cc98f);
   --debit: light-dark(#b4470c, #ff9c5c);
-  /* The four steps of the treemap, largest tile first, in the cobalt-leaning neutrals. On paper the
+  /* The four steps of the treemap, largest tile first, in the neutrals. On paper the
      top is ink; on the dark ground it stops at a mid tone, so the largest tile is not a white slab,
      and the steps are set by eye, not the light ones flipped. */
-  --tile-1: light-dark(#0f1530, #8a91ad);
-  --tile-2: light-dark(#4a5272, #5a6180);
-  --tile-3: light-dark(#bcc2d6, #30365a);
-  --tile-4: light-dark(#e6e9f2, #1a1f3a);
+  --tile-1: light-dark(#111111, #8f8f8a);
+  --tile-2: light-dark(#4f4f4c, #5e5e5a);
+  --tile-3: light-dark(#c2c2bc, #353533);
+  --tile-4: light-dark(#e8e8e3, #1f1f1d);
   --sans: "IBM Plex Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 }
@@ -50,73 +48,88 @@ body {
 }
 
 a { color: var(--accent); text-underline-offset: 0.15em; }
+/* A link has the color of the text, so in a table or a list a thin line says that it is one. */
+main :is(th, td:not(.amount), h3, .holdings li) a:not(.button, .status), .account-nav > a { text-decoration: underline var(--rule) 2px; }
 code { font-family: var(--mono); font-size: 0.9375em; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-/* Header: a cobalt band, the wordmark in yellow, and the current section underlined in yellow.
-   The menu's panel drops onto the page ground, so it goes back to ink. */
-.topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 1.5rem;
-  padding: 0.5rem max(2rem, calc((100% - 64rem) / 2));
-  background: var(--band);
-  color: var(--on-band);
+/* The menu (_menu.erb, menu.js): black in both schemes, so its tokens are the dark ones. On a
+   computer it is a panel at the left. */
+.side { color-scheme: dark; color: var(--ink); }
+.side #menu { position: fixed; inset: 0 auto 0 0; z-index: 5; box-sizing: border-box; width: 14.5rem; display: flex; flex-direction: column; overflow: hidden; background: var(--band); border-right: 1px solid var(--rule); }
+.side .brand { flex: none; display: flex; align-items: center; height: 4rem; margin: 0; padding-inline: 1.25rem; font-weight: 700; font-size: 1.375rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--key); white-space: nowrap; }
+.side .brand span { overflow: hidden; text-overflow: ellipsis; }
+.side .brand b { position: absolute; opacity: 0; }
+.side :focus-visible { outline-offset: -2px; }
+.side .burger { position: fixed; z-index: 6; justify-content: center; width: 3rem; height: 3rem; padding: 0; border: 0; background: none; color: var(--ink); }
+.side .burger:hover { background: var(--gutter-alt); }
+.side .burger .icon { width: 1.5rem; height: 1.5rem; }
+.side .burger .arrow { display: none; }
+/* How many things wait, in a red disc. */
+.side .count { display: inline-block; box-sizing: border-box; min-width: 1.25rem; margin-left: 0.5rem; padding-inline: 0.3rem; border-radius: 0.625rem; background: var(--alert); color: var(--on-alert); font-size: 0.75rem; font-weight: 600; line-height: 1.25rem; text-align: center; font-variant-numeric: tabular-nums; }
+.side .burger .count { position: absolute; top: 0; right: 0; }
+.side .count:empty { display: none; }
+.side nav { flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; width: 14.5rem; padding-bottom: 1rem; display: flex; flex-direction: column; }
+.side nav ul { margin: 0; padding: 0; list-style: none; }
+.side nav p { margin: 1.25rem 0 0.25rem; padding-inline: 1.25rem; font-size: 0.8125rem; color: var(--muted); }
+.side .foot { margin-top: auto; padding-top: 1.25rem; }
+.side nav :is(a, button) { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 2.25rem; padding: 0 1.25rem; border: 0; background: none; font-weight: 400; color: var(--ink); text-decoration: none; }
+.side nav :is(a, button):hover { background: var(--gutter-alt); }
+.side nav a[aria-current] { font-weight: 600; box-shadow: inset 4px 0 var(--key); }
+.side form { margin: 0; }
+
+@media (width >= 60rem) {
+  :root { --side: 14.5rem; }
+  body:has(> .side) { padding-left: var(--side); }
+  .side #menu { width: var(--side); }
 }
-.topbar :focus-visible { outline-color: var(--on-band); }
-.topbar .brand {
-  margin-right: auto;
-  font-weight: 700;
-  font-size: 1.375rem;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--key);
-  text-decoration: none;
+/* From here the page has its whole width (main, the open menu and a scrollbar), so shrinking the
+   menu would give it nothing: the menu stays open, with no button. */
+@media (width >= 84rem) { .side .burger { display: none; } }
+/* In between, the button is the whole line of the wordmark, with an arrow at its end. It shrinks the
+   menu to a bar with the D and the arrow, which turns around. The count goes under them. The page
+   beside it moves with it. */
+@media (60rem <= width < 84rem) {
+  :root.menu-closed { --side: 4rem; }
+  /* A width of its own, so a long name is cut the same while the menu moves. */
+  .side .brand span { flex: none; width: 10.5rem; }
+  .side .burger { top: 0; left: 0; justify-content: flex-end; width: var(--side); height: 4rem; padding-right: 0.375rem; color: var(--muted); }
+  .side .burger:hover { background: none; color: var(--ink); }
+  .side .burger .icon { display: none; }
+  .side .burger .arrow { display: block; width: 1.25rem; height: 1.25rem; }
+  .side .burger .count { top: 3.75rem; right: 2rem; translate: 50%; margin: 0; }
+  :root:not(.menu-closed) .side .burger .count { opacity: 0; visibility: hidden; }
+  .menu-closed .side .arrow { rotate: 180deg; }
+  .menu-closed .side .brand b { opacity: 1; }
+  .menu-closed .side .brand span { opacity: 0; }
+  .menu-closed .side nav { opacity: 0; visibility: hidden; }
 }
-.topbar .brand-row { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; }
-.topbar .brand-row .brand { margin-right: 0; }
-.topbar nav { display: flex; gap: 1.5rem; }
-.topbar a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-.topbar nav a { color: var(--on-band); text-decoration: none; }
-.topbar nav a:hover { text-decoration: underline; }
-.topbar nav a[aria-current] {
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--key);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.45em;
+/* A phone has no bar at all, only the button over the page, so each page ends with room to scroll
+   its last line clear of it. The drawer comes from the left over a shade, which closes it. */
+@media (width < 60rem) {
+  body:has(> .side) main { padding-bottom: 6rem; }
+  .side .burger { right: 1rem; bottom: 1rem; width: 3.5rem; height: 3.5rem; background: var(--band); border: 1px solid var(--rule); }
+  .side .burger .count { top: -0.5rem; right: -0.375rem; }
+  .side nav :is(a, button) { min-height: 2.75rem; }
+  .side #menu { translate: -100%; visibility: hidden; }
+  .menu-open .side #menu { translate: none; visibility: visible; }
+  .menu-open .side .burger .count { visibility: hidden; }
+  .menu-open .side::before { content: ""; position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / 0.5); }
+  .menu-open body { overflow: hidden; }
 }
-.topbar form button {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: var(--on-band);
-  min-height: 2.75rem;
+@media (prefers-reduced-motion: no-preference) {
+  body { transition: padding-left 200ms ease; }
+  .side #menu { transition: width 200ms ease, translate 200ms ease, visibility 200ms; }
 }
-.topbar form button:hover { text-decoration: underline; background: none; }
-/* The ledger menu: a native disclosure; its panel drops over the page. */
-.topbar .menu { position: relative; margin: 0; }
-.topbar .menu summary { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 400; cursor: pointer; }
-.topbar .menu summary::after { content: "▾" / ""; margin-left: 0.35em; font-size: 0.75em; }
-.topbar .menu nav {
-  display: block;
-  position: absolute;
-  right: 0;
-  z-index: 3;
-  min-width: 12rem;
-  max-width: calc(100vw - 2rem);
-  padding: 0.25rem 1rem;
-  background: var(--bg);
-  border: 1px solid var(--ink);
+@media (width >= 60rem) and (prefers-reduced-motion: no-preference) {
+  .side .burger { transition: width 200ms ease; }
+  .side .arrow { transition: rotate 200ms ease; }
+  .side :is(nav, .brand span, .burger .count) { transition: opacity 200ms ease, visibility 200ms; }
+  /* The D is there at once and leaves once the name is back, so in "Dineritos" it never fades. */
+  .side .brand b { transition: opacity 0s 200ms; }
+  .menu-closed .side .brand b { transition-delay: 0s; }
 }
-.topbar .menu ul { margin: 0; padding: 0; list-style: none; }
-.topbar .menu ul + ul { margin-top: 0.25rem; border-top: 1px solid var(--rule); }
-.topbar .menu nav :is(a, button) { color: var(--ink); }
-.topbar .menu nav a[aria-current] { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.topbar .menu nav :focus-visible { outline-color: var(--ink); }
 
 /* Page */
 main { max-width: 64rem; margin-inline: auto; padding: 2rem; }
@@ -129,7 +142,7 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 2.5rem 0 0.75rem; padding-bo
 
 .notice, .error { padding: 0.75rem 1rem; margin-block: 1rem; border: 1px solid var(--ink); }
 .error { border-color: var(--alert); border-left-width: 6px; }
-/* "Varios cambios": a band under the header of every page while the mode is on. It stays at the
+/* "Varios cambios": a band at the top of every page while the mode is on. It stays at the
    top of the window, so "Guardar todo" is at hand far down a journal. */
 .held { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.5rem; margin: 0; padding: 0.5rem max(2rem, calc((100% - 64rem) / 2)); background: var(--gutter-alt); border-bottom: 1px solid var(--ink); }
 aside.held { position: sticky; top: 0; z-index: 1; }
@@ -247,7 +260,7 @@ dialog.sheet[open] { display: grid; grid-template: "pdf head" auto "pdf form" 1f
 /* Descartar's second question. A display here would beat the hidden attribute, hence the :not. */
 .sheet .more span:not([hidden]) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 /* On a phone, each upload is a card, as the Cuentas tiles: what it is and its status share the top
-   line, the details follow small in mono, and the actions are cobalt words that share the bottom
+   line, the details follow small in mono, and the actions are words that share the bottom
    bar. The sheet rises from the bottom and shows the top of the PDF, where the bank and the period are. */
 @media (max-width: 40rem) {
   .uploads { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; border-top: 0; }
@@ -292,7 +305,7 @@ dialog.sheet[open] { display: grid; grid-template: "pdf head" auto "pdf form" 1f
 .totals .count { font-family: var(--sans); font-weight: 400; color: var(--muted); }
 .ledger .entry { min-width: 0; overflow-wrap: anywhere; }
 .ledger .tail { color: var(--muted); font-size: 0.875rem; }
-/* An account name is no link here, so it is muted, not cobalt: cobalt answers the pointer. */
+/* An account name is no link here, so it is muted. */
 .ledger .posting code { color: var(--muted); }
 .ledger .posting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-top: 0.25rem; }
 .ledger .txn form button { min-height: 2rem; padding-inline: 0.625rem; font-size: 0.875rem; }
@@ -350,7 +363,7 @@ dialog.sheet[open] { display: grid; grid-template: "pdf head" auto "pdf form" 1f
 .statement :is(.postings, .original, .invoices, .txn form) { margin-left: 0; }
 .ledger :is(.postings, .balance) a, .note a, .account a { color: inherit; text-decoration: none; }
 .ledger :is(.postings, .balance) a:hover, .note a:hover, .account a:hover { text-decoration: underline; }
-/* The date of an entry is its one action, the edit dialog: a quiet cobalt text control
+/* The date of an entry is its one action, the edit dialog: a quiet text control
    that looks like a link, in the mono of the date. The 2rem tap height overlaps the
    row padding through the negative margin, so the row stays as tall as its text. */
 .ledger .edit { all: unset; display: inline-flex; align-items: center; min-height: 2rem; margin-block: -0.25rem; font: inherit; color: var(--accent); cursor: pointer; }
@@ -481,7 +494,8 @@ dialog .fields .actions .keys { margin-left: auto; }
 .facts.sums > div:last-child dt { color: var(--ink); }
 /* On paper: the document without the app around it. */
 @media print {
-  .topbar, .account-nav, .linker { display: none; }
+  .side, .account-nav, .linker { display: none; }
+  body:has(> .side) { padding-left: 0; }
   .document a { color: inherit; text-decoration: none; }
   .document tr { break-inside: avoid; }
 }
@@ -661,8 +675,8 @@ body:has(.printed) { background: var(--gutter-bg); }
 /* Labels reverse out on the two darkest steps of paper; on the dark ground only the top step takes black. */
 .chart .t1 .label { fill: var(--bg); }
 .chart .t2 .label { fill: light-dark(var(--bg), var(--ink)); }
-.chart :is(a[href], [role="button"]):is(:hover, :focus-visible) :is(.bar, .tile) { fill: var(--accent); }
-.chart :is(a[href], [role="button"]):is(:hover, :focus-visible) .label { fill: var(--on-accent); }
+.chart :is(a[href], [role="button"]):is(:hover, :focus-visible) :is(.bar, .tile) { fill: var(--key); }
+.chart :is(a[href], [role="button"]):is(:hover, :focus-visible) .label { fill: var(--on-key); }
 .chart [role="button"] { cursor: pointer; }
 .chart .balance { fill: none; stroke: var(--ink); stroke-width: 1.5px; }
 .chart .hover { fill: none; pointer-events: all; }
@@ -674,8 +688,8 @@ body:has(.printed) { background: var(--gutter-bg); }
 .chart .tip .mean { font-family: var(--mono); }
 .chart .tip data { font-family: var(--mono); font-size: 0.875rem; }
 /* The Sankey of the income statement takes the place of the tables (.behind) and fills the viewport. Income is
-   cobalt, expenses the debit orange, a gain green and a loss red; a flow is the tone of the node it feeds, at a tint.
-   Cobalt is taken, so a hovered node turns ink, and its label, beside the node, cobalt rather than white. */
+   ink, expenses the debit orange, a gain green and a loss red; a flow is the tone of the node it feeds, at a tint.
+   The label is beside its node, on the page, so it stays ink under the pointer. */
 .behind { display: none; }
 .chart:is(.sankey, .icicle) { border-bottom: 0; padding-bottom: 0; }
 /* A hidden label of a thin icicle cell runs over the cells below it; it must not catch their pointer. */
@@ -687,8 +701,8 @@ body:has(.printed) { background: var(--gutter-bg); }
 .chart .tile:is(.income, .expense, .gain, .loss) { fill: var(--tone); }
 .chart .flow { fill: none; stroke: var(--tone, var(--ink)); stroke-opacity: 0.22; }
 .chart .flow:hover { stroke-opacity: 0.45; }
-.chart.sankey a[href]:is(:hover, :focus-visible) .tile { fill: var(--ink); }
-.chart.sankey a[href]:is(:hover, :focus-visible) .label { fill: var(--accent); }
+.chart.sankey a[href]:is(:hover, :focus-visible) .tile { fill: var(--key); }
+.chart.sankey a[href]:is(:hover, :focus-visible) .label { fill: var(--ink); }
 
 /* Patrimonio: charts.js gives each band its --tone, from the Turbo scale of d3, the same in both
    schemes. No text stands on it: it cannot be read on all of them. */
@@ -749,7 +763,7 @@ body:has(.printed) { background: var(--gutter-bg); }
   .worth .window label { margin-right: auto; }
 }
 
-/* Login: the wordmark alone, yellow on its cobalt block, as in the header. The block is as wide
+/* Login: the wordmark alone, yellow on its black block, as in the menu. The block is as wide
    as the column, so the form under it ends where the block ends. */
 body.login { min-height: 100dvh; display: grid; align-content: center; }
 body.login main { width: 100%; max-width: 39rem; box-sizing: border-box; container-type: inline-size; }
@@ -856,8 +870,8 @@ pre {
 .code .line { display: block; position: relative; min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Where you are. The numbers get a column of their own, a tint and a hairline before the text,
    and each number's cell spans the gutter and its line's full height, every other one a shade
-   darker, so a wrapped line reads as one. While editing, the caret's line takes a cobalt tint,
-   cobalt being what answers the pointer, across the gutter too, and its number turns ink; an
+   darker, so a wrapped line reads as one. While editing, the caret's line takes a yellow tint,
+   across the gutter too, and its number turns ink; an
    error's red band, below, wins over it. Backgrounds and shadows only: nothing here may change
    a line's height. */
 .code pre {
@@ -911,6 +925,8 @@ pre {
 .code-head h1.file { font-family: var(--mono); font-size: 1.25rem; }
 .edit-file { all: unset; display: inline-flex; align-items: center; min-height: 2rem; font: inherit; font-size: 0.875rem; color: var(--accent); cursor: pointer; }
 .edit-file:hover { text-decoration: underline; }
+/* A word that acts, a button or a link, has the thin line too. */
+:is(.ledger-head, .controls form, .passkey) button:not(.square), .controls a:not(.button, .toggle a), .ledger .edit, .edit-file, .held .ask summary { text-decoration: underline var(--rule) 2px; }
 body:has(.code.editing) .edit-file { display: none; }
 .edit-file:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .bc-date, .bc-comment, .bc-key { color: var(--muted); }
@@ -925,10 +941,7 @@ summary { cursor: pointer; font-weight: 600; }
 /* Phones: each row becomes a block of label and value lines.
    The first cell is the row heading; a cell with no data-label gets no label; empty cells disappear. */
 @media (max-width: 40rem) {
-  .topbar, .held { padding-inline: 1rem; }
-  .topbar nav { gap: 1rem; }
-  /* The four sections in one line of a phone of 360 px. */
-  .topbar nav[aria-label="Secciones"] { gap: 0.625rem; font-size: 0.875rem; white-space: nowrap; }
+  .held { padding-inline: 1rem; }
   main { padding: 1rem; }
   thead { display: none; }
   tr { display: block; padding-block: 0.75rem; border-bottom: 1px solid var(--rule); }
@@ -941,9 +954,8 @@ summary { cursor: pointer; font-weight: 600; }
   .parties td.amount::before { text-align: left; }
   td .button, td button { margin-top: 0.25rem; }
   .row-actions button { min-height: 2.75rem; }
-  /* Navigation centered: brand, sections, report names, each toolbar row. Data stays left. */
-  .topbar, .title, .toolbar { justify-content: center; }
-  .topbar > :is(.brand, .brand-row) { flex-basis: 100%; justify-content: center; margin-right: 0; }
+  /* Navigation centered: report names, each toolbar row. Data stays left. */
+  .title, .toolbar { justify-content: center; }
   .toolbar { gap: 0 1.5rem; }
   .toolbar :is(.tabs, .period), .chart .tabs { flex-basis: 100%; justify-content: center; }
   .toolbar .currency, .ledger-head, .title .button { margin-left: 0; }
@@ -998,27 +1010,7 @@ summary { cursor: pointer; font-weight: 600; }
   .ledger .postings { clear: both; }
 }
 
-/* Errores del ledger: the badge and /errors. The alert red marks (the ■), ink carries the words.
-   Mono stays at a loaded weight, never a synthetic bold. */
-/* The count in a red disc; the link around it keeps the 44px target. A white ring keeps the disc
-   apart from the cobalt band (red on it is 2.1:1), and a gap in the ring, not the underline,
-   marks hover and the current page. */
-.topbar a.errors { justify-content: center; min-width: 2.75rem; text-decoration: none; }
-.topbar a.errors span {
-  min-width: 1.625rem;
-  padding: 0 0.375rem;
-  box-sizing: border-box;
-  border-radius: 0.8125rem;
-  background: var(--alert);
-  color: var(--on-alert);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.625rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 2px var(--on-band);
-}
-.topbar a.errors:is(:hover, [aria-current]) span { box-shadow: 0 0 0 2px var(--band), 0 0 0 4px var(--on-band); }
+/* Errores del ledger. The alert red marks (the ■), ink carries the words. */
 .ledger-errors h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; margin: 2rem 0 0; }
 .ledger-errors .path { font-family: var(--mono); font-size: 1rem; font-weight: 400; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .ledger-errors .path:hover { text-decoration: underline; }
@@ -1092,7 +1084,7 @@ summary { cursor: pointer; font-weight: 600; }
 }
 /* A phone has no ⌘↩, and the bar would take a sixth of its screen. */
 @media (max-width: 40rem) {
-  .review .actions { flex-wrap: nowrap; gap: 0.75rem; }
+  .review .actions { flex-wrap: nowrap; gap: 0.75rem; padding-right: 4.5rem; /* the menu's button */ }
   .review .actions .note { font-size: 0.875rem; }
   :is(.review, dialog) .actions .keys { display: none; }
 }

@@ -48,7 +48,7 @@ This repo:
 ```
 config.ru     runs the migration, then starts App behind Login, Admin, Ledgers and LedgerScope
 app/          the Sinatra process: App, its route files, Dashboard, Jobs, views/
-public/       style.css, reports.js, editor.js, charts.js, poll.js, passkeys.js, the app icon (icon.svg, favicon.ico, apple-touch-icon.png), and the vendored d3 files
+public/       style.css, menu.js, reports.js, editor.js, charts.js, poll.js, passkeys.js, the app icon (icon.svg, favicon.ico, apple-touch-icon.png), and the vendored d3 files
 lib/          the pipeline, with no Sinatra; lib/dineritos.rb requires the rest
 prompts/      one directory per prompt type: spec.json, instructions.txt, schema.json
 db/           the SQLite schema, one <n>_*.sql per version
@@ -173,7 +173,7 @@ The trust boundaries. Read the file before you change one:
   - Its 404 (`LedgerScope.not_found`) is also the 404 of `Admin` and `Ledgers`.
   - Puma gives `PATH_INFO` as a binary string, and SQLite compares a binary string as a BLOB, which matches nothing. So a value from the path goes to SQLite as UTF-8.
 - Paths in `App` stay plain (`/accounts/AMEX`). A link gets the prefix where it is written into HTML: `ledger_path('/accounts')` in a view, or in a helper that writes an `<a>`. `set :prefixed_redirects, true` adds it to every redirect. The JavaScript reads it from `<meta name="ledger-root">` in `_head.erb`. A value that comes back to the server and is compared with plain paths stays plain: the hidden `back` field and the `action` local of the editors. The static files and `/logout` stay outside the prefix.
-- The views are standalone ERB pages in Spanish, with no layout. Each page calls the `head` and `topbar` helpers.
+- The views are standalone ERB pages in Spanish, with no layout. Each page calls the `head` and `menu` helpers.
 - `Ledger.lock(id)` is one reentrant lock per ledger. It covers each git operation and each write to the ledger's files: the job's pull, its writes and commit, the editor saves, the account forms, "Aplicar reglas", "Actualizar", and the reports from the include walk through rledger. It never covers a model call. A read of HEAD or of the origin needs no lock.
 - A save of a person ends in `App#commit`, and a pull goes through `App.pull`. In "Varios cambios" the first holds the commit, and the second commits the held saves before it pulls (`pending.md`).
 
