@@ -3,7 +3,7 @@
 require 'test_helper'
 require 'rack/test'
 
-# The menu and the secondary nav of Cuentas.
+# The menu, and the first row of each page.
 class NavTest < Minitest::Test
   include Rack::Test::Methods
   include TestHelpers
@@ -22,6 +22,7 @@ class NavTest < Minitest::Test
     beancount = Dineritos::Config.statement_path('AMEX', '2608', 'beancount')
     FileUtils.mkdir_p(File.dirname(beancount))
     File.write(beancount, '')
+    File.write(Dineritos::Config.main_file, '')
     Dineritos::App.s3 = FakeS3.new
     Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(@dir, 'jobs.jsonl'))
     Dineritos::App.inbox = Dineritos::Inbox.new(File.join(@dir, 'incoming'))
@@ -35,7 +36,8 @@ class NavTest < Minitest::Test
   end
 
   PAGES = { '/' => %w[Dashboard /], '/upload' => %w[Subidas /inbox], '/inbox' => %w[Subidas /inbox],
-            '/jobs' => %w[Subidas /inbox] }.merge(
+            '/files' => %w[Archivos /files], '/files/main.beancount' => %w[Archivos /files],
+            '/accounts/yaml' => %w[Archivos /files] }.merge(
               %w[/accounts /accounts/new /accounts/AMEX /accounts/AMEX/2608 /accounts/AMEX/config
                  /accounts/AMEX/rules].to_h { |path| [path, %w[Cuentas /accounts]] }
             ).freeze
@@ -87,7 +89,7 @@ class NavTest < Minitest::Test
   end
 
   # Under /l/<id>/ each link carries the prefix, while the marks still compare the plain path.
-  def test_menu_and_title_row_link_inside_the_ledger
+  def test_menu_and_first_row_link_inside_the_ledger
     Dineritos::App.reports = OneError.new
     get '/accounts/new', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
@@ -95,7 +97,7 @@ class NavTest < Minitest::Test
     assert_includes body, %(<a href="#{LEDGER_ROOT}/">Dashboard)
     assert_includes body, %(<a href="#{LEDGER_ROOT}/errors">Errores)
     assert_includes body, %(<a href="#{LEDGER_ROOT}/accounts" aria-current="page">Cuentas</a>)
-    assert_includes body, %(<a href="#{LEDGER_ROOT}/accounts" aria-current="true">Cuentas</a>)
+    assert_includes body, %(<div class="account-nav"><a href="#{LEDGER_ROOT}/accounts">‹ Cuentas</a></div>)
     assert_includes body, '<form method="post" action="/logout">'
     assert_ledger_links(body)
   ensure
@@ -108,14 +110,14 @@ class NavTest < Minitest::Test
     get '/accounts'
 
     assert_includes last_response.body, 'No hay cuentas.'
-    assert_equal 1, last_response.body.scan('href="/accounts/new"').size, 'only the button of the header'
+    assert_equal 1, last_response.body.scan('href="/accounts/new"').size, 'only the button of the first row'
   end
 
-  def test_jobs_page_without_jobs_says_so
-    get '/jobs'
+  # The Bitácora is a part of Subidas now: a bookmark still works.
+  def test_the_old_bitacora_goes_to_subidas
+    get '/jobs', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    assert_includes last_response.body, 'Todavía no hay corridas.'
-    refute_includes last_response.body, '<table'
+    assert_equal "#{LEDGER_ROOT}/inbox", URI(last_response.location).path
   end
 
   # The dividers are words, not links.
@@ -124,7 +126,7 @@ class NavTest < Minitest::Test
 
     words = menu.scan(/<(?:p|a href="[^"]+"(?: aria-current="page")?|button type="submit")>([^<]+)/)
     assert_equal ['Dashboard', 'Finanzas', 'Estado de resultados', 'Balance general', 'Diario', 'Facturas',
-                  'Documentos', 'Cuentas', 'Subidas', 'Configuración', 'Salir'], words.flatten.map(&:strip)
+                  'Documentos', 'Cuentas', 'Subidas', 'Archivos', 'Configuración', 'Salir'], words.flatten.map(&:strip)
     assert_equal %w[Finanzas Documentos], menu.scan(%r{<p>(.*?)</p>}).flatten
     assert_includes menu, '<form method="post" action="/logout">'
     assert_equal 1, last_response.body.scan('action="/logout"').size, 'Salir only in the menu'
@@ -156,7 +158,7 @@ class NavTest < Minitest::Test
 
     Dineritos::App.reports = OneError.new
     Dineritos::App.inbox.add(__FILE__, 'x.pdf')
-    get '/jobs'
+    get '/files'
 
     assert_includes menu, 'Subidas <span class="count">1</span>'
     assert_includes menu, 'Errores <span class="count">1</span>'
@@ -196,76 +198,47 @@ class NavTest < Minitest::Test
     refute_includes last_response.body, 'href="/admin"'
   end
 
-  def test_dashboard_is_recientes_with_its_peers_beside_it_and_the_upload
-    get '/'
-
-    nav = last_response.body[%r{<nav aria-label="Estados de cuenta">.*?</nav>}m]
-    assert_equal ['<h1>Recientes</h1>', '<a href="/accounts">Cuentas</a>', '<a href="/jobs">Bitácora</a>'],
-                 nav.scan(%r{<h1>.*?</h1>|<a href.*?</a>})
-    # Never yellow: the PDFs come from the Shortcut of the phone.
-    assert_includes last_response.body, '<a class="button" href="/upload">Subir estado de cuenta</a>'
+  # [the first row's name, its views] of the page. The names of the menu are not repeated there.
+  def first_row
+    row = last_response.body[%r{<div class="title">.*?</div>}m]
+    [row[%r{<h1>(.*?)</h1>}, 1], row.scan(%r{<a [^>]*>(.*?)</a>}).flatten]
   end
 
-  def test_without_accounts_the_cta_is_the_first_account_in_ink_and_the_upload_page_hides_it
+  def test_the_first_row_has_the_name_of_the_page_and_its_action
+    { '/' => ['Dashboard', []], '/accounts' => ['Cuentas', ['Nueva cuenta']], '/inbox' => ['Subidas', ['Subir PDF']],
+      '/files' => ['Archivos', []], '/facturas' => ['Facturas', ['Año fiscal', 'CFDIs', 'Por ligar']],
+      '/patrimonio' => ['Balance general', %w[Tabla Patrimonio Diagrama]] }.each do |path, row|
+      get path
+
+      assert_equal row, first_row, path
+    end
+  end
+
+  # Never yellow: the PDFs come from the Shortcut of the phone.
+  def test_the_upload_is_a_plain_button
+    get '/inbox'
+
+    assert_includes last_response.body, '<a class="button" href="/upload">Subir PDF</a>'
+  end
+
+  def test_without_accounts_the_dashboard_offers_the_first_one
     File.delete(File.join(@dir, 'config', 'accounts.yaml'))
 
     get '/'
 
-    assert_includes last_response.body, '<a class="button primary ink" href="/accounts/new">Dar de alta una cuenta</a>'
+    assert_includes last_response.body, '<a class="button primary" href="/accounts/new">Dar de alta la primera</a>'
     refute_includes last_response.body, 'href="/upload"'
-
-    get '/accounts/new'
-
-    refute_includes last_response.body, 'Dar de alta una cuenta'
   end
 
-  def test_jobs_page_is_bitacora_with_recientes_beside_it
-    get '/jobs'
-
-    assert_includes last_response.body, '<h1>Bitácora</h1>'
-    assert_includes last_response.body, '<a href="/">Recientes</a>'
-    assert_includes last_response.body, '<title>Bitácora</title>'
-  end
-
-  def test_accounts_list_is_cuentas_with_recientes_beside_it
-    get '/accounts'
-
-    assert_includes last_response.body, '<h1>Cuentas</h1>'
-    assert_includes last_response.body, '<a href="/">Recientes</a>'
-    assert_includes last_response.body, '<title>Cuentas</title>'
-  end
-
-  def test_other_pages_of_cuentas_show_the_title_row_as_links
-    get '/accounts/new'
-
-    assert_includes last_response.body, '<a href="/">Recientes</a>'
-    assert_includes last_response.body, '<h1>Nueva cuenta</h1>'
-  end
-
-  # A page under one of the three keeps it marked: the page has its own h1, so the name stays a link.
-  def test_pages_under_cuentas_and_bitacora_keep_their_name_current
+  def test_a_page_one_level_down_leads_back_to_its_entry
     job = Dineritos::App.jobs.push(label: 'AMEX 2608') { nil }
-    { '/accounts/new' => %w[/accounts Cuentas], "/jobs/#{job.id}" => %w[/jobs Bitácora] }.each do |path, (href, label)|
+    { '/accounts/new' => '/accounts">‹ Cuentas', '/upload' => '/inbox">‹ Subidas',
+      "/jobs/#{job.id}" => '/inbox">‹ Subidas',
+      '/accounts/yaml' => '/files">‹ Archivos', '/files/main.beancount' => '/files">‹ Archivos' }.each do |path, back|
       get path
 
-      assert_includes last_response.body, %(<a href="#{href}" aria-current="true">#{label}</a>), path
-      assert_includes last_response.body, '<a href="/">Recientes</a>', path
+      assert_includes last_response.body, %(<div class="account-nav"><a href="#{back}</a></div>), path
     end
-  end
-
-  def test_inbox_is_bandeja_under_the_title_row
-    get '/inbox'
-
-    assert_includes last_response.body, '<a href="/">Recientes</a>'
-    assert_includes last_response.body, '<h1>Bandeja</h1>'
-    assert_includes last_response.body, '<title>Bandeja</title>'
-  end
-
-  def test_upload_page_has_the_title_row_without_the_upload_button
-    get '/upload'
-
-    assert_includes last_response.body, '<a href="/jobs">Bitácora</a>'
-    refute_includes last_response.body, 'href="/upload"'
   end
 
   TABS = { '/accounts/AMEX' => 'Estados', '/accounts/AMEX/2608' => 'Estados',
@@ -280,9 +253,7 @@ class NavTest < Minitest::Test
       body = last_response.body
       assert_equal 200, last_response.status, path
       assert_equal ['<h1>AMEX</h1>'], body.scan(%r{<h1>.*?</h1>}), path
-      # "‹ Cuentas" replaces the row of sections and the upload: an account page is one level down.
       assert_includes body, '<div class="account-nav"><a href="/accounts">‹ Cuentas</a>', path
-      refute_includes body, 'Subir estado de cuenta', path
       assert_includes body, %(<a href="#{TAB_HREFS[tab]}" aria-current="true">#{tab}</a>), path
       # The entry of the menu and the account's tab; a statement's own views are a level below.
       assert_equal 2, body.sub(%r{<nav [^>]*"Vistas">.*?</nav>}m, '').scan('aria-current=').size, path

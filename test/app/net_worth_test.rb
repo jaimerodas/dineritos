@@ -90,7 +90,7 @@ class NetWorthPageTest < Minitest::Test
 
     title = body[%r{<nav class="crumbs".*?</nav>}m]
     assert_equal %w[/patrimonio /patrimonio/inversiones], title.scan(/href="([^"]+)"/).flatten
-    assert_includes title, '<h1>Bolsa</h1>'
+    assert_includes title, '<h2>Bolsa</h2>'
   end
 
   def test_a_group_or_an_account_that_is_not_there_is_404

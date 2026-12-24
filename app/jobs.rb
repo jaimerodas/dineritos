@@ -16,8 +16,6 @@ module Dineritos
                      keyword_init: true) do
       def running? = status == 'running'
       def done? = %w[ok failed].include?(status)
-      # A job in the queue or running has not ended.
-      def ended_before?(time) = done? && Time.iso8601(finished_at) < time
     end
 
     INTERRUPTED_ERROR = 'interrumpido por un reinicio'

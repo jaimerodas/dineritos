@@ -13,7 +13,7 @@ module Dineritos
 
       # The pull button returns to the report it sits on. Nothing else is honoured.
       def report_back
-        params[:back] if %w[/reports/income /reports/balance /journal].include?(params[:back])
+        params[:back] if REPORTS.include?(params[:back])
       end
 
       def ledger_head

@@ -167,13 +167,6 @@ class UploadsTest < Minitest::Test
     assert_equal 1, last_response.body.scan('<meta charset').size
   end
 
-  def test_dashboard_links_to_jobs_and_accounts
-    get '/'
-
-    assert_includes last_response.body, 'href="/jobs"'
-    assert_includes last_response.body, 'href="/accounts"'
-  end
-
   def test_dashboard_points_to_the_uploads_waiting_in_the_inbox
     get '/'
     refute_includes last_response.body, 'por confirmar'
@@ -461,7 +454,8 @@ class UploadsTest < Minitest::Test
     get '/inbox'
 
     assert_equal 200, last_response.status
-    assert_includes last_response.body, 'Nada por confirmar'
+    assert_includes last_response.body, 'Nada pendiente'
+    refute_includes last_response.body, 'Anteriores'
     refute_includes last_response.body, '<form method="post" action="/inbox/process"'
   end
 
@@ -591,7 +585,7 @@ class UploadsTest < Minitest::Test
     post '/inbox/discard', token: 'a' * 16
 
     assert_equal 422, last_response.status
-    assert_includes last_response.body, '<p class="error" role="alert">Esa subida ya no está en la Bandeja.</p>'
+    assert_includes last_response.body, '<p class="error" role="alert">Esa subida ya no está pendiente.</p>'
     refute_includes last_response.body, 'data-open'
   end
 
@@ -808,7 +802,7 @@ class UploadsTest < Minitest::Test
     assert_includes body, %(<span class="status queued">en cola</span>)
     assert_includes body, %(href="/jobs/#{job.id}">Ver corrida</a>)
     refute_includes body, %(value="#{token}")
-    refute_includes body, 'Nada por confirmar'
+    refute_includes body, 'Nada pendiente'
   end
 
   def test_an_upload_in_a_corrida_waits_for_nobody
@@ -828,9 +822,9 @@ class UploadsTest < Minitest::Test
     body = last_response.body
     assert_includes body, '<b>AMEX</b> agosto 2025'
     assert_includes body, '<span class="status missing">1 por revisar</span>'
-    assert_includes body, 'terminó el'
     assert_includes body, '<a class="button" href="/accounts/AMEX/2508/review">Revisar</a>'
-    assert_includes body, %(href="/jobs/#{job.id}">Ver corrida</a>)
+    assert_includes body, %(href="/jobs/#{job.id}">terminó el)
+    assert_operator body.index('Nada pendiente'), :<, body.index('<h2>Anteriores</h2>')
   end
 
   def test_a_processed_statement_with_nothing_to_review_is_listo
@@ -841,7 +835,7 @@ class UploadsTest < Minitest::Test
     get '/inbox'
 
     assert_includes last_response.body, '<span class="status received">listo</span>'
-    assert_includes last_response.body, '<a class="button" href="/accounts/AMEX/2508">Ver estado de cuenta</a>'
+    assert_includes last_response.body, '<a class="button" href="/accounts/AMEX/2508">Ver</a>'
   end
 
   # A job that fails after the extraction leaves the directory without its PDF: nothing to retry.
@@ -887,17 +881,68 @@ class UploadsTest < Minitest::Test
 
     get '/inbox'
 
-    assert_equal 1, last_response.body.scan('Ver corrida').size
+    assert_equal 1, last_response.body.scan('terminó el').size
     refute_includes last_response.body, 'falló'
   end
 
-  def test_a_processed_upload_stays_24_hours
-    process(classified('AMEX 2508.pdf'), 'AMEX', '2508')
-    Dineritos::App.jobs.work_one.finished_at = (Time.now.utc - (25 * 60 * 60)).iso8601
+  # The page is the history of the statements: the newest corrida of each one, without the guesses.
+  def test_anteriores_has_the_last_corrida_of_each_statement
+    %w[2507 2508].each do |period|
+      process(classified("AMEX #{period}.pdf"), 'AMEX', period)
+      Dineritos::App.jobs.work_one.finished_at = '2025-10-01T00:00:00Z'
+    end
+    again = classified('AMEX 2508.pdf')
+    process(again, 'AMEX', '2508', overwrite: { again => '1' })
+    Dineritos::App.jobs.work_one
+    Dineritos::App.jobs.push(label: 'Sugerencias AMEX 2508') { nil }
+    Dineritos::App.jobs.work_one
 
     get '/inbox'
 
-    assert_includes last_response.body, 'Nada por confirmar'
+    assert_equal 2, last_response.body.scan('terminó el').size
+    refute_includes last_response.body, 'Sugerencias'
+    refute_includes last_response.body, 'ya existe'
+  end
+
+  # The person can process a failed upload again as another statement: the first one never existed.
+  def test_an_upload_corrected_to_another_statement_leaves_no_failure_behind
+    token = classified('AMEX 2508.pdf')
+    failed_job(token)
+    @client.extract_error = nil
+    process(token, 'AMEX', '2509')
+    Dineritos::App.jobs.work_one
+
+    get '/inbox'
+
+    assert_includes last_response.body, '<b>AMEX</b> septiembre 2025'
+    refute_includes last_response.body, 'falló'
+  end
+
+  # The log keeps the corridas of an account that left accounts.yaml, and it has no page.
+  def test_anteriores_links_only_the_corrida_of_an_account_that_is_gone
+    process(classified('AMEX 2508.pdf'), 'AMEX', '2508')
+    job = Dineritos::App.jobs.work_one
+    File.write(Dineritos::Config.accounts_file, "Otra:\n  beancount_account: Assets:Otra\n")
+
+    get '/inbox'
+
+    assert_equal 200, last_response.status
+    assert_includes last_response.body, %(href="/jobs/#{job.id}">Ver corrida</a>)
+    refute_includes last_response.body, 'href="/accounts/AMEX'
+  end
+
+  def test_a_long_history_shows_the_newest_and_the_rest_on_demand
+    (1..12).to_a.product([23, 24, 25]).each do |month, year|
+      Dineritos::App.jobs.push(label: format('AMEX %<year>d%<month>02d', year: year, month: month)) { nil }
+      Dineritos::App.jobs.work_one
+    end
+
+    get '/inbox'
+    assert_equal 25, last_response.body.scan('terminó el').size
+    assert_includes last_response.body, '<a href="/inbox?todas=1">Ver las 36</a>'
+
+    get '/inbox', todas: '1'
+    assert_equal 36, last_response.body.scan('terminó el').size
   end
 
   def test_an_upload_whose_job_failed_comes_back_with_the_choice_and_the_job
@@ -1363,14 +1408,13 @@ class UploadsTest < Minitest::Test
     assert_includes last_response.body, '/accounts/AMEX/2508'
   end
 
-  def test_job_page_names_the_month_and_leads_back_to_the_bandeja
+  def test_job_page_names_the_month
     process(classified('AMEX 2508.pdf'), 'AMEX', '2508')
 
     get "/jobs/#{Dineritos::App.jobs.all.first.id}"
 
     assert_includes last_response.body, '<title>AMEX agosto 2025</title>'
     assert_includes last_response.body, '<h1>AMEX agosto 2025</h1>'
-    assert_includes last_response.body, '<a class="button" href="/inbox">Ver la Bandeja</a>'
   end
 
   def test_job_page_shows_the_error_for_a_failed_job
@@ -1422,7 +1466,7 @@ class UploadsTest < Minitest::Test
 
     post "/jobs/#{job_id}/retry"
     assert_equal 422, last_response.status
-    assert_includes last_response.body, 'Esta corrida ya no se puede reintentar: mira la Bandeja.'
+    assert_includes last_response.body, 'Esta corrida ya no se puede reintentar: mira Subidas.'
     assert_equal 2, Dineritos::App.jobs.all.size
   end
 
@@ -1454,7 +1498,7 @@ class UploadsTest < Minitest::Test
     process(classified('BBVA 2508.pdf'), 'BBVA', '2508')
     ok = Dineritos::App.jobs.work_one.id
 
-    pages = { '/jobs' => 'AMEX agosto 2025', "/jobs/#{failed}" => 'Reintentar',
+    pages = { '/inbox' => '<b>AMEX</b> agosto 2025', "/jobs/#{failed}" => 'Reintentar',
               "/jobs/#{ok}" => 'Ver estado de cuenta' }
     pages.each do |path, text|
       get path, {}, 'SCRIPT_NAME' => LEDGER_ROOT
@@ -1468,26 +1512,6 @@ class UploadsTest < Minitest::Test
     get '/jobs/nope'
 
     assert_equal 404, last_response.status
-  end
-
-  def test_jobs_index_lists_the_label_and_the_status_in_spanish
-    process(classified('AMEX 2508.pdf'), 'AMEX', '2508')
-
-    get '/jobs'
-
-    assert_includes last_response.body, 'AMEX agosto 2025'
-    assert_includes last_response.body, '<span class="status queued">en cola</span>'
-  end
-
-  def test_jobs_index_polls_only_while_a_job_is_not_done
-    process(classified('AMEX 2508.pdf'), 'AMEX', '2508')
-    get '/jobs'
-    assert_includes last_response.body, POLLS
-
-    Dineritos::App.jobs.work_one
-    get '/jobs'
-
-    refute_includes last_response.body, 'name="poll"'
   end
 
   def test_pdf_download_redirects_to_s3_presigned_url

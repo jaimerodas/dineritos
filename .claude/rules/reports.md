@@ -48,7 +48,7 @@ Each ledger is the data of its owner, so rledger runs only after `LedgerFiles.al
 - On a ledger with no entries, `Reports.first_date` is nil. The pages then show one sentence with the next step, over tables at zero.
 - "Actualizar" posts to `/ledger/pull`, pulls, and returns to the report. In "Varios cambios" it first commits the held saves, locally (`App.pull`, see `pending.md`).
 
-`report_query` builds every toolbar link. It keeps `mxn`, `chart` and `sort` on the page where they apply. It keeps the journal filter (`account`, `q`) only between journal pages, so a filter never gets into a report.
+`report_query` builds every toolbar link. The menu builds its own (`menu_query`): from one report to another it keeps the period and the currency, and the sort between the two reports. It keeps `mxn`, `chart` and `sort` on the page where they apply. It keeps the journal filter (`account`, `q`) only between journal pages, so a filter never gets into a report.
 
 ## Journal (`/journal`)
 
@@ -87,7 +87,7 @@ The balance line is the Saldo column as a drawing, so it has the sign of the row
 
 In MXN mode, a histogram bar and the journal page that it links to can differ by a few pesos. `CONVERT` prices each period at its own closing date.
 
-Each report has a third tab, Diagrama, in MXN only (`App::DIAGRAMS`). It replaces the tables. `charts.js` measures the chart block on `load`, because a deferred script can run before the stylesheet lays out the page.
+Each report has two views beside its title, Tabla and Diagrama (`App::DIAGRAMS`), and Balance general has Patrimonio between them. The diagram is in MXN only, so there the choice of currency does not show. It replaces the tables. On a phone the income statement has no views, because the Sankey does not fit. `charts.js` measures the chart block on `load`, because a deferred script can run before the stylesheet lays out the page.
 
 - The income statement (`?chart=sankey`) shows a Sankey of the MXN flows, from the income accounts to the expense accounts, plus the net result, so it always balances. A leaf with a negative net (a refund larger than the spend) moves to the other side. A subtree under 1 % of its side folds into "Otras". On phones, the tables show instead.
 - The balance sheet (`?chart=icicle`) shows a zoomable icicle of the Assets, at the market value of the sheet. A click on a cell with children zooms in, a click on the first column zooms out, and a leaf links to its journal. Nothing folds, so the zoom can reach each small account. A negative or unpriced asset has no area and is left out, so a parent can be taller than its row in the table. It stays on phones, two columns wide.

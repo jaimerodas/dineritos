@@ -24,7 +24,7 @@
           <% if !connected?(ledger) %>
             El ledger <strong><%= h(ledger.name) %></strong>, que todavía no tiene repo.
           <% else %>
-            El ledger <strong><%= h(ledger.name) %></strong>: su copia en este servidor, sus PDF, sus facturas, sus corridas, su Bandeja y sus tokens de la API.
+            El ledger <strong><%= h(ledger.name) %></strong>: su copia en este servidor, sus PDF, sus facturas, sus corridas, sus subidas pendientes y sus tokens de la API.
             <% if (url = origin(ledger)) %>
               Su repo en <code><%= h(url) %></code> se queda como está, con todo su historial. Quita de ese repo la llave de deploy de Dineritos.
             <% else %>

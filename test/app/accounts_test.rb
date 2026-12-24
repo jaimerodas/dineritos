@@ -75,22 +75,15 @@ class AccountsTest < Minitest::Test
     Dineritos::App
   end
 
-  def test_accounts_list_groups_the_accounts_with_rules_then_the_investments_then_the_closed
+  # The last two statements of each open account, and the closed ones under them.
+  def test_accounts_list_has_the_statements_and_the_settings_of_each_account
     get '/accounts'
 
     assert_equal 200, last_response.status
-    order = ['Bancos y tarjetas', '>AMEX<', '>BBVA TDC<', 'Inversiones', '>CETES<', 'Cerradas', '>Openbank<']
+    order = ['>Ajustes<', '>AMEX<', '>falta<', 'aria-label="Configuración de AMEX"', 'Cerradas', '>Openbank<']
     positions = order.map { |text| last_response.body.index(text) }
     refute_includes positions, nil, order.zip(positions).inspect
     assert_equal positions.sort, positions, order.zip(positions).inspect
-  end
-
-  # The Configuración tab shows the Beancount account. The description is the plain words.
-  def test_accounts_list_shows_the_description_not_the_beancount_account
-    get '/accounts'
-
-    assert_includes last_response.body, 'Tarjeta BBVA'
-    refute_includes last_response.body, 'Assets:BBVA'
   end
 
   # A lambda with output tags inside once rendered the whole page four times.
@@ -123,13 +116,13 @@ class AccountsTest < Minitest::Test
     refute_includes last_response.body, '/accounts/CETES/rules'
   end
 
-  def test_accounts_list_links_to_the_full_yaml_editor
-    get '/accounts'
+  def test_files_link_to_the_full_yaml_editor
+    get '/files'
 
     assert_includes last_response.body, '/accounts/yaml'
   end
 
-  def test_accounts_list_links_the_main_file_then_its_includes_outside_accounts
+  def test_files_are_the_main_file_then_its_includes_outside_accounts
     main = File.basename(Dineritos::Config.main_file)
     File.write(Dineritos::Config.main_file, <<~BEANCOUNT)
       include "prices.beancount"
@@ -142,7 +135,7 @@ class AccountsTest < Minitest::Test
     File.write(File.join(@dir, 'accounts', 'AMEX', 'AMEX 2609.beancount'), '')
     File.write(File.join(@dir, 'ignored.beancount'), '')
 
-    get '/accounts'
+    get '/files'
 
     body = last_response.body
     order = [%(href="/files/#{main}"), 'principal', 'href="/files/prices.beancount"']
@@ -154,11 +147,11 @@ class AccountsTest < Minitest::Test
     refute_includes body, 'ignored.beancount'
   end
 
-  # The list comes from LedgerFiles, which refuses this ledger; the badge says why.
-  def test_accounts_list_of_an_unsafe_ledger_links_no_files
+  # The list comes from LedgerFiles, which refuses this ledger; Errores says why.
+  def test_files_of_an_unsafe_ledger_are_only_the_yaml
     File.write(Dineritos::Config.main_file, %(include "/etc/hosts"\n))
 
-    get '/accounts'
+    get '/files'
 
     assert_equal 200, last_response.status
     refute_includes last_response.body, 'href="/files/'
@@ -456,7 +449,7 @@ class AccountsTest < Minitest::Test
     File.write(Dineritos::Config.main_file, %(include "prices.beancount"\n))
     File.write(File.join(@dir, 'prices.beancount'), '')
 
-    { '/accounts' => 'principal', '/accounts/BBVA%20TDC' => 'sin procesar',
+    { '/files' => 'principal', '/accounts' => 'Ajustes', '/accounts/BBVA%20TDC' => 'sin procesar',
       '/accounts/new' => 'Cancelar' }.each do |path, text|
       get path, {}, 'SCRIPT_NAME' => LEDGER_ROOT
 

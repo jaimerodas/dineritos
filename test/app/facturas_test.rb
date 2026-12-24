@@ -281,7 +281,7 @@ class FacturasTest < Minitest::Test
     assert_equal 200, last_response.status
     assert_ledger_links(last_response.body)
     assert_includes main, '<h2>7 documentos</h2>'
-    assert_includes main, '<h1>Documentos</h1>'
+    assert_includes main, 'aria-current="true">CFDIs</a>'
     assert_includes main, 'TIENDA DE EJEMPLO &amp; HIJOS</a>' \
                           '<span class="note">TIE010101AB2 · Jabón de manos, 500 ml y 1 más</span>'
     assert_includes main, 'Acme, Inc.</a>' \
@@ -326,7 +326,7 @@ class FacturasTest < Minitest::Test
     year = "#{LEDGER_ROOT}/facturas?period=2025"
     assert_includes main, %(<div class="account-nav"><a href="#{year}">‹ Año fiscal 2025</a></div>)
     assert_includes main, '<div class="account-head"><h1>TIENDA DE EJEMPLO &amp; HIJOS</h1>'
-    refute_includes main, '<h1>Documentos</h1>'
+    refute_includes main, '>CFDIs</a>'
     assert_includes last_response.body, '<title>TIENDA DE EJEMPLO &amp; HIJOS · Facturas'
     assert_includes main, '<h2>1 documento</h2>'
     assert_includes main[/<form[^>]*role="search".*?<select/m], '<input type="hidden" name="rfc" value="TIE010101AB2">'
@@ -338,7 +338,7 @@ class FacturasTest < Minitest::Test
     get '/facturas/lista', { rfc: 'TIE0' }, in_ledger
 
     assert_includes main, '<h2>7 documentos</h2>', 'a part of an RFC is no party'
-    assert_includes main, '<h1>Documentos</h1>'
+    assert_includes main, 'aria-current="true">CFDIs</a>'
 
     get '/facturas/lista', { rfc: 'ZZZ010101ZZ9' }, in_ledger
 
@@ -412,7 +412,7 @@ class FacturasTest < Minitest::Test
 
     assert_ledger_links(last_response.body)
     list = "#{LEDGER_ROOT}/facturas/lista?period=2025&amp;direccion=recibido"
-    assert_includes main, %(<a href="#{list}">‹ Documentos de 2025</a>)
+    assert_includes main, %(<a href="#{list}">‹ CFDIs de 2025</a>)
     assert_includes main, %(<span class="period"><a href="#{page.call(5)}" aria-label="Anterior">&lsaquo;</a>) +
                           %(<a href="#{page.call(7)}" aria-label="Siguiente">&rsaquo;</a></span>)
 
@@ -496,7 +496,7 @@ class FacturasTest < Minitest::Test
     assert_equal 200, last_response.status
     assert_ledger_links(last_response.body)
     assert_includes last_response.body, '<title>TIENDA DE EJEMPLO &amp; HIJOS · Facturas'
-    assert_includes main, %(<a href="#{LEDGER_ROOT}/facturas/lista?period=2025">‹ Documentos de 2025</a>)
+    assert_includes main, %(<a href="#{LEDGER_ROOT}/facturas/lista?period=2025">‹ CFDIs de 2025</a>)
     assert_includes main, %(<a href="#{LEDGER_ROOT}/facturas/aaaaaaaa-0000-4000-8000-000000000001/xml">XML</a>)
     assert_includes main, '<h1>TIENDA DE EJEMPLO &amp; HIJOS</h1>'
     assert_includes main, '<p class="note">Factura recibida · 2025-03-10 · TIE010101AB2</p>'
@@ -924,8 +924,8 @@ class FacturasTest < Minitest::Test
 
       assert_equal 200, last_response.status
       assert_ledger_links(last_response.body)
-      assert_includes main, %(<a href="#{LEDGER_ROOT}/facturas/lista?period=2025">Documentos</a>)
-      assert_includes main, '<h1>Por ligar</h1>'
+      assert_includes main, %(<a href="#{LEDGER_ROOT}/facturas/lista?period=2025">CFDIs</a>)
+      assert_includes main, 'aria-current="true">Por ligar</a>'
       assert_includes main, '<h2>1 documento con su transacción</h2>'
       assert_includes main, %(<form method="post" action="#{LEDGER_ROOT}/facturas/por-ligar?period=2025">)
       label = 'aria-label="Ligar TIENDA DE EJEMPLO &amp; HIJOS, 2025-03-10"'

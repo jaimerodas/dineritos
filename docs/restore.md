@@ -23,7 +23,7 @@ y después cambia el nombre del archivo a `dineritos.sqlite3`.
 El respaldo no tiene:
 
 - Los PDF. Ya están en el bucket.
-- Las subidas que esperan en la Bandeja. Súbelas otra vez.
+- Las subidas que esperan en Subidas. Súbelas otra vez.
 - Las llaves de deploy. Una llave privada no sale del volumen. Después de
   restaurar, crea una nueva (ver [Llaves de deploy](#llaves-de-deploy)).
 - Los cambios sin commit de un clon. La app hace commit al final de cada

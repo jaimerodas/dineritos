@@ -238,7 +238,6 @@ class ReportsPageTest < Minitest::Test
     today = Date.today
     assert_equal [[:income, Date.new(today.year, 1, 1), Date.new(today.year, 12, 31), true]], @reports.calls
     assert_includes last_response.body, '<h1>Estado de resultados</h1>'
-    assert_includes last_response.body, %(<a href="/reports/balance?period=#{today.year}">Balance general</a>)
   end
 
   def test_income_takes_the_period_from_the_query
@@ -389,10 +388,24 @@ class ReportsPageTest < Minitest::Test
     assert_includes last_response.body, '<a href="/patrimonio">Patrimonio</a>'
   end
 
-  def test_journal_is_a_peer_in_the_reports_toolbar_and_is_the_title_on_its_own_page
-    get '/reports/income'
-    assert_match %r{<a href="/journal\?period=\d+">Diario</a>}, last_response.body
+  # The menu keeps the period and the currency between the reports, and nothing of another page.
+  def test_the_menu_keeps_the_period_between_the_reports_and_the_journal
+    get '/journal', period: '2025-05', account: 'Expenses', mxn: '0'
+    assert_includes last_response.body, '<a href="/reports/income?period=2025-05&amp;mxn=0">Estado de resultados</a>'
+    assert_includes last_response.body, '<a href="/journal?period=2025-05&amp;mxn=0" aria-current="page">Diario</a>'
+    assert_includes last_response.body, '<a href="/facturas">Facturas</a>'
 
+    get '/files', period: '2025'
+    assert_includes last_response.body, '<a href="/reports/income">Estado de resultados</a>'
+  end
+
+  def test_the_period_in_the_menu_is_escaped
+    get '/reports/income', period: '"><script>'
+
+    assert_includes last_response.body, '<a href="/journal?period=%22%3E%3Cscript%3E">Diario</a>'
+  end
+
+  def test_the_journal_has_its_name_and_no_views
     get '/journal'
     assert_includes last_response.body, '<h1>Diario</h1>'
   end
@@ -1074,12 +1087,11 @@ class ReportsPageTest < Minitest::Test
     get '/reports/income', period: '2025-05'
     body = last_response.body
 
-    assert_includes body, '<nav class="tabs currency" aria-label="Vista">'
-    assert_includes body, '<a href="/reports/income?period=2025-05" aria-current="true">MXN</a>'
+    assert_includes body, '<nav class="tabs currency" aria-label="Moneda">'
+    assert_includes body, '<a href="/reports/income?period=2025-05" aria-current="true">Tabla</a>'
     assert_includes body, '<a href="/reports/income?period=2025-05&amp;chart=sankey">Diagrama</a>'
 
     get '/reports/balance', period: '2025-05'
-    assert_includes last_response.body, '<nav class="tabs currency" aria-label="Vista">'
     assert_includes last_response.body, '<a href="/reports/balance?period=2025-05&amp;chart=icicle">Diagrama</a>'
     get '/journal', period: '2025-05'
     refute_includes last_response.body, 'Diagrama'
@@ -1104,7 +1116,7 @@ class ReportsPageTest < Minitest::Test
 
     assert_includes body, '<script src="/d3.min.js" defer></script><script src="/charts.js" defer></script>'
     assert_includes body, '<a href="/reports/balance?period=2026&amp;chart=icicle" aria-current="true">Diagrama</a>'
-    assert_includes body, '<a href="/reports/balance?period=2026">MXN</a>'
+    assert_includes body, '<a href="/reports/balance?period=2026">Tabla</a>'
     assert_includes body, '<script type="application/json" id="chart-data">{"chart":"icicle","period":"2026",' \
                           '"rows":[{"account":"Assets:Bank","amount":1100.0},' \
                           '{"account":"Assets:Broker:AAPL","amount":2500.5}]}</script>'
@@ -1135,7 +1147,7 @@ class ReportsPageTest < Minitest::Test
     assert_includes body, '<script src="/d3.min.js" defer></script><script src="/d3-sankey.min.js" defer></script>' \
                           '<script src="/charts.js" defer></script>'
     assert_includes body, '<a href="/reports/income?period=2026&amp;chart=sankey" aria-current="true">Diagrama</a>'
-    assert_includes body, '<a href="/reports/income?period=2026">MXN</a>'
+    assert_includes body, '<a href="/reports/income?period=2026">Tabla</a>'
     assert_includes body, '<script type="application/json" id="chart-data">{"chart":"sankey","period":"2026",' \
                           '"rows":[{"account":"Expenses:Food:Tacos","amount":100.5},' \
                           '{"account":"Income:Salary","amount":1500.0}]}</script>'
@@ -1161,7 +1173,7 @@ class ReportsPageTest < Minitest::Test
     refute_includes last_response.body, 'chart-data'
   end
 
-  def test_sankey_rides_the_period_links_but_not_the_currency_tabs_nor_the_links_to_the_other_pages
+  def test_sankey_rides_the_period_links_but_not_the_links_to_the_other_pages
     get '/reports/income', period: '2026-07', chart: 'sankey'
     body = last_response.body
 
@@ -1169,8 +1181,8 @@ class ReportsPageTest < Minitest::Test
     assert_includes body, '<a href="/reports/income?period=2026-06&amp;chart=sankey" aria-label="Anterior">'
     hidden = '<input type="hidden" name="chart" value="sankey">'
     assert_match(%r{<form method="get" action="/reports/income" class="period">.*#{hidden}.*</form>}m, body)
-    assert_includes body, '<a href="/reports/income?period=2026-07">MXN</a>'
-    assert_includes body, '<a href="/reports/income?period=2026-07&amp;mxn=0">Por moneda</a>'
+    assert_includes body, '<a href="/reports/income?period=2026-07">Tabla</a>'
+    refute_includes body, 'Por moneda', 'the diagram is always in MXN'
     assert_includes body, '<a href="/reports/balance?period=2026-07">Balance general</a>'
     assert_includes body, '<a href="/journal?period=2026-07">Diario</a>'
   end

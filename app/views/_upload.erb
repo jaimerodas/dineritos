@@ -1,6 +1,7 @@
 <%# One upload of the Bandeja: what it is, its status, its buttons, then the details. An upload that
     waits for a person has a sheet (Llenar a mano, Corregir) with its PDF beside the fields. An upload
-    in a corrida has only the corrida; one that left the Bandeja (no item) is its newest corrida.
+    in a corrida has only the corrida; one that left the Bandeja (no item) is its newest corrida, and
+    then the time of its end links to the corrida.
     `client` is false when no model call can start. The sheet of `sheet` opens again, refused with
     `error`, and keeps the fields that the person sent. %>
 <%
@@ -14,7 +15,8 @@
   token = h(item&.token || job.token)
   statement = ledger_path("/accounts/#{Rack::Utils.escape_path(account)}/#{h(period)}")
   corrida = %(<a class="button" href="#{ledger_path("/jobs/#{h(job.id)}")}">Ver corrida</a>) if job
-  count = Dineritos::Dashboard.unclassified(account, period) if !item && job.status == 'ok'
+  # The log can name an account that is gone: its statement has no page.
+  count = Dineritos::Dashboard.unclassified(account, period) if !item && job.status == 'ok' && Dineritos::Config.accounts.key?(account)
   glyph, word =
     if waiting then Dineritos::App::INBOX_STATUS[row.status]
     elsif count&.positive? then ['missing', "#{count} por revisar"]
@@ -31,13 +33,13 @@
   details << ["No se procesó solo: #{answer['waits']}."] if answer['waits'] && %i[ready repeated].include?(row.status)
   details << ["Ya hay una corrida de #{label_name(label)}."] if waiting && row.status == :busy
   details << [job.error.to_s.sub(/\A[\w:]+: /, ''), true] if job&.status == 'failed' && (!item || row.status == :failed)
-  details << ["terminó el #{local_time(job.finished_at)}"] if !item && job.done?
   sheet_id = "sheet-#{token}"
 %>
 <li>
   <div class="head">
     <p class="what"><% if label %><b><%= h(account) %></b> <%= h(period_name(period)) %><% else %><%= h(item.filename) %><% end %></p>
     <% details.each do |text, loud| %><p class="sub<%= ' loud' if loud %>"><%= h(text) %></p><% end %>
+    <% if !item && job.done? %><p class="sub"><a href="<%= ledger_path("/jobs/#{h(job.id)}") %>">terminó el <%= local_time(job.finished_at) %></a></p><% end %>
   </div>
   <%= status %>
   <% if waiting %>
@@ -95,9 +97,10 @@
     <% if count&.positive? && rules?(account) %>
       <a class="button" href="<%= statement %>/review">Revisar</a>
     <% elsif count %>
-      <a class="button" href="<%= statement %>">Ver estado de cuenta</a>
+      <a class="button" href="<%= statement %>">Ver</a>
+    <% else %>
+      <%= corrida %>
     <% end %>
-    <%= corrida %>
   </div>
   <% end %>
 </li>

@@ -1,0 +1,5 @@
+<form method="post" action="<%= h(ledger_path('/ledger/pull')) %>" class="ledger-head">
+  <input type="hidden" name="back" value="<%= h(back) %>">
+  <% if head %><span class="note" title="<%= h(head[:subject]) %>">Datos actualizados al <%= h(head[:date]) %></span><% end %>
+  <button type="submit">Actualizar</button>
+</form>

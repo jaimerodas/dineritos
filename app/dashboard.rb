@@ -48,6 +48,9 @@ module Dineritos
     # is in the Bandeja, and a failed balance is an error of the ledger, and each has its count.
     def to_do = rows.sum { |row| row.statuses.values.count { |status| %i[missing review].include?(status) } }
 
+    # A corrida of a statement in the table is queued or running.
+    def running? = rows.any? { |row| row.statuses.value?(:running) }
+
     # A day inside the period of the newest statement that has closed by `today`, for an
     # account that closes on `day` of each month (nil or 31 for the last day). A statement
     # closing on C holds mostly the month of C - 15, the same rule Classifier uses.

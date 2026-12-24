@@ -7,16 +7,16 @@
 <body>
   <%= menu %>
   <main>
-    <%= erb :_cuentas, layout: false %>
-    <h1>Subir estado de cuenta</h1>
+    <div class="account-nav"><a href="<%= ledger_path('/inbox') %>">‹ Subidas</a></div>
+    <div class="account-head"><h1>Subir estado de cuenta</h1></div>
     <% if error %><p class="error" role="alert"><%= h(error) %></p><% end %>
     <% unless model_ready? %>
-      <p class="error" role="alert"><%= self.class.client ? h(cap_note) : %(Falta <code>#{Dineritos::LLM.key_var}</code>: sin ella) %>, la app no clasifica ni extrae. Un PDF llamado <code>Clave YYMM.pdf</code> llega a la Bandeja con su cuenta y su periodo, y se puede guardar sin procesarlo.</p>
+      <p class="error" role="alert"><%= self.class.client ? h(cap_note) : %(Falta <code>#{Dineritos::LLM.key_var}</code>: sin ella) %>, la app no clasifica ni extrae. Un PDF llamado <code>Clave YYMM.pdf</code> llega a Subidas con su cuenta y su periodo, y se puede guardar sin procesarlo.</p>
     <% end %>
     <form method="post" action="<%= ledger_path('/upload') %>" enctype="multipart/form-data">
       <label for="pdf">Uno o más PDF</label>
       <input type="file" id="pdf" name="pdf[]" accept="application/pdf" multiple required>
-      <p class="note">Cada PDF se clasifica al llegar. El siguiente estado de cuenta de cada cuenta se procesa solo, y los demás esperan en la Bandeja a que confirmes su cuenta y su periodo.</p>
+      <p class="note">Cada PDF se clasifica al llegar. El siguiente estado de cuenta de cada cuenta se procesa solo, y los demás esperan en Subidas a que confirmes su cuenta y su periodo.</p>
 
       <p class="actions"><button type="submit" class="primary" data-busy="Subiendo…">Subir</button></p>
     </form>

@@ -1,20 +1,13 @@
-<%
-  periods = dashboard.periods
-  rows = dashboard.rows # each call parses the statements of the two periods
-  cutoff = ->(day) { day.nil? ? '' : (day == 31 ? 'fin de mes' : "día #{day}") }
-  # '3 oct', as in the job times.
-  closes = ->(date) { "cierra el #{date.day} #{Dineritos::Period::MONTHS[date.month - 1][0, 3]}" }
-%>
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <%# The page has no field to lose, so it follows a corrida until the cell says what to do next. %>
-  <%= head(refresh: rows.any? { |row| row.statuses.value?(:running) } ? 3 : nil) %>
+  <%= head(refresh: dashboard.running? ? 3 : nil) %>
 </head>
 <body>
   <%= menu %>
   <main>
-    <%= erb :_cuentas, layout: false %>
+    <%= title('Dashboard') %>
     <% if waiting.positive? %>
     <p><a class="status missing" href="<%= ledger_path('/inbox') %>"><%= waiting %> por confirmar</a></p>
     <% end %>
@@ -22,53 +15,11 @@
     <% amounts = transfers.map { |currency, amount| "#{thousands(format('%.2f', amount))} #{h(currency)}" } %>
     <p><a class="status missing" href="<%= ledger_path("/journal?account=#{Rack::Utils.escape(Dineritos::Dashboard::TRANSFERS)}&period=all") %>">Transferencias sin pareja: <%= amounts.join(', ') %></a></p>
     <% end %>
-    <% if rows.empty? %>
-    <p>No hay cuentas. <a href="<%= ledger_path('/accounts/new') %>">Da de alta la primera.</a></p>
+    <% if dashboard.rows.empty? %>
+    <p>No hay cuentas.</p>
+    <p class="actions"><a class="button primary" href="<%= ledger_path('/accounts/new') %>">Dar de alta la primera</a></p>
     <% else %>
-    <div class="table-wrap">
-      <table class="recent">
-        <thead>
-          <tr>
-            <th>Cuenta</th>
-            <th>Corte</th>
-            <% periods.each do |period| %>
-              <th><%= h(period_name(period)) %></th>
-            <% end %>
-          </tr>
-        </thead>
-        <tbody>
-          <% rows.each do |row| %>
-            <% base = ledger_path("/accounts/#{Rack::Utils.escape_path(row.account)}") %>
-            <tr>
-              <th scope="row"><a href="<%= base %>"><%= h(row.account) %></a></th>
-              <td class="cutoff" data-label="Corte"><%= h(cutoff.(row.cutoff_day)) %></td>
-              <% periods.each do |period| %>
-                <% status = row.statuses[period] %>
-                <td data-label="<%= h(period_name(period)) %>">
-                  <% if status == :received %>
-                    <a class="status received" href="<%= base %>/<%= period %>">listo</a>
-                  <% elsif status == :review %>
-                    <%# Revisar takes these rows. An investment has no Revisar: its statement says what to fix. %>
-                    <a class="status missing" href="<%= base %>/<%= period %><%= '/review' if rules?(row.account) %>"><%= row.unclassified[period] %> por revisar</a>
-                  <% elsif status == :unbalanced %>
-                    <%# The gap is the amount to look for in the PDF: a missing row, a duplicate, a late charge. %>
-                    <% error = row.balance_errors[period] %>
-                    <a class="status missing" href="<%= base %>/<%= period %>" title="<%= h(balance_gap(error)) %>">saldo no cuadra: <%= h(balance_difference(error)) %></a>
-                  <% elsif status == :missing %>
-                    <a class="status missing" href="<%= ledger_path('/upload') %>">falta</a>
-                  <% elsif %i[running failed].include?(status) %>
-                    <% job = dashboard.job(row.account, period) %>
-                    <a class="status <%= h(job.status) %>" href="<%= ledger_path("/jobs/#{h(job.id)}") %>"><%= orbit(job.status) %><%= job_status(job.status) %></a>
-                  <% else %>
-                    <span class="status pending"><%= closes.(Dineritos::AccountConfig.closing(period, row.cutoff_day)) %></span>
-                  <% end %>
-                </td>
-              <% end %>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
+    <%= erb :_recent, layout: false, locals: { dashboard: dashboard, settings: false } %>
     <% end %>
     <p class="note"><small>Uso del mes: <%= h(month_usage) %></small></p>
   </main>

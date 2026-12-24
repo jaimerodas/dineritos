@@ -1,0 +1,28 @@
+<%
+  # LedgerFiles walks from the main file, so it comes first, and rledger reads each other file through it.
+  main_file, *included = other_ledger_files
+  link = ->(file) { %(<a href="#{ledger_path("/files/#{Rack::Utils.escape_path(file)}")}"><code>#{h(file)}</code></a>) }
+%>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <%= head('Archivos') %>
+</head>
+<body>
+  <%= menu %>
+  <main>
+    <%= title('Archivos') %>
+    <ul class="file-tree">
+      <% if main_file %>
+        <li>
+          <%= link.(main_file) %> <span class="note">principal</span>
+          <% unless included.empty? %>
+            <ul><% included.each do |file| %><li><%= link.(file) %></li><% end %></ul>
+          <% end %>
+        </li>
+      <% end %>
+      <li><a href="<%= ledger_path('/accounts/yaml') %>"><code>accounts.yaml</code></a> <span class="note">todas las cuentas</span></li>
+    </ul>
+  </main>
+</body>
+</html>

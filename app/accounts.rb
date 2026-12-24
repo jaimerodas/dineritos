@@ -5,8 +5,7 @@ module Dineritos
   # Reopens App to keep app.rb a table of contents.
   class App
     get '/accounts' do
-      open, closed = Config.accounts.partition { |_k, c| !c['closed'] }
-      erb :accounts, locals: { open: open.to_h, closed: closed.to_h }
+      erb :accounts, locals: { closed: Config.accounts.select { |_k, c| c['closed'] } }
     end
 
     # The whole file, for adding an account. The per-account editor below is for the rest.

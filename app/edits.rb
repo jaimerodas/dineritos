@@ -78,7 +78,7 @@ module Dineritos
       # The main file and every file it includes outside accounts/, whose files the statement
       # pages already open, relative to the ledger as /files/ takes them. A file that nothing
       # includes is left out, and so is every file of a ledger that LedgerFiles refuses: the
-      # badge says why.
+      # page of errors says why.
       def other_ledger_files
         LedgerFiles.all.map { |file| Reports.ledger_file(file) }.reject { |file| file.start_with?('accounts/') }
       rescue LedgerFiles::Unsafe
@@ -127,6 +127,10 @@ module Dineritos
       halt 502, "No se pudo validar el ledger: #{e.message}"
     rescue LedgerRepo::Error => e
       halt 502, "Guardado en el servidor, pero no se pudo subir: #{e.message}"
+    end
+
+    get '/files' do
+      erb :files
     end
 
     # The editor page of any `.beancount` file of the ledger, where an error of

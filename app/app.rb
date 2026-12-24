@@ -209,8 +209,9 @@ module Dineritos
       erb :dashboard, locals: { waiting: inbox_rows.size, transfers: unmatched_transfers }
     end
 
+    # The old Bitácora: a bookmark.
     get '/jobs' do
-      erb :jobs, locals: { jobs: self.class.jobs.all }
+      redirect '/inbox'
     end
 
     get '/jobs/:id' do
@@ -227,7 +228,7 @@ module Dineritos
       halt 404, 'No existe esa corrida' unless job
 
       account, period, pdf_path = retryable_upload(job)
-      refusal = extraction_refusal || ('Esta corrida ya no se puede reintentar: mira la Bandeja.' unless account)
+      refusal = extraction_refusal || ('Esta corrida ya no se puede reintentar: mira Subidas.' unless account)
       halt 422, erb(:job, locals: { job: job, refusal: refusal }) if refusal
 
       new_job = self.class.enqueue_statement(account: account, period: period, pdf_path: pdf_path, overwrite: false)

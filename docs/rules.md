@@ -116,7 +116,7 @@ cero. Cada estado de cuenta conserva todos sus movimientos, igual que el PDF, y
 no hay nada que borrar a mano.
 
 Si la cuenta no queda en cero, a una transferencia le falta un lado: el otro
-estado de cuenta todavía no llega, o los montos no son iguales. Recientes lo
+estado de cuenta todavía no llega, o los montos no son iguales. El Dashboard lo
 dice con "Transferencias sin pareja" y lleva al diario de la cuenta. Ahí el
 saldo después de cada movimiento muestra cuál es.
 

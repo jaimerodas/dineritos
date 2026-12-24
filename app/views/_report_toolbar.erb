@@ -3,23 +3,17 @@
   # redirect prefixes. `here` is the same page as a link, inside the ledger.
   path = request.path_info
   here = h(ledger_path(path))
-  head = ledger_head
   prev_period = period.prev(first: first)
   next_period = period.next(today: today)
   covered = period.resolution == :all || period.to > today
+  # The diagram is always in MXN, so there the choice of currency goes.
+  diagram = report_diagram
+  tabs = [['Tabla', "#{path}?#{report_query(period, chart: nil)}", !diagram?],
+          ['Diagrama', "#{path}?#{report_query(period, mxn: true, chart: diagram)}", diagram?]]
+  tabs.insert(1, ['Patrimonio', '/patrimonio', false]) if path == '/reports/balance'
+  names = { '/reports/income' => 'Estado de resultados', '/reports/balance' => 'Balance general', '/journal' => 'Diario' }
 %>
-<div class="title">
-  <nav aria-label="Reportes">
-    <% { '/reports/income' => 'Estado de resultados', '/reports/balance' => 'Balance general', '/journal' => 'Diario' }.each do |href, label| %>
-      <% if path == href %><h1><%= label %></h1><% else %><a href="<%= h(ledger_path(href)) %>?<%= h(report_query(period, filter: false, chart: nil, sort: (page_sort unless href == '/journal'))) %>"><%= label %></a><% end %>
-    <% end %>
-  </nav>
-  <form method="post" action="<%= h(ledger_path('/ledger/pull')) %>" class="ledger-head">
-    <input type="hidden" name="back" value="<%= h(path) %>">
-    <% if head %><span class="note" title="<%= h(head[:subject]) %>">Datos actualizados al <%= h(head[:date]) %></span><% end %>
-    <button type="submit">Actualizar</button>
-  </form>
-</div>
+<%= title(names[path], tabs: diagram ? tabs : [], aside: erb(:_ledger_head, layout: false, locals: { head: ledger_head, back: path })) %>
 <div class="toolbar">
   <nav class="tabs" aria-label="Resolución">
     <% Dineritos::Period::RESOLUTIONS.each do |resolution, label| %>
@@ -38,14 +32,12 @@
     <% if next_period %><a href="<%= here %>?<%= h(report_query(next_period)) %>" aria-label="Siguiente">&rsaquo;</a><% else %><span aria-hidden="true">&rsaquo;</span><% end %>
     <% if covered %><span class="note">al <%= h(today.iso8601) %></span><% end %>
   </form>
-  <%# Each report has a third view, its diagram, so its tabs drop the chart and Diagrama sets it. %>
-  <% diagram = report_diagram %>
-  <nav class="tabs currency" aria-label="<%= diagram ? 'Vista' : 'Moneda' %>">
-    <a href="<%= here %>?<%= h(report_query(period, mxn: true, chart: (params[:chart] unless diagram))) %>"<% if mxn? && !diagram? %> aria-current="true"<% end %>>MXN</a>
+  <% unless diagram? %>
+  <nav class="tabs currency" aria-label="Moneda">
+    <a href="<%= here %>?<%= h(report_query(period, mxn: true, chart: (params[:chart] unless diagram))) %>"<% if mxn? %> aria-current="true"<% end %>>MXN</a>
     <a href="<%= here %>?<%= h(report_query(period, mxn: false, chart: (params[:chart] unless diagram))) %>"<% unless mxn? %> aria-current="true"<% end %>>Por moneda</a>
-    <% if diagram %><a href="<%= here %>?<%= h(report_query(period, mxn: true, chart: diagram)) %>"<% if diagram? %> aria-current="true"<% end %>>Diagrama</a><% end %>
-    <% if path == '/reports/balance' %><a href="<%= h(ledger_path('/patrimonio')) %>">Patrimonio</a><% end %>
   </nav>
+  <% end %>
 </div>
 <% if params[:pull] == 'ok' %>
   <p class="notice">Ledger actualizado.</p>

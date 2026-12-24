@@ -136,7 +136,7 @@ class LedgerScopeTest < Minitest::Test
     Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(Dineritos::Config.data_dir, 'jobs.jsonl'))
     Dineritos::App.inbox = Dineritos::Inbox.new(File.join(Dineritos::Config.data_dir, 'incoming'))
 
-    response = in_app { Rack::MockRequest.new(Dineritos::App).get('/jobs', 'SCRIPT_NAME' => LEDGER_ROOT) }
+    response = in_app { Rack::MockRequest.new(Dineritos::App).get('/files', 'SCRIPT_NAME' => LEDGER_ROOT) }
 
     assert_equal 200, response.status
     assert_includes response.body, %(<meta name="ledger-root" content="#{LEDGER_ROOT}">)

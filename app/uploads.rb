@@ -19,6 +19,9 @@ module Dineritos
     # statement that closes on the 31st, read as an account that closes on the 1st, would pass.
     CUTOFF_SLACK = 0..1
 
+    # Each finished row reads its statement, so the page shows these many, and the rest on demand.
+    PREVIOUS = 25
+
     # No account, no upload: the classifier would spend a model call and the
     # Bandeja could not name an account.
     before '/upload*' do
@@ -113,7 +116,8 @@ module Dineritos
     private
 
     def inbox_page(error: nil, sheet: nil, saved: nil, discarded: nil)
-      erb :inbox, locals: { list: inbox_list(self.class.jobs.all), error: error, sheet: sheet, saved: saved,
+      list, previous = inbox_lists(self.class.jobs.all)
+      erb :inbox, locals: { list: list, previous: previous, error: error, sheet: sheet, saved: saved,
                             discarded: discarded }
     end
 
@@ -164,7 +168,7 @@ module Dineritos
     # The upload of `token` while it waits for a person. A stale page or a second tab can name one
     # that a job holds: changing it then would race the job.
     def waiting_item!(token)
-      item = self.class.inbox.find(token) || refuse('Esa subida ya no está en la Bandeja.')
+      item = self.class.inbox.find(token) || refuse('Esa subida ya no está pendiente.')
       return item unless self.class.jobs.all.any? { |job| job.token == item.token && !job.done? }
 
       refuse "#{item.filename} ya está en una corrida."
@@ -172,13 +176,15 @@ module Dineritos
 
     def inbox_rows = self.class.inbox.rows(self.class.jobs.all)
 
-    # The Bandeja's one list, newest upload first: the uploads that wait, the uploads in a corrida,
-    # and the uploads that left with their newest corrida (a Row with no item). An upload keeps its
-    # place from the upload to the end of its corrida, so the list never moves under the person.
-    def inbox_list(jobs)
+    # [Pendientes, Anteriores], each with the newest upload first: the uploads that wait or that a
+    # corrida holds, then each statement with its newest corrida (a Row with no item). A corrida
+    # that runs on after its PDF is gone is still in the first.
+    def inbox_lists(jobs)
       inbox = self.class.inbox
-      rows = inbox.rows(jobs) + inbox.held(jobs) + processed_today(jobs).map { |job| Inbox::Row.new(nil, nil, job) }
-      rows.sort_by { |row| upload_order(row) }.reverse
+      done, running = left_inbox(jobs).partition { |row| row.job.done? }
+      [inbox.rows(jobs) + inbox.held(jobs) + running, done].map do |rows|
+        rows.sort_by { |row| upload_order(row) }.reverse
+      end
     end
 
     # The time of the upload, to the second, and its token for the uploads of one second. A job
@@ -186,16 +192,17 @@ module Dineritos
     def upload_order(row)
       return [row.item.added_at.to_i, row.item.token] if row.item
 
-      [Time.iso8601(row.job.uploaded_at || row.job.finished_at).to_i, row.job.token]
+      [Time.iso8601(row.job.uploaded_at || row.job.finished_at).to_i, row.job.token.to_s]
     end
 
-    # The newest job of each upload that left the Bandeja, while it runs and for 24 hours after.
-    # The PDF goes after the extraction, but the job still commits and makes Revisar's guesses.
-    # A failed job that kept its PDF is a waiting row instead.
-    def processed_today(jobs)
-      since = Time.now - (24 * 60 * 60)
-      inbox = self.class.inbox
-      jobs.select(&:token).uniq(&:token).reject { |job| job.ended_before?(since) || inbox.find(job.token) }
+    # The newest job of each statement whose upload left the Bandeja. By upload first, because the
+    # person can correct the statement of one that failed. The PDF goes after the extraction, but
+    # the job still commits and makes Revisar's guesses. A failed job that kept its PDF is a
+    # waiting row instead. A corrida of guesses has no upload.
+    def left_inbox(jobs)
+      statements = jobs.reject { |job| job.label.start_with?(SUGGEST_LABEL) }
+      newest = statements.uniq { |job| job.token || job.id }.uniq(&:label)
+      newest.reject { |job| self.class.inbox.find(job.token) }.map { |job| Inbox::Row.new(nil, nil, job) }
     end
 
     # [item, account, period, overwrite] of one Bandeja row, or the Bandeja with why not. Without

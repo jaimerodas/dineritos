@@ -10,7 +10,6 @@ paths:
   - "app/views/upload.erb"
   - "app/views/_upload.erb"
   - "app/views/job.erb"
-  - "app/views/jobs.erb"
   - "test/app/uploads_test.rb"
   - "test/app/inbox_test.rb"
   - "test/app/jobs_test.rb"
@@ -18,6 +17,8 @@ paths:
 ---
 
 # Uploads, the Bandeja and the jobs
+
+The page of all this is Subidas (`/inbox`), with two lists: Pendientes, which is the Bandeja, and Anteriores (the user joined the Bandeja and the Bitácora in one page, December 2026). "Bandeja" is only a name in the code and in these notes: the app says Subidas. `/jobs`, the old Bitácora, redirects there.
 
 ## Upload flow (`app/uploads.rb`)
 
@@ -45,9 +46,10 @@ The Bandeja holds the uploads that wait for a person. The API answers in JSON, e
 - `Inbox` only reads and writes the disk. A page that counts the Bandeja starts no thread.
 - `Inbox::Worker` is a second queue and thread for each ledger, apart from the job worker, so an extraction never holds up a classification. At boot, it queues each upload that has no `classification.json`. A model error becomes the answer (`{"error": …}`), in Spanish: the first line of its `LLM::POLICIES` entry (`LLM.reason`), never the provider's own text, which is English and can hold ids. The worker goes on, also after a bad key. An upload with the same bytes as another upload with an answer takes a copy of that answer, with no model call, so the two show as repetido. A `<Key> YYMM.pdf` name skips that copy: the name is the person's choice. On such a row, "Clasificar otra vez" (`POST /inbox/classify`, with a model key) removes the answer and queues the upload again. It refuses an answer that did not fail, because another call costs money.
 - `Inbox#rows` leaves out each upload that a queued or running job holds. Each row has one status: classifying, error, busy (a queued or running job has its label), failed (its newest job failed), unknown, exists, repeated (two uploads with the same account and period) or ready. A ready row is "▲ por confirmar", because "listo" means done on Recientes. A busy row says "repetido" and "Ya hay una corrida de …", and has no Procesar.
-- The page is one list (`inbox_list`), newest upload first. It holds the uploads that wait, the uploads that a job holds (`Inbox#held`), and the uploads that left the Bandeja (`processed_today`). An upload that left shows its newest job, while the job runs and for 24 hours after it ends.
-- The order is the time of the upload: the mtime of the PDF. The job deletes the PDF, so it keeps that time as `uploaded_at`. So an upload keeps its place from the upload to the end of its corrida, and no row moves under the person.
-- An upload that went on its own must leave a trace on the page, so the list keeps it (issue #14).
+- `inbox_lists` gives the two lists, each with the newest upload first. Pendientes has the uploads that wait, the uploads that a job holds (`Inbox#held`), and a job that still runs after its PDF is gone. It is not called "Por confirmar", because it also holds what is being read or processed.
+- The order is the time of the upload: the mtime of the PDF. The job deletes the PDF, so it keeps that time as `uploaded_at`. So no row of Pendientes moves under the person until its corrida ends, and then it goes to the top of Anteriores or near it.
+- Anteriores (`left_inbox`) has the newest corrida of each statement, from the whole job log. An upload that went on its own leaves its trace there (issue #14). By upload first and then by statement, so an upload that failed and was corrected to another statement leaves no "falló". A corrida of guesses is not an upload, so only its statement and its own page show it. The page shows 25 (`App::PREVIOUS`), because each row reads its statement, and "Ver las N" (`?todas=1`) shows the rest.
+- A row of Anteriores has one button, Revisar or Ver, and the time of its end links to the corrida. A row with no statement to open (a failure, or an account that left `accounts.yaml`) has "Ver corrida".
 - The button of a waiting row sends only `tokens`, so the answer of the classifier goes: Procesar, Sobrescribir (with a hidden `overwrite[token]`), Reintentar or "Clasificar otra vez". "Procesar los listos" shows when two rows or more are ready.
 - Each waiting row also has a sheet: "Llenar a mano", or "Corregir" when the answer names a statement. The sheet is a `<dialog>`, with the PDF in a frame (`GET /inbox/<token>/pdf`) next to Cuenta, Periodo and Procesar. The rare actions, "Guardar solo el PDF" and Descartar, are only in the sheet.
 - The sheet opens with the focus on Cuenta (`autofocus`). Descartar loses the PDF, so it asks once more in the sheet ("Sí, descartar"). Cancelar, Esc or any other close resets the fields of the sheet and that question (`reports.js`). With no model call possible (no key, or the cap), the first submit button of the sheet is hidden and disabled, so Enter in a field does not save only the PDF.
@@ -55,7 +57,7 @@ The Bandeja holds the uploads that wait for a person. The API answers in JSON, e
 - A choice made before the classifier answers wins. The worker writes its answer with a hard link (`Inbox#record_first`), which fails when the file exists, and then it skips `auto_process`. An upload with an answer before its turn costs no model call.
 - The page follows itself every 3 s (`poll.js`) while a row is classifying, and while a job holds an upload or runs on one that left. It holds still while a sheet is open.
 - The dashboard shows "▲ N por confirmar" when uploads wait for a person. An upload that a job holds does not count. The menu has the same count beside Subidas, which opens the Bandeja.
-- At the owner's monthly cap (`Usage.capped?`), the classifier makes no model call and answers `{"error": "Límite del mes"}`, and "Procesar" and "Reintentar" are refused. The Bandeja, Subir and the job page say so (`cap_note`, "Hasta el 1 de diciembre…"), and they offer no button that calls the model (`model_ready?`), as without a key. A `<Key> YYMM.pdf` name, "Guardar solo el PDF" and a job already in the queue still work. The dashboard shows "Uso del mes: 1.20 de 3.00 USD".
+- At the owner's monthly cap (`Usage.capped?`), the classifier makes no model call and answers `{"error": "Límite del mes"}`, and "Procesar" and "Reintentar" are refused. Subidas, Subir and the job page say so (`cap_note`, "Hasta el 1 de diciembre…"), and they offer no button that calls the model (`model_ready?`), as without a key. A `<Key> YYMM.pdf` name, "Guardar solo el PDF" and a job already in the queue still work. The dashboard shows "Uso del mes: 1.20 de 3.00 USD".
 
 ### Without a click (`App.auto_process`)
 
@@ -81,4 +83,4 @@ A failed job shows "Reintentar" only when a model call can start (a key, and the
 - The `.beancount` of that statement does not exist, and no queued or running job has its label. A later success for the same label ends the retry, and so does a retry from the Bandeja.
 - The upload directory still holds the PDF. `Statement` deletes it after the extraction, so a retry is possible only after a failure at the extraction, such as a 429.
 
-The retry runs with overwrite off and does not record the cutoff day. A refused retry (a stale tab) shows the job page again with the reason. The job page and the Bitácora name the month (`label_name`: "AMEX agosto 2026"), as the Bandeja does, and the corrida of an upload links back to the Bandeja. While the PDF is there, the upload also shows in the Bandeja as failed, and Reintentar there is a retry too. A job of an upload keeps `uploaded_at`, the time of the upload, for the order of the Bandeja. The job log stores times in UTC. The pages show them in local time, with the status words in Spanish.
+The retry runs with overwrite off and does not record the cutoff day. A refused retry (a stale tab) shows the job page again with the reason. The job page names the month (`label_name`: "AMEX agosto 2026"), as the Bandeja does, and leads back to Subidas. While the PDF is there, the upload also shows in the Bandeja as failed, and Reintentar there is a retry too. A job of an upload keeps `uploaded_at`, the time of the upload, for the order of the Bandeja. The job log stores times in UTC. The pages show them in local time, with the status words in Spanish.

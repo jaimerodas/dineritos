@@ -6,7 +6,7 @@ de cuenta en PDF de bancos, tarjetas y casas de bolsa en archivos de Beancount.
 Así funciona:
 
 1. Subes uno o más PDF, desde la página o desde un atajo de iOS.
-2. La app identifica la cuenta y el periodo, y tú los confirmas en la Bandeja.
+2. La app identifica la cuenta y el periodo, y tú los confirmas en Subidas.
    El último estado de cuenta de una cuenta no necesita tu confirmación.
 3. Una corrida en segundo plano extrae las transacciones con un modelo de
    OpenAI o de Anthropic.
@@ -20,37 +20,38 @@ configuras uno.
 ## Las secciones de la app
 
 El menú va a la izquierda: Dashboard; en Finanzas, Estado de resultados, Balance
-general, Diario y Facturas; en Documentos, Cuentas y Subidas; y al final,
-Configuración y Salir. En una ventana angosta, un clic en el nombre lo encoge
+general, Diario y Facturas; en Documentos, Cuentas, Subidas y Archivos; y al
+final, Configuración y Salir. En una ventana angosta, un clic en el nombre lo encoge
 hasta dejar una "D", y otro lo abre. En el teléfono, un botón abajo a la derecha
 lo abre. Un disco rojo dice cuántas cosas esperan: estados de cuenta que faltan
 o que hay que revisar, subidas por confirmar y errores del ledger.
 
-**Dashboard** abre en Recientes, con Cuentas y Bitácora al lado, y el botón
-"Subir estado de cuenta":
+**Dashboard** y **Cuentas** muestran el estado de los dos últimos periodos de
+cada cuenta: listo, "N por revisar", "saldo no cuadra", falta, falló, o el día
+en que cierra. "por revisar" lleva a Revisar, "falta" lleva a la página de
+subir y "falló" lleva a la corrida que falló. "saldo no cuadra" da la
+diferencia contra el saldo del PDF (ver
+[Los saldos](docs/ledger.md#los-saldos)).
 
-- Recientes: el estado de los dos últimos periodos de cada cuenta: listo,
-  "N por revisar", "saldo no cuadra", falta, falló, o el día en que cierra.
-  "por revisar" lleva a Revisar, "falta" lleva a la página de subir y "falló"
-  lleva a la corrida que falló. "saldo no cuadra" da la diferencia contra el
-  saldo del PDF (ver [Los saldos](docs/ledger.md#los-saldos)).
-- Cuentas: la configuración y las reglas de cada cuenta, y los archivos del
-  ledger que editas aquí. El nombre de una cuenta lleva a sus PDF y a los
-  periodos que faltan. Aquí das de alta una cuenta.
-- Bitácora: las corridas, con su estado, su hora y su salida. Una corrida
-  fallida puede tener el botón "Reintentar".
+En **Cuentas** también están la configuración y las reglas de cada cuenta, y
+"Nueva cuenta". El nombre de una cuenta lleva a sus PDF y a los periodos que
+faltan. **Archivos** tiene los archivos del ledger que editas aquí.
 
-Los PDF que subes esperan en la Bandeja, el más nuevo arriba. Cada uno dice la
+**Subidas** tiene dos listas. Pendientes son los PDF que esperan o que se están
+procesando. Anteriores son los estados de cuenta que ya pasaron por aquí, con lo
+que sigue en cada uno. La hora en que terminó una corrida lleva a su salida, y
+una corrida fallida puede tener el botón "Reintentar".
+
+Los PDF que subes esperan en Pendientes, el más nuevo arriba. Cada uno dice la
 cuenta y el periodo que encontró la app, y Procesar lo procesa. "Corregir" abre
 el PDF junto a la cuenta y el periodo, para cambiarlos. Si ese estado de cuenta
 ya existe, el botón dice "Sobrescribir". En la misma hoja, "Guardar solo el
-PDF" guarda el archivo y no extrae nada. Recientes dice cuántos hay por
-confirmar. Si el PDF es el estado de cuenta que Recientes espera, la app lo
-procesa sola (ver [setup.md](docs/setup.md#sin-confirmar)). Un PDF que se
-procesa se queda en su lugar con su corrida. Al terminar, dice qué sigue, por
-ejemplo cuántos movimientos hay por revisar, y se queda ahí 24 horas.
+PDF" guarda el archivo y no extrae nada. Si el PDF es el estado de cuenta que la cuenta espera, la app lo
+procesa sola (ver [setup.md](docs/setup.md#sin-confirmar)). Al
+terminar, pasa a Anteriores y dice qué sigue, por ejemplo cuántos movimientos
+hay por revisar.
 
-Desde el iPhone, un atajo de iOS manda los PDF a la Bandeja desde la hoja de
+Desde el iPhone, un atajo de iOS manda los PDF a Subidas desde la hoja de
 compartir (ver [setup.md](docs/setup.md#subir-desde-el-iphone)).
 
 Cada estado de cuenta tiene su página, con tres vistas: Ver, Editar y el PDF.
@@ -91,8 +92,8 @@ guardarlo, y la app ya lo muestra, pero no sube.
 de guardar, los pendientes quedan en un commit propio, que sube con "Guardar
 todo".
 
-**Patrimonio**, una pestaña de Balance general, muestra lo que tienes y lo que debes, mes por mes, en pesos:
-una barra por mes con tus bienes, inversiones y efectivo, y las deudas abajo de
+**Patrimonio**, una pestaña de Balance general, muestra lo que tienes y lo que
+debes, mes por mes, en pesos: una barra por mes con tus bienes, inversiones y efectivo, y las deudas abajo de
 cero. Se ven 12 meses, y las flechas llevan a los anteriores. La casilla
 "Bienes" los quita de la gráfica, de la lista y del total. Al señalar un mes, la
 gráfica da el neto y la lista de abajo da sus montos. Cada franja se abre para
@@ -127,7 +128,7 @@ SAT con tu e.firma, que nunca sale de tu computadora, y los sube a la app (ver
   las cifras. Cada tabla aparece solo si ese año tiene documentos de ese
   tipo, y una tabla larga muestra sus 10 renglones mayores y suma el resto en
   "Otros", que abre todos. La página no calcula el impuesto.
-- Documentos: los documentos del año, con filtros y el XML de cada uno. La
+- CFDIs: los documentos del año, con filtros y el XML de cada uno. La
   búsqueda lee el nombre, el RFC, el folio fiscal y lo que dicen los
   conceptos, y avisa si otros años tienen resultados. Cada renglón dice lo
   primero que se compró, y "en el ledger" si una transacción lo nombra.

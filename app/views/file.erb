@@ -10,7 +10,7 @@
 <body>
   <%= menu %>
   <main>
-    <%= erb :_cuentas, layout: false %>
+    <div class="account-nav"><a href="<%= ledger_path('/files') %>">‹ Archivos</a></div>
     <div class="code-head">
       <h1 class="file"><%= h(file) %></h1>
       <% if key %><a href="<%= ledger_path("/accounts/#{Rack::Utils.escape_path(key)}") %>/<%= h(period) %>">Ver estado de cuenta</a><% end %>

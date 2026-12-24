@@ -9,8 +9,8 @@
 <body>
   <%= menu %>
   <main>
-    <%= erb :_cuentas, layout: false %>
-    <h1>Nueva cuenta</h1>
+    <div class="account-nav"><a href="<%= ledger_path('/accounts') %>">‹ Cuentas</a></div>
+    <div class="account-head"><h1>Nueva cuenta</h1></div>
     <% if error %>
       <p class="error" role="alert"><%= h(error) %></p>
     <% end %>

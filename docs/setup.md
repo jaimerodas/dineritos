@@ -37,7 +37,7 @@ lugar de `OPENAI_API_KEY`. El nombre del modelo va en cada `spec.json` de
 
 Cada PDF que subes cuesta una llamada al modelo para clasificarlo, salvo uno
 que se llame `Clave YYMM.pdf`. La extracción cuesta otra llamada y hace commit
-en el ledger, con Procesar o sola (ver [Sin confirmar](#sin-confirmar)). Sin llave, la app no clasifica ni extrae: en la Bandeja solo guarda
+en el ledger, con Procesar o sola (ver [Sin confirmar](#sin-confirmar)). Sin llave, la app no clasifica ni extrae: en Subidas solo guarda
 el PDF, con la cuenta y el periodo que elijas.
 
 ### Si ya tienes un ledger
@@ -118,7 +118,7 @@ deploy. Para tu copia, cambia la cuenta y el item, o usa otro adaptador de
 Kamal. Nada secreto vive en el repo.
 
 La imagen usa la zona horaria de la Ciudad de México (`TZ` en el
-`Dockerfile`). La Bitácora muestra las horas en esa zona, y "hoy" cambia a la
+`Dockerfile`). Las corridas muestran las horas en esa zona, y "hoy" cambia a la
 medianoche de esa zona. Para otra zona, cambia `TZ`.
 
 Para desplegar:
@@ -188,7 +188,7 @@ Sin `POSTMARK_API_TOKEN`, el enlace para entrar sale en la salida del contenedor
 ## Subir desde el iPhone
 
 Un atajo de iOS manda un PDF desde la hoja de compartir de otra app, por
-ejemplo la app de tu banco. El PDF espera en la Bandeja hasta que lo
+ejemplo la app de tu banco. El PDF espera en Subidas hasta que lo
 confirmas, salvo el estado de cuenta que la cuenta espera (ver
 [Sin confirmar](#sin-confirmar)).
 
@@ -211,7 +211,7 @@ en ese ledger. "Revocar" cierra un token: el atajo que lo usa recibe `401`.
 
 La respuesta siempre es JSON, porque al atajo le cuesta leer el status:
 
-- `202` y `{"inbox": "https://…/inbox"}`: el PDF está en la Bandeja.
+- `202` y `{"inbox": "https://…/inbox"}`: el PDF está en Subidas.
 - `401` y `{"error": "Token inválido"}`: falta el token, no es correcto,
   está revocado o es un token para leer.
 - `422` y `{"error": "…"}`: el archivo no es un PDF, o no hay cuentas.
@@ -219,13 +219,12 @@ La respuesta siempre es JSON, porque al atajo le cuesta leer el status:
 Para ver los errores en el teléfono, toma el valor `error` del diccionario.
 Si tiene valor, muestra una alerta con él.
 
-La Bandeja clasifica cada PDF en segundo plano y se actualiza sola mientras
+Subidas clasifica cada PDF en segundo plano y se actualiza sola mientras
 clasifica. Cada PDF muestra la cuenta y el periodo que encontró, con un botón
 para procesarlo. "Corregir" ("Llenar a mano" si no lo identificó) abre una hoja
 con el PDF junto a la cuenta y el periodo, para cambiarlos. Con dos o más PDF
 en "▲ por confirmar", "Procesar los listos" los procesa todos. Un PDF con otro
-▲ o con ■ necesita tu revisión: no se identificó, ya existe, está repetido en
-la Bandeja, no se clasificó o su corrida falló. Descartar, en la hoja, pregunta
+▲ o con ■ necesita tu revisión: no se identificó, ya existe, está repetido, no se clasificó o su corrida falló. Descartar, en la hoja, pregunta
 una vez más y borra el PDF.
 
 Si el estado de cuenta ya existe, el botón dice "Sobrescribir". En la hoja,
@@ -236,13 +235,13 @@ existe. Mientras una corrida trabaja, otro PDF del mismo estado de cuenta dice
 clasificó, por ejemplo por un error del modelo, "Clasificar otra vez" le
 pregunta de nuevo al modelo.
 
-Al llegar al límite del mes, la Bandeja lo dice arriba, y hasta el día 1 no
+Al llegar al límite del mes, Subidas lo dice arriba, y hasta el día 1 no
 ofrece los botones que usan el modelo. "Guardar solo el PDF" sigue ahí.
 
 ### Sin confirmar
 
 La app procesa sola un PDF por confirmar cuando es el estado de cuenta que
-Recientes espera de esa cuenta:
+la app espera de esa cuenta:
 
 - La cuenta tiene día de corte. El primer estado de cuenta que confirmas lo
   guarda.
@@ -254,17 +253,17 @@ Un PDF que se llama `Clave YYMM.pdf` no necesita esas fechas. En los dos casos,
 la app no procesa nada si ya hay una corrida de ese estado de cuenta o si
 llegaste al límite del mes.
 
-Si un PDF no pasa, espera en la Bandeja con la razón, por ejemplo "No se
+Si un PDF no pasa, espera en Subidas con la razón, por ejemplo "No se
 procesó solo: el último periodo cerrado es 2607". Un estado de cuenta viejo,
 para llenar un hueco, siempre espera tu confirmación.
 
-Mientras su corrida trabaja, el PDF se queda en su lugar en la Bandeja con
+Mientras su corrida trabaja, el PDF se queda en Pendientes con
 "○ en cola" o "corriendo", con una cuadrícula que se mueve, y "Ver corrida"
-lleva a la corrida. Recientes muestra lo mismo en la celda de ese estado de
-cuenta, y se actualiza sola hasta que la corrida termina. La Bandeja también se
+lleva a la corrida. Cuentas muestra lo mismo en la celda de ese estado de
+cuenta, y se actualiza sola hasta que la corrida termina. Subidas también se
 actualiza sola, salvo mientras una hoja está abierta. Cuando la corrida
-termina, el PDF se queda 24 horas y dice qué sigue: "N por revisar" con
-Revisar, "listo" con "Ver estado de cuenta", o "falló". Esto también vale para
+termina, el PDF pasa a Anteriores y dice qué sigue: "N por revisar" con
+Revisar, "listo" con "Ver", o "falló". Esto también vale para
 un PDF que procesas con Procesar.
 
 ## Preguntarle a Claude
@@ -402,9 +401,9 @@ subirlo, y no hace el PDF de una factura.
 
 ## Una corrida que falla
 
-La página de la corrida muestra el error y la salida completa. En Recientes,
+La página de la corrida muestra el error y la salida completa. En Cuentas,
 "falló" lleva a esa página. El PDF se queda en `/data/ledgers/<id>/incoming/<hex>/`. Si
-el PDF sigue ahí, la subida también vuelve a la Bandeja con "■ falló", con la
+el PDF sigue ahí, la subida también vuelve a Pendientes con "■ falló", con la
 cuenta y el periodo que elegiste. Reintentar la corre otra vez.
 
 Si la corrida falló en la extracción, por ejemplo por el límite de uso del
@@ -416,6 +415,6 @@ vez, sin subir el PDF de nuevo. Aparece solo con estas condiciones:
 - La app tiene la llave del modelo, y no llegaste al límite del mes.
 - Ese estado de cuenta todavía no existe, y no hay otra corrida de él.
 
-Si no aparece, sube el PDF otra vez. En la Bandeja, Descartar borra una
+Si no aparece, sube el PDF otra vez. En Subidas, Descartar borra una
 subida que ya no sirve. Una corrida que falla después de la extracción ya no
 tiene el PDF. Su directorio se queda, y nada lo borra.

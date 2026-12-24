@@ -21,13 +21,8 @@
   <div class="account-nav"><a href="<%= h(ledger_path('/facturas')) %>?period=<%= year %>">‹ Año fiscal <%= year %></a></div>
   <div class="account-head"><h1><%= h(party) %></h1><div class="controls"><%= period %></div></div>
 <% else %>
-  <div class="title">
-    <nav aria-label="Facturas">
-      <% { '/facturas' => 'Año fiscal', '/facturas/lista' => 'Documentos', '/facturas/por-ligar' => 'Por ligar' }.each do |href, label| %>
-        <% if path == href %><h1><%= label %></h1><% else %><a href="<%= h(ledger_path(href)) %><%= "?period=#{year}" if year %>"><%= label %></a><% end %>
-      <% end %>
-    </nav>
-  </div>
+  <% views = { '/facturas' => 'Año fiscal', '/facturas/lista' => 'CFDIs', '/facturas/por-ligar' => 'Por ligar' } %>
+  <%= title('Facturas', tabs: views.map { |href, label| [label, "#{href}#{"?period=#{year}" if year}", path == href] }) %>
   <% if year %>
     <div class="toolbar"><%= period %></div>
   <% elsif !Dineritos::Ledger.current.rfc %>

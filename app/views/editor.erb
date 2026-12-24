@@ -14,8 +14,8 @@
       <%= erb :_account, layout: false, locals: { account: account, tab: tab } %>
       <div class="account-head"><h1><%= h(account) %></h1></div>
     <% else %>
-      <%= erb :_cuentas, layout: false %>
-      <h1><%= h(title) %></h1>
+      <div class="account-nav"><a href="<%= ledger_path('/files') %>">‹ Archivos</a></div>
+      <div class="account-head"><h1><%= h(title) %></h1></div>
     <% end %>
     <% if notice %>
       <p class="notice"><%= h(notice) %></p>

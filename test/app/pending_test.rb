@@ -78,19 +78,19 @@ class PendingRoutesTest < Minitest::Test
 
     assert_equal ['inicio'], subjects(@dir)
     assert_includes File.read(File.join(@dir, 'a.beancount')), 'Expenses:Casa'
-    get '/jobs'
+    get '/inbox'
     assert_includes last_response.body, '<span class="status pending">2 pendientes</span>'
     assert_includes last_response.body, '<li>Edición a.beancount: 2026-02-01 OXXO'
 
-    post '/pending/save', back: '/jobs'
+    post '/pending/save', back: '/inbox'
 
-    assert_equal '/jobs?pending=ok', URI(last_response.location).request_uri
+    assert_equal '/inbox?pending=ok', URI(last_response.location).request_uri
     assert_equal ['2 cambios', 'inicio'], subjects(@origin)
     assert_equal "Edición a.beancount: 2026-02-01 OXXO\nEdición b.beancount: 2026-02-02 RENTA",
                  run_git(@origin, 'log', '-1', '--format=%b').strip
     assert_empty dirty
     refute_predicate Dineritos::Pending, :on?
-    get '/jobs?pending=ok'
+    get '/inbox?pending=ok'
     assert_includes last_response.body, 'Cambios guardados'
   end
 
@@ -123,9 +123,9 @@ class PendingRoutesTest < Minitest::Test
     edit('a.beancount', OXXO)
     File.write(File.join(@dir, 'config', 'nuevo.yaml'), "a: 1\n")
 
-    post '/pending/discard', back: '/jobs'
+    post '/pending/discard', back: '/inbox'
 
-    assert_equal '/jobs', URI(last_response.location).request_uri
+    assert_equal '/inbox', URI(last_response.location).request_uri
     assert_equal OXXO, File.read(File.join(@dir, 'a.beancount'))
     assert_empty dirty
     assert_equal ['inicio'], subjects(@origin)
@@ -171,9 +171,9 @@ class PendingRoutesTest < Minitest::Test
     edit('a.beancount', OXXO)
     File.rename(@origin, "#{@origin}.gone")
 
-    post '/pending/save', back: '/jobs'
+    post '/pending/save', back: '/inbox'
 
-    assert_match(%r{\A/jobs\?pending=git\+pull}, URI(last_response.location).request_uri)
+    assert_match(%r{\A/inbox\?pending=git\+pull}, URI(last_response.location).request_uri)
     assert_equal 'Edición a.beancount: 2026-02-01 OXXO', subjects(@dir).first
     assert_predicate Dineritos::Pending, :on?
     get URI(last_response.location).request_uri
@@ -198,9 +198,9 @@ class PendingRoutesTest < Minitest::Test
   def test_the_bar_sends_back_this_page_without_the_answer_of_an_earlier_save
     post '/pending'
 
-    get '/jobs?pending=ok&x=1', {}, 'SCRIPT_NAME' => LEDGER_ROOT
+    get '/inbox?pending=ok&x=1', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    assert_includes last_response.body, '<input type="hidden" name="back" value="/jobs?x=1">'
+    assert_includes last_response.body, '<input type="hidden" name="back" value="/inbox?x=1">'
     assert_includes last_response.body, %(<form method="post" action="#{LEDGER_ROOT}/pending/save">)
     assert_ledger_links last_response.body
   end

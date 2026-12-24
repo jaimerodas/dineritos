@@ -12,19 +12,18 @@
 <head>
   <%# While the model answers or a corrida runs. poll.js holds still while a sheet is open. A refusal
       answers a POST, which poll.js cannot fetch again. %>
-  <%= head('Bandeja', refresh: !error && list.any? { |row| row.status == :classifying || row.held? } ? 3 : nil) %>
+  <%= head('Subidas', refresh: !error && list.any? { |row| row.status == :classifying || row.held? } ? 3 : nil) %>
   <script src="/reports.js" defer></script>
 </head>
 <body>
   <%= menu %>
   <main>
-    <%= erb :_cuentas, layout: false %>
-    <h1>Bandeja</h1>
+    <%= title('Subidas', aside: %(<a class="button" href="#{ledger_path('/upload')}">Subir PDF</a>)) %>
     <% if error && !sheet %><p class="error" role="alert"><%= h(error) %></p><% end %>
     <% if saved %><p class="notice">El PDF de <a href="<%= ledger_path("/accounts/#{Rack::Utils.escape_path(saved.rpartition(' ').first)}") %>"><%= h(label_name(saved)) %></a> quedó guardado, sin procesar.</p><% end %>
     <% if discarded %><p class="notice">Descartaste <%= h(discarded) %>.</p><% end %>
     <% if list.empty? %>
-    <p>Nada por confirmar. Los PDF que subas o compartas con el atajo de iOS se clasifican aquí, y el siguiente estado de cuenta de cada cuenta se procesa solo.</p>
+    <p>Nada pendiente. Los PDF que subas o compartas con el atajo de iOS se clasifican aquí, y el siguiente estado de cuenta de cada cuenta se procesa solo.</p>
     <% else %>
     <% if !client %>
     <p class="error" role="alert">Falta <code><%= Dineritos::LLM.key_var %></code>: sin ella la app solo guarda el PDF.</p>
@@ -33,6 +32,7 @@
     <% else %>
     <p class="note">Cada PDF se clasifica al llegar, y el siguiente estado de cuenta de cada cuenta se procesa solo.</p>
     <% end %>
+    <h2>Pendientes</h2>
     <ol class="uploads">
       <% list.each do |row| %><%= erb :_upload, layout: false, locals: { row: row, client: model, sheet: sheet, error: error } %><% end %>
     </ol>
@@ -42,6 +42,13 @@
       <button type="submit" class="primary" name="tokens" value="<%= h(ready.join(' ')) %>" data-busy="Procesando…">Procesar los listos</button>
     </form>
     <% end %>
+    <% end %>
+    <% if previous.any? %>
+    <h2>Anteriores</h2>
+    <ol class="uploads">
+      <% (params[:todas] ? previous : previous.first(Dineritos::App::PREVIOUS)).each do |row| %><%= erb :_upload, layout: false, locals: { row: row, client: model, sheet: nil, error: error } %><% end %>
+    </ol>
+    <% if !params[:todas] && previous.size > Dineritos::App::PREVIOUS %><p><a href="<%= ledger_path('/inbox?todas=1') %>">Ver las <%= previous.size %></a></p><% end %>
     <% end %>
   </main>
 </body>
