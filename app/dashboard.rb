@@ -15,12 +15,15 @@ module Dineritos
     TRANSFERS = 'Assets:Transfers'
 
     # jobs maps "<account> <period>" to the newest job with that label, and errors are
-    # App.ledger_errors.
-    def initialize(today: Date.today, jobs: {}, errors: [])
+    # App.ledger_errors. uploads are the rows of the Bandeja that wait (Inbox#rows).
+    def initialize(today: Date.today, jobs: {}, errors: [], uploads: [])
       @today = today
       @jobs = jobs
       @errors = errors || []
+      @uploads = uploads
     end
+
+    attr_reader :uploads
 
     # The job behind a :running or :failed status, for the dashboard's link.
     def job(account, period) = @jobs["#{account} #{period}"]
@@ -44,9 +47,21 @@ module Dineritos
       end
     end
 
-    # The statements that wait for the person: missing, or with rows for Revisar. A failed corrida
-    # is in the Bandeja, and a failed balance is an error of the ledger, and each has its count.
-    def to_do = rows.sum { |row| row.statuses.values.count { |status| %i[missing review].include?(status) } }
+    # [row, period, status] of each statement that is not done. When an upload waits with a missing
+    # or failed statement, the upload says it.
+    def unfinished
+      waiting = uploads.filter_map { |upload| upload.item.label }
+      rows.flat_map do |row|
+        row.statuses.filter_map do |period, status|
+          here = %i[missing failed].include?(status) && waiting.include?("#{row.account} #{period}")
+          [row, period, status] unless here || %i[received pending].include?(status)
+        end
+      end
+    end
+
+    # What waits for the person. A corrida that runs does not, and a failed balance is an error of
+    # the ledger, which has its own count.
+    def to_do = uploads.size + unfinished.count { |*, status| %i[missing failed review].include?(status) }
 
     # A corrida of a statement in the table is queued or running.
     def running? = rows.any? { |row| row.statuses.value?(:running) }

@@ -54,7 +54,7 @@ Only `Default` and `Multi` have rules. For the other pipelines there are no rule
 
 ### Balances (`lib/statement_balance.rb`, November 2026)
 
-`Default#convert` and `Multi#convert` end with `StatementBalance.write`: a `balance` line from the closing balance that the PDF prints. The prompts ask for it as `closing_balance` (`closing_balances`, one per section, for Multi): "Saldo al corte" on AMEX, "Pago para no generar intereses" on the other cards, "Saldo Final" on BBVA. A missing balance means no line. A failed line never fails the job: Recientes shows "saldo no cuadra" (see Dashboard). CetesDirecto and Alpaca write their own balances. Fintual writes none.
+`Default#convert` and `Multi#convert` end with `StatementBalance.write`: a `balance` line from the closing balance that the PDF prints. The prompts ask for it as `closing_balance` (`closing_balances`, one per section, for Multi): "Saldo al corte" on AMEX, "Pago para no generar intereses" on the other cards, "Saldo Final" on BBVA. A missing balance means no line. A failed line never fails the job: Cuentas shows "saldo no cuadra" (see Dashboard). CetesDirecto and Alpaca write their own balances. Fintual writes none.
 
 Where the line goes comes from a measurement on 22 AMEX PDFs (20 month-to-month checks):
 

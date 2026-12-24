@@ -5,21 +5,25 @@ module Dineritos
   # the back button closes it. Reopens App.
   class App
     class << self
-      # [dates, one Reports.worth per date], kept until a file that rledger reads changes or the
-      # day does: a month takes 85 ms on the droplet.
+      # [dates, one Reports.worth per date].
       # shortcut: one query per month, about 10 s for the ten years of NetWorth.dates; then keep the closed months.
-      def net_worth(today)
-        key = [reports, net_worth_stamp, Ledger.current.main_file, today]
-        cache = (@net_worth ||= {})
-        entry = cache[Config.ledger_dir]
-        entry = cache[Config.ledger_dir] = [key, net_worth_months(today)] unless entry&.first == key
-        entry.last
-      end
+      def net_worth(today) = kept(:months, today) { net_worth_months(today) }
 
       private
 
+      # The answer of the block, kept for each ledger until a file that rledger reads changes or
+      # the day does: a query takes 85 ms on the droplet.
+      def kept(name, today)
+        key = [reports, files_stamp, Ledger.current.main_file, today]
+        cache = (@kept ||= {})
+        place = [Config.ledger_dir, name]
+        entry = cache[place]
+        entry = cache[place] = [key, yield] unless entry&.first == key
+        entry.last
+      end
+
       # LedgerFiles also refuses an unsafe ledger here, before an old answer could show.
-      def net_worth_stamp
+      def files_stamp
         LedgerFiles.all.map { |file| [file, File.mtime(file)] }
       rescue LedgerFiles::Unsafe => e
         raise Reports::Error, e.message

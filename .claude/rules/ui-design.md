@@ -27,7 +27,7 @@ The palette is black and yellow (the user chose it in December 2026, over the co
 
 ## The first row of a page (`title`, in `app/menu.rb`)
 
-The name of the page, its views as tabs, and one thing at the right: a plain button or the date of the data. The menu has the names of the other pages, so the row never repeats them. A page with a yellow button has it lower, with its form.
+The name of the page, its views as tabs, and one thing at the right: a plain button or the date of the data. The menu has the names of the other pages, so the row never repeats them. A page with a yellow button has it lower, with its form. The Dashboard has no first row: it starts with what waits (the approved mock).
 
 ## The menu (`app/menu.rb`, `_menu.erb`, `public/menu.js`)
 
@@ -38,7 +38,7 @@ The user designed it in December 2026, in rounds. The groups Finanzas and Docume
 - **Under 60rem**: no bar at all (the user asked). A floating button at the bottom right opens a drawer from the left. The shade, Escape and the button close it. Each `main` has 6rem at its end, so its last line scrolls clear of the button.
 - The wordmark is not a link: it was one, under the arrow, and two controls in one line looked wrong. Dashboard goes to the same page.
 - A count that is only transparent still takes clicks, so the one that does not show is `visibility: hidden`, not only transparent. It follows the class of `<html>`, not `aria-expanded`, which is set after the first paint and made it flash.
-- The red counts are things to do: `Dashboard#to_do` (missing or to review), the uploads that wait, and the errors. The button has their sum. They read every statement of two periods on each page, 4.6 ms on the real ledger. When an account or a statement is broken, the menu shows no counts, because it is also on the page that repairs it (`waiting_counts`).
+- The red counts are things to do: `Dashboard#to_do` (a statement missing, failed or to review, and the uploads that wait) and the errors. Subidas has the uploads again, so the button leaves that count out of its sum. A failed balance is in Errores, and the transfers are only on the page, because they need a query. They read every statement of two periods on each page, 4.6 ms on the real ledger. When an account or a statement is broken, the menu shows no counts, because it is also on the page that repairs it (`waiting_counts`).
 - The width of `main` changes with the menu, and the charts measure it only when the page loads. They do not redraw yet.
 
 ## Statuses, polling and tables

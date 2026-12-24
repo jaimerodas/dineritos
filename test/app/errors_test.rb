@@ -26,8 +26,10 @@ class LedgerErrorsTest < Minitest::Test
       errors
     end
 
-    # Recientes asks for the transfers without a pair; these tests have none.
+    # The Dashboard asks for its figures; these tests have none.
     def opening(*, **) = {}
+    def worth(*) = {}
+    def income(*) = {}
   end
 
   def setup

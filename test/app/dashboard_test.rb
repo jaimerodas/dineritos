@@ -169,6 +169,40 @@ class DashboardTest < Minitest::Test
     end
   end
 
+  # An upload that waits says its own statement, so nothing is there twice. A statement with rows to
+  # review is another thing than a second PDF of it.
+  def test_to_do_counts_each_statement_or_its_upload_once
+    with_ledger_dir do |dir|
+      write_accounts(dir)
+      write_statement('BBVA TDC', '2607', UNCLASSIFIED)
+      write_statement('BBVA TDC', '2608')
+      uploads = ['AMEX 2608', 'BBVA TDC 2607', nil].map do |label|
+        Dineritos::Inbox::Row.new(Struct.new(:label).new(label), :ready, nil)
+      end
+
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), uploads: uploads)
+
+      found = dashboard.unfinished.map { |row, period, status| [row.account, period, status] }
+      assert_equal [['AMEX', '2607', :missing], ['BBVA TDC', '2607', :review]], found
+      assert_equal 5, dashboard.to_do
+    end
+  end
+
+  # A failed corrida with no PDF left is in no other count. One that runs waits for nobody.
+  def test_to_do_counts_a_failed_corrida_and_not_one_that_runs
+    with_ledger_dir do |dir|
+      write_accounts(dir)
+      write_statement('BBVA TDC', '2607')
+      write_statement('AMEX', '2607')
+      jobs = { 'AMEX 2608' => job('job1', 'failed'), 'BBVA TDC 2608' => job('job2', 'running') }
+
+      dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
+
+      assert_equal %i[failed running], dashboard.unfinished.map(&:last)
+      assert_equal 1, dashboard.to_do
+    end
+  end
+
   # A key with HTML in it is not an account (Config::ACCOUNT_KEY), so there is no escape to test.
   def test_view_renders_statuses
     with_ledger_dir do |dir|
@@ -182,13 +216,12 @@ class DashboardTest < Minitest::Test
       write_statement('BBVA TDC', '2608')
 
       dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5))
-      html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
+      html = view_app.erb(:accounts, locals: { dashboard: dashboard, closed: {} })
 
       assert_includes html, 'falta'
       assert_includes html, '<a class="status received" href="/accounts/BBVA%20TDC/2608">listo</a>'
       assert_includes html, '<th>julio 2026</th>'
       assert_includes html, '<th>agosto 2026</th>'
-      refute_includes html, '/rules', 'the rules are on Cuentas'
     end
   end
 
@@ -211,7 +244,7 @@ class DashboardTest < Minitest::Test
       end
 
       dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), errors: errors)
-      html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
+      html = view_app.erb(:accounts, locals: { dashboard: dashboard, closed: {} })
 
       assert_equal({ 'BBVA TDC' => :unbalanced, 'CETES' => :received },
                    dashboard.rows.to_h { |r| [r.account, r.statuses['2608']] })
@@ -233,7 +266,7 @@ class DashboardTest < Minitest::Test
       write_statement('CETES', '2608', UNCLASSIFIED)
 
       dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5))
-      html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
+      html = view_app.erb(:accounts, locals: { dashboard: dashboard, closed: {} })
 
       assert_includes html, '<a class="status missing" href="/accounts/BBVA%20TDC/2608/review">1 por revisar</a>'
       assert_includes html, '<a class="status missing" href="/accounts/CETES/2608">1 por revisar</a>'
@@ -252,7 +285,7 @@ class DashboardTest < Minitest::Test
       YAML
 
       dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 23))
-      html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
+      html = view_app.erb(:accounts, locals: { dashboard: dashboard, closed: {} })
 
       assert_includes html, '<span class="status pending">cierra el 3 oct</span>'
     end
@@ -265,7 +298,7 @@ class DashboardTest < Minitest::Test
 
       jobs = { 'AMEX 2607' => job('job1', 'failed'), 'BBVA TDC 2607' => job('job2', 'running') }
       dashboard = Dineritos::Dashboard.new(today: Date.new(2026, 9, 5), jobs: jobs)
-      html = view_app.erb(:dashboard, locals: { dashboard: dashboard, waiting: 0, transfers: {} })
+      html = view_app.erb(:accounts, locals: { dashboard: dashboard, closed: {} })
 
       assert_includes html, '<a class="status missing" href="/upload">falta</a>'
       assert_includes html, '<a class="status failed" href="/jobs/job1">falló</a>'

@@ -125,7 +125,7 @@ Each area has a file in `.claude/rules/`. A file loads when a file of its `paths
 | `signin.md` | `Login`, the email links, the passkeys |
 | `ledgers-admin.md` | The pages outside a ledger (`Ledgers`, `Admin`, Mi cuenta), `/ledger`, `/tokens`, `Ledger.destroy`, `NewLedger` |
 | `ui-design.md` | Design rules: the palette, the statuses, `orbit`, `poll.js`, the tables on a phone |
-| `recientes-cuentas.md` | Dashboard, Cuentas, Archivos |
+| `recientes-cuentas.md` | The first page (Dashboard), the statuses, Cuentas, Archivos |
 | `bandeja.md` | Upload flow, Subidas (the Bandeja), "Without a click", Jobs |
 | `statement.md` | Statement, Pipelines, Balances, Dollar rates, Converters |
 | `cetes.md`, `alpaca.md` | CetesDirecto, Alpaca |

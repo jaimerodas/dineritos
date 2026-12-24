@@ -38,7 +38,7 @@ The rules editor:
 
 ### Transfers (issue #15, November 2026)
 
-A transfer between two accounts with statements, such as a BBVA payment to Amex, is on both statements. The rules of both sides point at `Assets:Transfers`, so the account is zero when both statements are in the ledger. The rest is a transfer with a side missing, which Recientes shows (see Dashboard). Each statement keeps all its rows, so it matches its PDF, and Sobrescribir brings back nothing that a person deleted.
+A transfer between two accounts with statements, such as a BBVA payment to Amex, is on both statements. The rules of both sides point at `Assets:Transfers`, so the account is zero when both statements are in the ledger. The rest is a transfer with a side missing, which the first page shows (see Dashboard). Each statement keeps all its rows, so it matches its PDF, and Sobrescribir brings back nothing that a person deleted.
 
 Before, each side pointed at the other account, and the person deleted one copy by hand. A count on the real ledger found 117 such transfers, 107 with a side deleted, about 6 a month. A delete left no trace, made the statement differ from its PDF, and came back with Sobrescribir.
 

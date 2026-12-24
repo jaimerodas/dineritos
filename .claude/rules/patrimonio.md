@@ -10,11 +10,11 @@ paths:
 
 # Patrimonio (`/patrimonio`, `app/net_worth.rb`, `lib/net_worth.rb`)
 
-What the person has and owes, month by month: a chart of stacked bars, and under it one row for each band. It is a view of Balance general, with the title and the tabs of that report (the user asked, December 2026), and it has its own path. A level under it has its way back under the title. It is not a report, because it answers "how am I doing" and not "what happened in this period". It may become the home page.
+What the person has and owes, month by month: a chart of stacked bars, and under it one row for each band. It is a view of Balance general, with the title and the tabs of that report (the user asked, December 2026), and it has its own path. A level under it has its way back under the title. It is not a report, because it answers "how am I doing" and not "what happened in this period". The first page says the total of today in words, with no chart (the user chose words, December 2026).
 
 - The dates are the last day of each closed month after the month of the first transaction, and today. The first month is left out because only some accounts are in the ledger then, and the rest look like growth (the user asked, December 2026). It goes back ten years at most, because each date is a query and a typo in a year would ask for thousands. Each date is one `Reports.worth`. The total of a date is the "Patrimonio neto" of Balance general on that day (checked for each month of the user's ledger in December 2026).
 - Everything comes from the ledger. The user does not want balances typed by hand, nor the history of the first Dineritos (the Rails app that this one replaced, repo `dineritos-rails`) in here.
-- `App.net_worth` keeps the months in memory, one answer per ledger, because a query takes 85 ms on the droplet. The key is the list of files from `LedgerFiles.all` with their times, not the stamp of `ledger_errors`, which sees only `.beancount` files. So each request also checks that the ledger is safe before it shows a kept answer.
+- `App.kept` keeps the months in memory, and the figures of the first page, one answer per ledger, because a query takes 85 ms on the droplet. The key is the list of files from `LedgerFiles.all` with their times, not the stamp of `ledger_errors`, which sees only `.beancount` files. So each request also checks that the ledger is safe before it shows a kept answer.
 
 The levels:
 

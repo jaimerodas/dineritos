@@ -144,19 +144,13 @@ class UploadsTest < Minitest::Test
     assert_empty Dir.glob(File.join(@incoming, '*'))
   end
 
-  def test_dashboard_shows_accounts_and_periods
-    get '/'
+  def test_accounts_shows_the_accounts_their_cutoff_and_the_periods
+    get '/accounts'
 
     assert_equal 200, last_response.status
-    assert_includes last_response.body, 'AMEX'
-    assert_includes last_response.body, 'BBVA'
-    Dineritos::Dashboard.new.periods.each { |period| assert_includes last_response.body, app.new!.period_name(period) }
-  end
-
-  def test_dashboard_shows_the_cutoff_day_of_each_account
-    get '/'
-
+    %w[AMEX BBVA].each { |account| assert_includes last_response.body, account }
     assert_includes last_response.body, 'fin de mes'
+    Dineritos::Dashboard.new.periods.each { |period| assert_includes last_response.body, app.new!.period_name(period) }
   end
 
   def test_dashboard_renders_the_shared_head
@@ -167,31 +161,115 @@ class UploadsTest < Minitest::Test
     assert_equal 1, last_response.body.scan('<meta charset').size
   end
 
-  def test_dashboard_points_to_the_uploads_waiting_in_the_inbox
-    get '/'
-    refute_includes last_response.body, 'por confirmar'
+  # The line of a thing that waits: [words, note, button, path].
+  def home_line(words)
+    line = last_response.body.scan(%r{<li>\s*<div>.*?</li>}m).find { |li| li.include?(words) }
+    [line[%r{<p class="status \w+">(?:<i.*</i>)?(.*?)</p>}m, 1], line[%r{<p class="note">(.*?)</p>}, 1],
+     *line.match(%r{<a class="button" href="(.*?)">(.*?)</a>}).captures.reverse]
+  end
 
+  def test_dashboard_says_which_upload_waits_and_since_when
     api_upload('estado.pdf')
+    token = classified('AMEX 2508.pdf')
+    File.utime(Time.new(2025, 10, 3, 9, 5), Time.new(2025, 10, 3, 9, 5), Dineritos::App.inbox.find(token).pdf)
     get '/'
 
-    assert_includes last_response.body, '<a class="status missing" href="/inbox">1 por confirmar</a>'
+    assert_match(/\ALlegó hoy a las \d\d:\d\d\z/, home_line('estado.pdf')[1])
+    assert_equal ['AMEX agosto 2025: por confirmar', 'Llegó el 3 oct a las 09:05', 'Confirmar', '/inbox'],
+                 home_line('AMEX agosto 2025')
+  end
+
+  # Without the year, because the month is one of the two of Cuentas. It gives its place to the upload.
+  def test_dashboard_says_which_statement_is_missing_and_since_when
+    period = Dineritos::Dashboard.new.periods.last
+    closed = Dineritos::AccountConfig.closing(period, nil)
+    name = "AMEX #{app.new!.period_name(period).split.first}"
+    ago = { 0 => 'hoy', 1 => 'ayer' }.fetch((Date.today - closed).to_i, "hace #{(Date.today - closed).to_i} días")
+    get '/'
+
+    words, note, *button = home_line("Falta #{name}")
+    assert_equal ["Falta #{name}", 'Subir PDF', '/upload'], [words, *button]
+    assert_match(/\ACortó el #{closed.day} [a-z]{3}, #{ago}\z/, note)
+
+    classified("AMEX #{period}.pdf")
+    get '/'
+
+    refute_includes last_response.body, "Falta #{name}"
+    assert_equal 'Confirmar', home_line("#{name}: por confirmar")[2]
   end
 
   # Under /l/<id>/ every link of the dashboard carries the prefix, in each status.
   def test_dashboard_links_inside_the_ledger
     periods = Dineritos::Dashboard.new.periods
+    path = Dineritos::Config.statement_path('AMEX', periods.first, 'beancount')
     statement('AMEX', periods.first)
-    Dineritos::App.jobs.push(label: "BBVA #{periods.last}") { raise 'boom' }
+    File.write(path, %(2026-01-03 * "OXXO"\n  Assets:AMEX  -5.00 MXN\n  Expenses:FIXME\n))
+    failed = Dineritos::App.jobs.push(label: "BBVA #{periods.last}") { raise 'boom' }
     Dineritos::App.jobs.work_one
-    Dineritos::App.jobs.push(label: "AMEX #{periods.last}") { nil }
+    queued = Dineritos::App.jobs.push(label: "AMEX #{periods.last}") { nil }
     api_upload('estado.pdf')
 
     get '/', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    body = last_response.body
-    %w[received missing failed queued].each { |status| assert_includes body, %(<a class="status #{status}") }
-    assert_includes body, 'por confirmar'
-    assert_ledger_links(body)
+    assert_equal ['Un movimiento sin cuenta', 'Revisar', "#{LEDGER_ROOT}/accounts/AMEX/#{periods.first}/review"],
+                 home_line('1 por revisar').drop(1)
+    assert_equal [nil, 'Ver corrida', "#{LEDGER_ROOT}/jobs/#{failed.id}"], home_line('falló').drop(1)
+    assert_equal [nil, 'Ver corrida', "#{LEDGER_ROOT}/jobs/#{queued.id}"], home_line('en cola').drop(1)
+    assert_ledger_links(last_response.body)
+  end
+
+  # Through `rledger check`: the statement has nothing to review, and its balance fails.
+  def test_dashboard_says_by_how_much_a_balance_fails
+    period = Dineritos::Dashboard.new.periods.first
+    statement('AMEX', period)
+    File.write(Dineritos::Config.statement_path('AMEX', period, 'beancount'),
+               "2026-02-01 balance Assets:BBVA  -377.00 MXN\n")
+    transfers_ledger(%(include "accounts/AMEX/AMEX #{period}.beancount"\n))
+
+    get '/'
+
+    assert_equal [nil, 'Ver', "/accounts/AMEX/#{period}"], home_line('el saldo no cuadra por 377.00 MXN').drop(1)
+  end
+
+  # The sentences, through rledger: this year only, and the net worth of today.
+  def test_dashboard_says_the_net_worth_and_the_year
+    transfers_ledger(<<~BEANCOUNT)
+      2026-01-01 open Income:Salario
+      2026-01-01 open Expenses:Comida
+      #{Date.today.year - 1}-12-31 * "Antes"
+        Assets:BBVA        1000.00 MXN
+        Income:Salario    -1000.00 MXN
+      #{Date.today.year}-01-01 * "Pago"
+        Assets:BBVA        5000.50 MXN
+        Income:Salario    -5000.50 MXN
+      #{Date.today.year}-01-01 * "Tacos"
+        Liabilities:Amex   -200.25 MXN
+        Expenses:Comida     200.25 MXN
+    BEANCOUNT
+
+    get '/'
+
+    text = last_response.body[%r{<section class="in-words">.*?</section>}m].gsub(/<[^>]+>/, '').split.join(' ')
+    assert_equal 'Tu patrimonio neto es: 5,800.25 Este año ganaste 5,000.50 y gastaste 200.25. ' \
+                 'Hasta ahora te quedan 4,800.25.', text
+  end
+
+  def test_dashboard_says_by_how_much_the_year_is_short_and_what_has_no_price
+    transfers_ledger(<<~BEANCOUNT)
+      2026-01-01 open Expenses:Comida
+      #{Date.today.year}-01-01 * "Tacos"
+        Liabilities:Amex   -200.25 MXN
+        Expenses:Comida     200.25 MXN
+      #{Date.today.year}-01-01 * "Dólares"
+        Assets:BBVA          10.00 USD
+        Expenses:Comida     -10.00 USD
+    BEANCOUNT
+
+    get '/'
+
+    assert_includes last_response.body, 'Este año ganaste <b>0.00</b>'
+    assert_includes last_response.body, 'Hasta ahora gastaste <b>200.25</b> más de lo que ganaste.'
+    assert_includes last_response.body, 'fuera de la suma: USD.'
   end
 
   # Both sides of a transfer between two statements post to Assets:Transfers, through rledger.
@@ -204,8 +282,9 @@ class UploadsTest < Minitest::Test
 
     get '/'
 
-    link = '<a class="status missing" href="/journal?account=Assets%3ATransfers&period=all">'
-    assert_includes last_response.body, "#{link}Transferencias sin pareja: 10,000.00 MXN</a>"
+    words, _, *button = home_line('sin pareja')
+    assert_equal 'Transferencias sin pareja: 10,000.00 MXN', words
+    assert_equal ['Ver', '/journal?account=Assets%3ATransfers&amp;period=all'], button
   end
 
   def test_dashboard_says_nothing_once_each_transfer_has_both_sides
@@ -223,12 +302,25 @@ class UploadsTest < Minitest::Test
     refute_includes last_response.body, 'sin pareja'
   end
 
-  # Without rledger, or with a ledger that it refuses, Recientes still serves.
+  # Without rledger, or with a ledger that it refuses, the page still says what waits, and why
+  # there are no figures.
   def test_dashboard_without_reports_still_serves
     Dineritos::Reports.stub(:opening, ->(*, **) { raise Dineritos::Reports::Error, 'sin rledger' }) { get '/' }
 
     assert_equal 200, last_response.status
-    refute_includes last_response.body, 'sin pareja'
+    assert_includes last_response.body, 'Falta AMEX'
+    assert_includes last_response.body, '<p class="error" role="alert">sin rledger</p>'
+    refute_includes last_response.body, 'patrimonio neto'
+  end
+
+  def test_dashboard_follows_the_classifier
+    api_upload('estado.pdf')
+    get '/'
+    assert_includes last_response.body, POLLS
+
+    @worker.work_one
+    get '/'
+    refute_includes last_response.body, 'name="poll"'
   end
 
   def test_dashboard_polls_only_while_a_statement_is_in_a_corrida
@@ -251,14 +343,14 @@ class UploadsTest < Minitest::Test
 
     get '/'
 
-    assert_includes last_response.body, %(<a class="status queued" href="/jobs/#{retry_job.id}">en cola</a>)
+    assert_includes last_response.body, %(<a class="button" href="/jobs/#{retry_job.id}">Ver corrida</a>)
     refute_includes last_response.body, 'falló'
   end
 
-  def test_dashboard_shows_the_month_usage_of_the_owner_against_the_cap
+  def test_subidas_shows_the_month_usage_of_the_owner_against_the_cap
     spend(1_200_000)
 
-    get '/'
+    get '/inbox'
 
     assert_includes last_response.body, 'Uso del mes: 1.20 de 3.00 USD'
   end

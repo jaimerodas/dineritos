@@ -147,10 +147,10 @@ class NavTest < Minitest::Test
     assert_includes menu, %(<a href="/ledgers/#{unconnected.id}/connect">Mío</a>)
   end
 
-  # The button has the sum, and each count is beside its name.
+  # Each count is beside its name. The button has the sum, and the Dashboard already has the uploads.
   def test_menu_counts_what_waits
     get '/'
-    waiting = last_response.body.scan('class="status missing"').size
+    waiting = last_response.body.scan('<p class="status missing">').size
 
     assert_operator waiting, :>, 0, 'the statement of a month is missing'
     assert_includes menu, %(Dashboard <span class="count">#{waiting}</span>)
@@ -160,6 +160,7 @@ class NavTest < Minitest::Test
     Dineritos::App.inbox.add(__FILE__, 'x.pdf')
     get '/files'
 
+    assert_includes menu, %(Dashboard <span class="count">#{waiting + 1}</span>)
     assert_includes menu, 'Subidas <span class="count">1</span>'
     assert_includes menu, 'Errores <span class="count">1</span>'
     assert_match %r{class="burger".*?</svg>\s*<span class="count">#{waiting + 2}</span>}m, last_response.body
@@ -205,7 +206,7 @@ class NavTest < Minitest::Test
   end
 
   def test_the_first_row_has_the_name_of_the_page_and_its_action
-    { '/' => ['Dashboard', []], '/accounts' => ['Cuentas', ['Nueva cuenta']], '/inbox' => ['Subidas', ['Subir PDF']],
+    { '/accounts' => ['Cuentas', ['Nueva cuenta']], '/inbox' => ['Subidas', ['Subir PDF']],
       '/files' => ['Archivos', []], '/facturas' => ['Facturas', ['Año fiscal', 'CFDIs', 'Por ligar']],
       '/patrimonio' => ['Balance general', %w[Tabla Patrimonio Diagrama]] }.each do |path, row|
       get path

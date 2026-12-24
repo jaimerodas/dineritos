@@ -8,7 +8,7 @@ module Dineritos
   # where a thread classifies them, until a person confirms them and a job runs.
   class App
     # The Bandeja's word and glyph for each status. ▲ needs a person; ■ failed. A ready upload
-    # still waits for a click: "listo" means done on Recientes.
+    # still waits for a click: "listo" means done on Cuentas.
     INBOX_STATUS = { classifying: %w[running clasificando], ready: ['missing', 'por confirmar'],
                      error: ['failed', 'no se clasificó'], failed: %w[failed falló],
                      unknown: ['missing', 'sin identificar'], exists: ['missing', 'ya existe'],

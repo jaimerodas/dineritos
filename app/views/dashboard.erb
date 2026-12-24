@@ -1,27 +1,41 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <%# The page has no field to lose, so it follows a corrida until the cell says what to do next. %>
-  <%= head(refresh: dashboard.running? ? 3 : nil) %>
+  <%# The page has no field to lose, so it follows a corrida or the classifier until the line says what to do. %>
+  <%= head(refresh: dashboard.running? || dashboard.uploads.any? { |upload| upload.status == :classifying } ? 3 : nil) %>
 </head>
 <body>
   <%= menu %>
-  <main>
-    <%= title('Dashboard') %>
-    <% if waiting.positive? %>
-    <p><a class="status missing" href="<%= ledger_path('/inbox') %>"><%= waiting %> por confirmar</a></p>
-    <% end %>
-    <% if transfers.any? %>
-    <% amounts = transfers.map { |currency, amount| "#{thousands(format('%.2f', amount))} #{h(currency)}" } %>
-    <p><a class="status missing" href="<%= ledger_path("/journal?account=#{Rack::Utils.escape(Dineritos::Dashboard::TRANSFERS)}&period=all") %>">Transferencias sin pareja: <%= amounts.join(', ') %></a></p>
-    <% end %>
+  <main aria-label="Dashboard">
     <% if dashboard.rows.empty? %>
     <p>No hay cuentas.</p>
     <p class="actions"><a class="button primary" href="<%= ledger_path('/accounts/new') %>">Dar de alta la primera</a></p>
-    <% else %>
-    <%= erb :_recent, layout: false, locals: { dashboard: dashboard, settings: false } %>
     <% end %>
-    <p class="note"><small>Uso del mes: <%= h(month_usage) %></small></p>
+    <% if lines.any? %>
+    <h2>Pendiente</h2>
+    <ul class="to-do">
+      <% lines.each do |glyph, words, note, button, path| %>
+      <li>
+        <div>
+          <p class="status <%= h(glyph) %>"><%= orbit(glyph) %><%= h(words) %></p>
+          <% if note %><p class="note"><%= h(note) %></p><% end %>
+        </div>
+        <a class="button" href="<%= h(ledger_path(path)) %>"><%= button %></a>
+      </li>
+      <% end %>
+    </ul>
+    <% end %>
+    <% if error %>
+    <p class="error" role="alert"><%= h(error) %></p>
+    <% elsif !figures.empty? %>
+    <% left = figures.left %>
+    <section class="in-words">
+      <p class="worth-now">Tu patrimonio neto es: <data><%= datum(figures.net) %></data></p>
+      <p>Este año ganaste <b><%= datum(figures.earned) %></b> y gastaste <b><%= datum(figures.spent) %></b>.
+        <% if left.negative? %>Hasta ahora gastaste <b><%= datum(-left) %></b> más de lo que ganaste.<% else %>Hasta ahora te quedan <b><%= datum(left) %></b>.<% end %></p>
+      <% if figures.unpriced.any? %><p class="note">Sin precio en pesos, y por eso fuera de la suma: <%= h(figures.unpriced.join(', ')) %>.</p><% end %>
+    </section>
+    <% end %>
   </main>
 </body>
 </html>

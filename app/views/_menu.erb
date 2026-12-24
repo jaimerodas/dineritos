@@ -7,7 +7,8 @@
   entry = lambda do |(label, href, current, count)|
     %(<li><a href="#{h(href)}"#{%( aria-current="#{current}") if current}>#{h(label)}#{%( <span class="count">#{count}</span>) if count&.positive?}</a></li>)
   end
-  total = groups.flat_map(&:last).sum { |*, count| count.to_i }
+  # The count of the Dashboard has the uploads in it.
+  total = groups.flat_map(&:last).sum { |name, *, count| name == 'Subidas' ? 0 : count.to_i }
 %>
 <header class="side">
   <button class="burger" type="button" aria-controls="menu" aria-expanded="false">

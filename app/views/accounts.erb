@@ -1,3 +1,9 @@
+<%# Each open account with its last two statements, what to do with each one, and its settings. %>
+<%
+  periods = dashboard.periods
+  rows = dashboard.rows
+  cutoff = ->(day) { day.nil? ? '' : (day == 31 ? 'fin de mes' : "día #{day}") }
+%>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,10 +13,55 @@
   <%= menu %>
   <main>
     <%= title('Cuentas', aside: %(<a class="button" href="#{ledger_path('/accounts/new')}">Nueva cuenta</a>)) %>
-    <% if dashboard.rows.empty? %>
+    <% if rows.empty? %>
     <p>No hay cuentas.</p>
     <% else %>
-    <%= erb :_recent, layout: false, locals: { dashboard: dashboard, settings: true } %>
+    <div class="table-wrap">
+      <table class="recent">
+        <thead>
+          <tr>
+            <th>Cuenta</th>
+            <th>Corte</th>
+            <% periods.each do |period| %>
+              <th><%= h(period_name(period)) %></th>
+            <% end %>
+            <th>Ajustes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |row| %>
+            <% base = ledger_path("/accounts/#{Rack::Utils.escape_path(row.account)}") %>
+            <tr>
+              <th scope="row"><a href="<%= base %>"><%= h(row.account) %></a></th>
+              <td class="cutoff" data-label="Corte"><%= h(cutoff.(row.cutoff_day)) %></td>
+              <% periods.each do |period| %>
+                <% status = row.statuses[period] %>
+                <td data-label="<%= h(period_name(period)) %>">
+                  <% if status == :received %>
+                    <a class="status received" href="<%= base %>/<%= period %>">listo</a>
+                  <% elsif status == :review %>
+                    <%# Revisar takes these rows. An investment has no Revisar: its statement says what to fix. %>
+                    <a class="status missing" href="<%= base %>/<%= period %><%= '/review' if rules?(row.account) %>"><%= row.unclassified[period] %> por revisar</a>
+                  <% elsif status == :unbalanced %>
+                    <%# The gap is the amount to look for in the PDF: a missing row, a duplicate, a late charge. %>
+                    <% error = row.balance_errors[period] %>
+                    <a class="status missing" href="<%= base %>/<%= period %>" title="<%= h(balance_gap(error)) %>">saldo no cuadra: <%= h(balance_difference(error)) %></a>
+                  <% elsif status == :missing %>
+                    <a class="status missing" href="<%= ledger_path('/upload') %>">falta</a>
+                  <% elsif %i[running failed].include?(status) %>
+                    <% job = dashboard.job(row.account, period) %>
+                    <a class="status <%= h(job.status) %>" href="<%= ledger_path("/jobs/#{h(job.id)}") %>"><%= orbit(job.status) %><%= job_status(job.status) %></a>
+                  <% else %>
+                    <span class="status pending">cierra el <%= short_day(Dineritos::AccountConfig.closing(period, row.cutoff_day)) %></span>
+                  <% end %>
+                </td>
+              <% end %>
+              <td data-label="Ajustes" class="settings"><span><a href="<%= base %>/config" aria-label="Configuración de <%= h(row.account) %>">Configuración</a><% if rules?(row.account) %> <a href="<%= base %>/rules" aria-label="Reglas de <%= h(row.account) %>">Reglas</a><% end %></span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
     <% end %>
     <% unless closed.empty? %>
     <p class="note">Cerradas:

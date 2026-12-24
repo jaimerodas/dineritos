@@ -50,6 +50,7 @@
     </ol>
     <% if !params[:todas] && previous.size > Dineritos::App::PREVIOUS %><p><a href="<%= ledger_path('/inbox?todas=1') %>">Ver las <%= previous.size %></a></p><% end %>
     <% end %>
+    <p class="note"><small>Uso del mes: <%= h(month_usage) %></small></p>
   </main>
 </body>
 </html>

@@ -217,7 +217,7 @@ th .note { display: block; font-size: 0.875rem; font-weight: 400; }
 td.date { font-family: var(--mono); font-size: 0.9375rem; white-space: nowrap; }
 td .button, td button { min-height: 2rem; padding-inline: 0.625rem; font-size: 0.875rem; }
 .cutoff { color: var(--muted); white-space: nowrap; }
-/* Recientes: a statement that needs nothing is quiet, so the red cells are the things to do.
+/* Cuentas: a statement that needs nothing is quiet, so the red cells are the things to do.
    On a phone, the cutoff goes beside the name, and the months get the width they need. */
 .recent .status:is(.received, .pending) { color: var(--muted); }
 .recent .status.received::before { color: var(--credit); }
@@ -235,6 +235,21 @@ td .button, td button { min-height: 2rem; padding-inline: 0.625rem; font-size: 0
    actions (Descartar, Guardar solo el PDF) are in the sheet. */
 .uploads { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 2rem; margin: 0 0 2rem; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 h2:has(+ .uploads) { margin-top: 1.5rem; padding: 0; border: 0; }
+/* The Dashboard: what waits, one line each with its button, then the net worth and the year in words. */
+main > h2:first-child { margin-top: 0; }
+h2:has(+ .to-do) { padding: 0; border: 0; }
+.to-do { margin: 0 0 2.5rem; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.to-do li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.875rem; border-bottom: 1px solid var(--rule); }
+.to-do li > div { min-width: 0; }
+.to-do p { margin: 0; }
+.to-do .status { font-size: 1.0625rem; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+.to-do .note { margin-top: 0.125rem; }
+.to-do .button { flex: none; }
+.in-words { max-width: 36rem; font-size: 1.25rem; line-height: 1.5; }
+.in-words:first-child { margin-top: 4rem; }
+.in-words b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.worth-now { margin: 0 0 1rem; color: var(--muted); }
+.worth-now data { display: block; font-size: clamp(2.25rem, 11vw, 3.25rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .uploads > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding-block: 0.75rem; border-bottom: 1px solid var(--rule); }
 .uploads .head { min-width: 0; }
 .uploads .what { margin: 0; font-size: 1.0625rem; line-height: 1.35; overflow-wrap: anywhere; }

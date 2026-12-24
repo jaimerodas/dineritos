@@ -26,16 +26,19 @@ hasta dejar una "D", y otro lo abre. En el teléfono, un botón abajo a la derec
 lo abre. Un disco rojo dice cuántas cosas esperan: estados de cuenta que faltan
 o que hay que revisar, subidas por confirmar y errores del ledger.
 
-**Dashboard** y **Cuentas** muestran el estado de los dos últimos periodos de
-cada cuenta: listo, "N por revisar", "saldo no cuadra", falta, falló, o el día
-en que cierra. "por revisar" lleva a Revisar, "falta" lleva a la página de
-subir y "falló" lleva a la corrida que falló. "saldo no cuadra" da la
-diferencia contra el saldo del PDF (ver
-[Los saldos](docs/ledger.md#los-saldos)).
+**Dashboard** empieza con lo que está pendiente, y cada cosa tiene el botón que
+la resuelve: un estado de cuenta que falta, que hay que revisar o cuyo saldo no
+cuadra, una corrida que falló, un PDF por confirmar o una transferencia sin
+pareja. Abajo dice tu patrimonio neto de hoy, y cuánto ganaste, gastaste y te
+queda este año, en pesos.
 
-En **Cuentas** también están la configuración y las reglas de cada cuenta, y
-"Nueva cuenta". El nombre de una cuenta lleva a sus PDF y a los periodos que
-faltan. **Archivos** tiene los archivos del ledger que editas aquí.
+**Cuentas** muestra el estado de los dos últimos periodos de cada cuenta: listo,
+"N por revisar", "saldo no cuadra", falta, falló, o el día en que cierra. "saldo
+no cuadra" da la diferencia contra el saldo del PDF (ver
+[Los saldos](docs/ledger.md#los-saldos)). Ahí también están la configuración y
+las reglas de cada cuenta, y "Nueva cuenta". El nombre de una cuenta lleva a sus
+PDF y a los periodos que faltan. **Archivos** tiene los archivos del ledger que
+editas aquí.
 
 **Subidas** tiene dos listas. Pendientes son los PDF que esperan o que se están
 procesando. Anteriores son los estados de cuenta que ya pasaron por aquí, con lo

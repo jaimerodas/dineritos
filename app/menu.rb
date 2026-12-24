@@ -39,12 +39,12 @@ module Dineritos
     end
 
     helpers do
-      # Recientes and the menu read the same statuses, once for each request.
+      # The page and the menu read the same statuses, once for each request.
       def dashboard
         @dashboard ||= begin
           # jobs.all is newest first, so uniq keeps the newest job of each label: a retry hides the failure.
           jobs = self.class.jobs.all.uniq(&:label).to_h { |job| [job.label, job] }
-          Dashboard.new(jobs: jobs, errors: ledger_errors)
+          Dashboard.new(jobs: jobs, errors: ledger_errors, uploads: inbox_rows)
         end
       end
     end
@@ -64,7 +64,7 @@ module Dineritos
       # Without counts when an account or a statement is broken: the menu is also on the page
       # that repairs it.
       def waiting_counts
-        { 'Dashboard' => dashboard.to_do, 'Subidas' => inbox_rows.size }
+        { 'Dashboard' => dashboard.to_do, 'Subidas' => dashboard.uploads.size }
       rescue StandardError => e
         warn "El menú va sin cuentas de pendientes: #{e.class}: #{e.message}"
         {}

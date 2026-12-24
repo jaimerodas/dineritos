@@ -139,16 +139,6 @@ module Dineritos
         "#{Usage.usd(Usage.month_micros(owner))} de #{Usage.usd(Usage.cap_micros(owner))} USD"
       end
 
-      # The balance of Dashboard::TRANSFERS today, {currency => amount} without the zeros: transfers
-      # with a side missing. Without rledger, or with a ledger that it refuses, Recientes still
-      # serves, with no line.
-      def unmatched_transfers
-        today = Date.today
-        self.class.reports.opening(Dashboard::TRANSFERS, today + 1, today, mxn: false).reject { |_, amount| amount.zero? }
-      rescue Reports::Error
-        {}
-      end
-
       # Why a new extraction cannot start, or nil: it needs the model key, and the owner
       # under the monthly cap. A job already in the queue runs anyway.
       def extraction_refusal
@@ -174,7 +164,7 @@ module Dineritos
       end
     end
 
-    # The job pages, the Bandeja and Recientes: Spanish status words, local time, and the
+    # The job pages, the Bandeja and Cuentas: Spanish status words, local time, and the
     # check behind the retry button (also run by the retry route itself).
     helpers LocalTime
     helpers do
@@ -203,10 +193,6 @@ module Dineritos
         !File.exist?(Config.statement_path(account, period, 'beancount')) &&
           !self.class.jobs.pending("#{account} #{period}")
       end
-    end
-
-    get '/' do
-      erb :dashboard, locals: { waiting: inbox_rows.size, transfers: unmatched_transfers }
     end
 
     # The old Bitácora: a bookmark.
@@ -239,6 +225,7 @@ end
 
 # Each file reopens App with the routes of one page, so app.rb stays a table of contents.
 require_relative 'menu'
+require_relative 'home'
 require_relative 'uploads'
 require_relative 'statements'
 require_relative 'review'
