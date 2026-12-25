@@ -44,7 +44,8 @@ Balance general.
 no cuadra" da la diferencia contra el saldo del PDF (ver
 [Los saldos](docs/ledger.md#los-saldos)). Ahí también están la configuración y
 las reglas de cada cuenta, y "Nueva cuenta". El nombre de una cuenta lleva a sus
-PDF y a los periodos que faltan. **Archivos** tiene los archivos del ledger que
+PDF y a los periodos que faltan; en una cuenta cerrada, solo los anteriores a su
+último PDF. **Archivos** tiene los archivos del ledger que
 editas aquí.
 
 **Subidas** tiene dos listas. Pendientes son los PDF que esperan o que se están

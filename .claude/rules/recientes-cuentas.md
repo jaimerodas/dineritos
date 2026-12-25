@@ -47,7 +47,7 @@ The first confirmed upload with a printed period end fills in `cutoff_day`. The 
 
 ## Cuentas (`app/accounts.rb`)
 
-- `/accounts/<Key>` lists the PDFs of the account from the bucket, with a row for each gap. A bucket error shows on the page, with status 502.
+- `/accounts/<Key>` lists the PDFs of the account from the bucket, with a row for each gap. An account with `closed: true` has no gaps after its last PDF. A bucket error shows on the page, with status 502.
 - `/accounts/<Key>/config` edits only the block of the account in `accounts.yaml`. `AccountBlock` cuts it by line range, so the comments in the rest of the file stay. The key cannot change.
 - `/files` (Archivos) lists what `LedgerFiles.all` gives outside `accounts/`, and `accounts.yaml`. A file that nothing includes does not show, because rledger never reads it.
 - An account key matches `Config::ACCOUNT_KEY`, because it becomes a directory and the start of file names. `Config.accounts` skips any other key, and the forms refuse it.

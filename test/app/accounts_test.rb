@@ -292,6 +292,18 @@ class AccountsTest < Minitest::Test
     refute_includes last_response.body, 'agosto 2026'
   end
 
+  def test_a_closed_account_misses_only_the_periods_between_its_pdfs
+    @s3.entries = %w[2604 2606].map do |period|
+      { key: "frijolero/accounts/Openbank/Openbank #{period}.pdf", size: 1, last_modified: Time.new(2026, 7, 1) }
+    end
+
+    Date.stub(:today, Date.new(2026, 9, 6)) { get '/accounts/Openbank' }
+
+    months = Dineritos::Period::MONTHS.join('|')
+    assert_equal ['junio 2026', 'mayo 2026', 'abril 2026'], last_response.body.scan(/(?:#{months}) 20\d\d/)
+    assert_equal 1, last_response.body.scan('>falta<').size
+  end
+
   def test_account_page_with_no_pdfs
     @s3.entries = []
 

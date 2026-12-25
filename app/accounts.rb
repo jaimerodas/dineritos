@@ -111,20 +111,22 @@ module Dineritos
         { title: "Config de #{key}", action: action, account: key, tab: :config }.merge(extra)
       end
 
-      # The PDFs in S3, plus a `missing` row for each period between the oldest PDF and
-      # the newest one that has closed, so the gaps are visible.
+      # The PDFs in S3, plus a `missing` row for each expected period with no PDF, so the gaps are visible.
       def account_pdf_rows(key)
         by_period = self.class.s3.list(Config.pdf_prefix(key)).filter_map { |entry| account_pdf_row(key, entry) }.to_h
-        periods = by_period.keys | expected_periods(key, by_period.keys.min)
+        periods = by_period.keys | expected_periods(key, by_period.keys)
         periods.sort.reverse.map { |period| by_period[period] || { period: period, missing: true } }
       end
 
-      # Every 'YYMM' from `first` to the newest period the account has closed. None without a first PDF.
-      def expected_periods(key, first)
-        return [] unless first
+      # Every 'YYMM' from the first PDF to the newest period that has closed. A closed account gets
+      # no more statements, so its last PDF is the end. None without a PDF.
+      def expected_periods(key, uploaded)
+        return [] if uploaded.empty?
 
-        last = Dashboard.last_closed(Config.accounts[key]['cutoff_day'])
-        (Date.strptime(first, '%y%m')..last).map { |d| d.strftime('%y%m') }.uniq
+        first, newest = uploaded.minmax.map { |period| Date.strptime(period, '%y%m') }
+        config = Config.accounts[key]
+        last = config['closed'] ? newest : Dashboard.last_closed(config['cutoff_day'])
+        (first..last).map { |d| d.strftime('%y%m') }.uniq
       end
 
       # ['YYMM', row] for a PDF of this account, nil for anything else under the prefix.
