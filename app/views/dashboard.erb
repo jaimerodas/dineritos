@@ -14,14 +14,13 @@
     <% if lines.any? %>
     <h2>Pendiente</h2>
     <ul class="to-do">
-      <% lines.each do |glyph, words, note, action, path| %>
+      <% lines.each do |glyph, words, note, path| %>
       <li>
         <a href="<%= h(ledger_path(path)) %>">
           <div>
             <p class="status <%= h(glyph) %>"><%= orbit(glyph) %><%= h(words) %></p>
             <% if note %><p class="note"><%= h(note) %></p><% end %>
           </div>
-          <span class="action"><%= action %></span>
         </a>
       </li>
       <% end %>

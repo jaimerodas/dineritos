@@ -24,7 +24,7 @@ paths:
 
 First what waits, then the net worth and the year in words, with no chart.
 
-- Each line says what waits, since when, and is one link to where it is solved (`home_lines`, in the order of `HOME_ORDER`). The link of a corrida that runs is quiet, because it asks for nothing. "Transferencias sin pareja" shows while `Assets:Transfers` (`Dashboard::TRANSFERS`) is not zero today.
+- Each line says what waits, since when, and is one link to where it is solved (`home_lines`, in the order of `HOME_ORDER`). The row has no button and no word for the action: the line says what is wrong, and the › says that it is a link. "Transferencias sin pareja" shows while `Assets:Transfers` (`Dashboard::TRANSFERS`) is not zero today.
 - A missing or failed statement whose upload waits shows only as the upload.
 - The errors of the ledger are one line, without the failed balances of the statements of the table.
 - `HomeFigures` has the numbers: the total of Patrimonio today and at the end of last year, and Estado de resultados of the year. Each number must match the page that it links to. A line names each currency with no price in pesos.

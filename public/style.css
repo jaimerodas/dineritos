@@ -243,15 +243,22 @@ h2:has(+ .to-do) { padding: 0; border: 0; }
 .to-do { margin: 0 0 2.5rem; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 .to-do li { border-bottom: 1px solid var(--rule); }
 .to-do a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.875rem 0.75rem; text-decoration: none; }
-.to-do a:hover { background: var(--gutter-bg); }
+.to-do a:hover { background: var(--gutter-alt); }
+.to-do a::after { content: "›" / ""; flex: none; font-size: 1.5rem; line-height: 1; }
 .to-do a > div { min-width: 0; }
 .to-do p { margin: 0; }
 .to-do .status { font-size: 1.0625rem; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
 .to-do .note { margin-top: 0.125rem; }
-.to-do .action { flex: none; font-weight: 600; }
-.to-do .action::after { content: " ›" / ""; }
-/* A corrida asks for nothing. */
-.to-do a:has(.running, .queued) .action { color: var(--muted); font-weight: 400; }
+/* With room, each one is a single line: what, its note and the mark of a link, in columns down the list. Only
+   a long file name wraps. 75rem fits the longest note beside the open menu. */
+@media (min-width: 75rem) {
+  .to-do { display: grid; grid-template-columns: minmax(0, auto) minmax(max-content, 1fr) auto; column-gap: 2rem; }
+  .to-do :is(li, a) { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+  .to-do a { align-items: baseline; column-gap: 2rem; }
+  .to-do a > div { display: contents; }
+  .to-do .note { margin-top: 0; }
+  .to-do a::after { grid-column: 3; }
+}
 .in-words { max-width: 36rem; font-size: 1.25rem; line-height: 1.5; }
 .in-words:first-child { margin-top: 4rem; }
 .in-words a { text-decoration: underline var(--rule) 2px; }

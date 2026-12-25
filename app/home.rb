@@ -12,7 +12,7 @@ module Dineritos
     end
 
     helpers do
-      # Each thing that waits: [glyph, words, note, action, path].
+      # Each thing that waits: [glyph, words, note, path].
       def home_lines(transfers)
         uploads = dashboard.uploads.map { |upload| upload_line(upload) }
         statement_lines + uploads + transfers_lines(transfers) + errors_lines
@@ -27,7 +27,7 @@ module Dineritos
         name = home_name(row.account, period)
         base = "/accounts/#{Rack::Utils.escape_path(row.account)}/#{period}"
         case status
-        when :missing then ['missing', "Falta #{name}", closed_note(row, period), 'Subir PDF', '/upload']
+        when :missing then ['missing', "Falta #{name}", closed_note(row, period), '/upload']
         when :review then review_line(row, name, row.unclassified[period], base)
         when :unbalanced then unbalanced_line(name, row.balance_errors[period], base)
         else job_line(name, dashboard.job(row.account, period))
@@ -39,7 +39,7 @@ module Dineritos
 
         amounts = transfers.map { |currency, amount| "#{datum(amount)} #{currency}" }
         [['missing', "Transferencias sin pareja: #{amounts.join(', ')}", 'Falta un lado, o los montos no son iguales',
-          'Ver', "/journal?account=#{Rack::Utils.escape(Dashboard::TRANSFERS)}&period=all"]]
+          "/journal?account=#{Rack::Utils.escape(Dashboard::TRANSFERS)}&period=all"]]
       end
     end
 
@@ -49,31 +49,29 @@ module Dineritos
         count = ((ledger_errors || []) - dashboard.rows.flat_map { |row| row.balance_errors.values }).size
         return [] if count.zero?
 
-        [['missing', count == 1 ? 'Un error en el ledger' : "#{count} errores en el ledger", nil, 'Ver', '/errors']]
+        [['missing', count == 1 ? 'Un error en el ledger' : "#{count} errores en el ledger", nil, '/errors']]
       end
 
       # An investment has no Revisar: its statement says what to fix.
       def review_line(row, name, count, base)
         note = count == 1 ? 'Un movimiento sin cuenta' : "#{count} movimientos sin cuenta"
-        step = rules?(row.account) ? ['Revisar', "#{base}/review"] : ['Ver', base]
-        ['missing', "#{name}: #{count} por revisar", note, *step]
+        ['missing', "#{name}: #{count} por revisar", note, rules?(row.account) ? "#{base}/review" : base]
       end
 
       # The gap is the amount to look for in the PDF.
       def unbalanced_line(name, error, base)
-        ['missing', "#{name}: el saldo no cuadra por #{balance_difference(error)}", nil, 'Ver', base]
+        ['missing', "#{name}: el saldo no cuadra por #{balance_difference(error)}", nil, base]
       end
 
       def job_line(name, job)
-        [job.status, "#{name}: #{job_status(job.status)}", nil, 'Ver corrida', "/jobs/#{job.id}"]
+        [job.status, "#{name}: #{job_status(job.status)}", nil, "/jobs/#{job.id}"]
       end
 
       def upload_line(upload)
         item = upload.item
         glyph, word = INBOX_STATUS[upload.status]
         name = item.label ? home_name(item.account, item.period) : item.filename
-        button = upload.status == :ready ? 'Confirmar' : 'Ver'
-        [glyph, "#{name}: #{word}", arrived_note(item.added_at), button, '/inbox']
+        [glyph, "#{name}: #{word}", arrived_note(item.added_at), '/inbox']
       end
     end
 

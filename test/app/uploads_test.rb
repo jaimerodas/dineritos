@@ -161,11 +161,11 @@ class UploadsTest < Minitest::Test
     assert_equal 1, last_response.body.scan('<meta charset').size
   end
 
-  # The line of a thing that waits: [words, note, action, path].
+  # The line of a thing that waits: [words, note, path].
   def home_line(words)
     line = last_response.body.scan(%r{<li>\s*<a href="[^"]*">\s*<div>.*?</li>}m).find { |li| li.include?(words) }
     [line[%r{<p class="status \w+">(?:<i.*</i>)?(.*?)</p>}m, 1], line[%r{<p class="note">(.*?)</p>}, 1],
-     line[%r{<span class="action">(.*?)</span>}, 1], line[/<a href="(.*?)">/, 1]]
+     line[/<a href="(.*?)">/, 1]]
   end
 
   def test_dashboard_says_which_upload_waits_and_since_when
@@ -175,7 +175,7 @@ class UploadsTest < Minitest::Test
     get '/'
 
     assert_match(/\ALlegó hoy a las \d\d:\d\d\z/, home_line('estado.pdf')[1])
-    assert_equal ['AMEX agosto 2025: por confirmar', 'Llegó el 3 oct a las 09:05', 'Confirmar', '/inbox'],
+    assert_equal ['AMEX agosto 2025: por confirmar', 'Llegó el 3 oct a las 09:05', '/inbox'],
                  home_line('AMEX agosto 2025')
   end
 
@@ -187,15 +187,15 @@ class UploadsTest < Minitest::Test
     ago = { 0 => 'hoy', 1 => 'ayer' }.fetch((Date.today - closed).to_i, "hace #{(Date.today - closed).to_i} días")
     get '/'
 
-    words, note, *button = home_line("Falta #{name}")
-    assert_equal ["Falta #{name}", 'Subir PDF', '/upload'], [words, *button]
+    words, note, path = home_line("Falta #{name}")
+    assert_equal ["Falta #{name}", '/upload'], [words, path]
     assert_match(/\ACortó el #{closed.day} [a-z]{3}, #{ago}\z/, note)
 
     classified("AMEX #{period}.pdf")
     get '/'
 
     refute_includes last_response.body, "Falta #{name}"
-    assert_equal 'Confirmar', home_line("#{name}: por confirmar")[2]
+    assert_equal '/inbox', home_line("#{name}: por confirmar")[2]
   end
 
   # Under /l/<id>/ every link of the dashboard carries the prefix, in each status.
@@ -211,10 +211,10 @@ class UploadsTest < Minitest::Test
 
     get '/', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    assert_equal ['Un movimiento sin cuenta', 'Revisar', "#{LEDGER_ROOT}/accounts/AMEX/#{periods.first}/review"],
+    assert_equal ['Un movimiento sin cuenta', "#{LEDGER_ROOT}/accounts/AMEX/#{periods.first}/review"],
                  home_line('1 por revisar').drop(1)
-    assert_equal [nil, 'Ver corrida', "#{LEDGER_ROOT}/jobs/#{failed.id}"], home_line('falló').drop(1)
-    assert_equal [nil, 'Ver corrida', "#{LEDGER_ROOT}/jobs/#{queued.id}"], home_line('en cola').drop(1)
+    assert_equal [nil, "#{LEDGER_ROOT}/jobs/#{failed.id}"], home_line('falló').drop(1)
+    assert_equal [nil, "#{LEDGER_ROOT}/jobs/#{queued.id}"], home_line('en cola').drop(1)
     assert_ledger_links(last_response.body)
   end
 
@@ -228,7 +228,7 @@ class UploadsTest < Minitest::Test
 
     get '/'
 
-    assert_equal [nil, 'Ver', "/accounts/AMEX/#{period}"], home_line('el saldo no cuadra por 377.00 MXN').drop(1)
+    assert_equal [nil, "/accounts/AMEX/#{period}"], home_line('el saldo no cuadra por 377.00 MXN').drop(1)
   end
 
   # The errors of the ledger are one line, without the failed balance that its statement says.
@@ -246,7 +246,7 @@ class UploadsTest < Minitest::Test
     transfers_ledger("#{include_line}2026-01-02 balance Assets:BBVA  5.00 MXN\n")
     get '/', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    assert_equal ['Un error en el ledger', nil, 'Ver', "#{LEDGER_ROOT}/errors"], home_line('en el ledger')
+    assert_equal ['Un error en el ledger', nil, "#{LEDGER_ROOT}/errors"], home_line('en el ledger')
   end
 
   # What the page says on a day, with no tags.
@@ -364,9 +364,9 @@ class UploadsTest < Minitest::Test
 
     get '/'
 
-    words, _, *button = home_line('sin pareja')
+    words, _, path = home_line('sin pareja')
     assert_equal 'Transferencias sin pareja: 10,000.00 MXN', words
-    assert_equal ['Ver', '/journal?account=Assets%3ATransfers&amp;period=all'], button
+    assert_equal '/journal?account=Assets%3ATransfers&amp;period=all', path
   end
 
   def test_dashboard_says_nothing_once_each_transfer_has_both_sides
@@ -425,7 +425,7 @@ class UploadsTest < Minitest::Test
 
     get '/'
 
-    assert_equal ['Ver corrida', "/jobs/#{retry_job.id}"], home_line('en cola').drop(2)
+    assert_equal "/jobs/#{retry_job.id}", home_line('en cola').last
     refute_includes last_response.body, 'falló'
   end
 
