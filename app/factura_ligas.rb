@@ -44,7 +44,7 @@ module Dineritos
         Ledger.lock(&)
       rescue *LINK_ERRORS.keys => e
         code, text = LINK_ERRORS.find { |error, _| e.is_a?(error) }.last
-        halt code, format(text, e.message)
+        halt code, text.sub('%s') { e.message }
       end
 
       # Writes each link, [uuid, file, line, digest], and gives each transaction as its date
