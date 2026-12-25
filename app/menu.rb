@@ -16,7 +16,9 @@ module Dineritos
     SETTINGS = %w[/ledger /tokens].freeze
 
     # The pages with the period of the reports.
-    REPORTS = %w[/reports/income /reports/balance /journal].freeze
+    REPORTS = %w[/reports/income /reports/balance /patrimonio /journal].freeze
+    # The first view of each report, by the path of its table.
+    SUMMARIES = { '/reports/income' => '/reports/income?chart=sankey', '/reports/balance' => '/patrimonio' }.freeze
 
     helpers do
       def menu
@@ -74,7 +76,7 @@ module Dineritos
     helpers do
       # [name, href, current, count] of a page of the ledger.
       def menu_entry(name, paths, count = nil)
-        [name, ledger_path(paths.first) + menu_query(paths.first), ('page' if paths.include?(menu_mark)), count]
+        [name, ledger_path(menu_path(paths.first)), ('page' if paths.include?(menu_mark)), count]
       end
 
       # The longest prefix wins: /accounts/yaml is of Archivos, not of Cuentas.
@@ -82,16 +84,6 @@ module Dineritos
         path = request.path_info
         prefixes = MENU.values.flat_map(&:values).flatten + SETTINGS
         prefixes.select { |prefix| path == prefix || path.start_with?("#{prefix}/") }.max_by(&:size)
-      end
-
-      # From a report to another, the menu keeps the period and the currency, and the sort between
-      # the two that sort alike.
-      def menu_query(path)
-        return '' unless [path, request.path_info].all? { |page| REPORTS.include?(page) }
-
-        sort = sort_param(page_sort) unless [path, request.path_info].include?('/journal')
-        query = [query_param(:period), ('mxn=0' unless mxn?), sort].compact.join('&')
-        query.empty? ? '' : "?#{query}"
       end
 
       # The switch between two ledgers or more. An own repo that is not connected yet has no
@@ -106,6 +98,32 @@ module Dineritos
           href = File.directory?(ledger.repo_dir) ? "/l/#{id}/" : "/ledgers/#{id}/connect"
           [ledger.name, href, ('true' if id == Ledger.current.id), nil]
         end
+      end
+    end
+
+    helpers do
+      # A report opens its Resumen, and from the table of one report, the table of the other.
+      def menu_path(path)
+        view = (SUMMARIES[path] unless table?) || path
+        with_query(view, *(menu_query(view) if [path, menu_mark].all? { |page| REPORTS.include?(page) }))
+      end
+
+      # From a report to another, the menu keeps the period, and the currency and the sort where they apply.
+      def menu_query(view)
+        mxn = 'mxn=0' unless mxn? || SUMMARIES.value?(view)
+        sort = sort_param(page_sort) if table? && view != '/journal'
+        [query_param(:period), mxn, sort]
+      end
+
+      # `path`, which may have a query, with more `key=value` parts. A nil part is left out.
+      def with_query(path, *parts)
+        parts.compact.reduce(path) { |url, part| "#{url}#{url.include?('?') ? '&' : '?'}#{part}" }
+      end
+
+      # The pull button returns to the view it sits on, with the outcome. Nothing else is honoured.
+      def pulled(outcome)
+        back = params[:back] if [*REPORTS, *SUMMARIES.values].include?(params[:back])
+        with_query(back || SUMMARIES['/reports/income'], "pull=#{Rack::Utils.escape(outcome)}")
       end
     end
   end

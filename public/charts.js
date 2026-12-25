@@ -2,9 +2,9 @@
 // chart's name and its rows in #chart-data: for the journal, the period and the
 // matched postings (date, currency, amount in the report sign, account, payee);
 // for the Sankey, the period as a param and the leaves of Income and Expenses;
-// for the icicle, the period as a param and the Assets accounts; for Patrimonio,
-// the dates and the bands. d3 does the rest. Dates are plain days: utcParse and
-// the utc intervals keep them as written.
+// for the Resumen of Balance general, the dates, the bands and the place of the
+// month to open. d3 does the rest. Dates are plain days: utcParse and the utc
+// intervals keep them as written.
 const block = document.getElementById('chart-data');
 const data = JSON.parse(block.textContent);
 const section = block.parentElement;
@@ -320,78 +320,19 @@ function sankey() {
     .text((d) => `${d.label} ${short(d.value)}`);
 }
 
-// The icicle of the balance sheet: the Assets accounts in MXN, one column per depth,
-// each cell as tall as its value, biggest first. A cell with children zooms in on a
-// click (or Enter) and fills the height; the focus, in the first column, zooms back
-// out to its parent. A leaf links to the journal of its account. About 160 px per
-// column, at least two. An account with a balance of its own and children is taller
-// than its children by that much. The tone is the cell's share of its parent.
-function icicle() {
-  const height = fill();
-  const root = d3.stratify().path((r) => r.account.replaceAll(':', '/'))(data.rows)
-    .sum((d) => d?.amount ?? 0).sort((a, b) => b.value - a.value);
-  const columns = Math.min(root.height + 1, Math.max(2, Math.floor(width / 160)));
-  const column = width / columns;
-  // d3.partition's x is the cell's vertical span here and y its horizontal one, as in d3's example.
-  d3.partition().size([height, (root.height + 1) * column])(root);
-  const name = (d) => d.id.slice(1).replaceAll('/', ':');
-  const label = (d) => (d.parent ? d.id.slice(d.id.lastIndexOf('/') + 1) : 'Activos');
-  const svg = figure('MXN', height);
-  const cell = svg.selectAll('a').data(root.descendants()).join('a')
-    .attr('class', (d) => `t${step(d.parent ? d.value / d.parent.value : 1)}`)
-    .attr('href', (d) => (d.children ? null : `${journal}?account=${encodeURIComponent(name(d))}&period=${encodeURIComponent(data.period)}`))
-    .attr('role', (d) => (d.children ? 'button' : null))
-    .attr('aria-label', (d) => `${name(d)}: ${money(d.value, 'MXN')}`)
-    .on('click', (_, d) => d.children && zoom(d))
-    .on('keydown', (event, d) => {
-      if (!d.children || (event.key !== 'Enter' && event.key !== ' ')) return;
-      event.preventDefault();
-      zoom(d);
-    })
-    .on('pointerenter pointermove', (event, d) => showTip(event, name(d), d.value, 'MXN'))
-    .on('pointerleave', hideTip);
-  const rect = cell.append('rect').attr('class', 'tile').attr('width', (d) => d.y1 - d.y0);
-  // The name and the amount, each only where it fits the column: about 7.5 px per mono character.
-  const line = (row, text) => cell.filter((d) => text(d).length * 7.5 + 8 <= column)
-    .append('text').attr('class', 'label').attr('x', 4).attr('y', row * 14).text(text);
-  const lines = [[1, line(1, label)], [2, line(2, (d) => money(d.value, 'MXN'))]];
-
-  let focus;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750;
-  // `p` fills the height from the first column. A cell off the columns takes no Tab,
-  // and a line shows only where the cell is tall enough for it.
-  function show(p, duration) {
-    focus = p;
-    chosen.focus = p.id;
-    root.each((d) => {
-      d.to = { top: ((d.x0 - p.x0) / (p.x1 - p.x0)) * height, bottom: ((d.x1 - p.x0) / (p.x1 - p.x0)) * height, left: d.y0 - p.y0 };
-    });
-    const t = svg.transition().duration(duration);
-    const seen = (d) => d.to.left >= 0 && d.to.left < width && d.to.bottom > 0 && d.to.top < height;
-    cell.attr('tabindex', (d) => (seen(d) ? 0 : -1))
-      .transition(t).attr('transform', (d) => `translate(${d.to.left},${d.to.top})`);
-    rect.transition(t).attr('height', (d) => d.to.bottom - d.to.top);
-    for (const [row, text] of lines) text.transition(t).attr('opacity', (d) => +(seen(d) && d.to.bottom - d.to.top > row * 14 + 6));
-  }
-  function zoom(d) {
-    const p = d === focus ? d.parent : d;
-    if (p) show(p, motion);
-  }
-  show(root.find((d) => d.id === chosen.focus) ?? root, 0);
-}
-
-// Patrimonio. One stacked bar per month, the debts under zero, through a window of 12 months that the
-// two buttons slide. One month is always picked, with a line and a dot at its net: the last one, until
-// the person points at another, which stays picked. Its figures are the total in the clear strip over
-// the bars and the list under the chart, whose rows are in the order of the bands. Both scales hold for
-// every month, so a length means the same wherever the person looks. A band opens its level, as its row
-// does; not on a touch screen, where a finger on the chart picks the month. On the first level, a box
-// takes Bienes out of the bars, the list, the total and both scales.
+// The Resumen of Balance general. One stacked bar per month, the debts under zero, through a window of
+// 12 months that the two buttons slide. One month is always picked, with a line and a dot at its net:
+// the one of the page's period, until the person points at another or takes it from the menu, and it
+// stays picked. Its figures are the total in the clear strip over the bars and the list under the
+// chart, whose rows are in the order of the bands. Both scales hold for every month, so a length means
+// the same wherever the person looks. A band opens its level, as its row does; not on a touch screen,
+// where a finger on the chart picks the month. On the first level, a box takes Bienes out of the bars,
+// the list, the total and both scales.
 function worth() {
   const MONTHS = 12;
   const STEP = 6;
   // On a phone, the box and the buttons have their own line under the total.
-  const top = matchMedia('(max-width: 40rem)').matches ? 132 : 84;
+  const top = matchMedia('(max-width: 40rem)').matches ? 132 : 92;
   const h = Math.min(fill(), 364 + top);
   const margin = { top, right: 0, bottom: 38, left: 48 };
   // A bar is a month, so the balance of the end of April is the bar of April.
@@ -457,6 +398,17 @@ function worth() {
   const steps = list.select('.scale').selectAll('span').data(marks('xMarks')).join('span')
     .classed('zero', (v) => v === 0).text(short);
   const total = d3.select('.worth-total');
+  // The month over the total is a menu of all of them, newest first. A redraw finds it there.
+  const when = total.select('.when');
+  if (when.select('select').empty()) {
+    when.text('').append('select').attr('aria-label', 'Mes').selectAll('option').data(d3.range(last, -1, -1))
+      .join('option').attr('value', (i) => i).text((i) => `${month(dates[i])} ${year(dates[i])}`);
+    when.append('span');
+  }
+  const menu = when.select('select').on('change', () => {
+    picked = +menu.property('value');
+    slide(picked >= start && picked < start + MONTHS ? start : holding(picked), motion);
+  });
   const controls = d3.select(section).append('div').attr('class', 'window');
   const label = goods && controls.append('label');
   const box = goods && label.append('input').attr('type', 'checkbox').property('checked', !chosen.noGoods).on('change', toggle);
@@ -482,7 +434,8 @@ function worth() {
     picked = chosen.picked = i;
     const net = d3.sum(data.bands, (b) => value(b, i));
     count(net, duration);
-    total.select('.when').text(`${month(dates[i])} ${year(dates[i])}${!box || box.property('checked') ? '' : `, sin ${goods.name.toLowerCase()}`}`);
+    menu.property('value', i);
+    when.select('span').text(!box || box.property('checked') ? '' : `sin ${goods.name.toLowerCase()}`);
     rows.classed('over', (b) => b === band);
     rows.select('data').text((b) => amount.format(b.values[i]));
     rows.select('.track > span').style('left', (b) => `${x(Math.min(0, value(b, i)))}%`)
@@ -517,6 +470,8 @@ function worth() {
 
   // The first month of the window. A picked month that slides out gives its place to the nearest one.
   const end = Math.max(0, dates.length - MONTHS);
+  // The newest window that the buttons reach and that holds a month.
+  const holding = (i) => end - Math.max(0, Math.ceil((end - i) / STEP)) * STEP;
   const within = (v, min, max) => Math.min(Math.max(v, min), max);
   let start;
   const button = (label, text, by) => controls.append('button').attr('type', 'button')
@@ -544,15 +499,18 @@ function worth() {
     pick(picked);
   });
 
-  // The picked month goes along to the next level, in the hash of its link.
-  const asked = data.dates.findIndex((d) => location.hash === `#${d.slice(0, 7)}`);
-  picked = chosen.picked ?? (asked < 0 ? last : asked);
+  picked = chosen.picked ?? data.picked;
   draw();
-  // The newest window that the buttons reach and that holds it.
-  slide(chosen.start ?? end - Math.max(0, Math.ceil((end - picked) / STEP)) * STEP, 0);
-  d3.selectAll('.crumbs a, .holdings a, .band[href]').on('click', function () {
-    const href = this.getAttribute('href').split('#')[0];
-    this.setAttribute('href', picked === last ? href : `${href}#${data.dates[picked].slice(0, 7)}`);
+  slide(chosen.start ?? holding(picked), 0);
+  // The picked month goes along to the next level and to Tabla, as the period of the link. The month
+  // that the page opened with keeps the period as it came (a quarter), and today needs none.
+  d3.selectAll('.title .tabs a, .crumbs a, .holdings a, .band[href]').on('click', function () {
+    const href = new URL(this.getAttribute('href'), location);
+    if (href.pathname === journal) return;
+    const period = picked === data.picked ? query.get('period') : picked !== last && data.dates[picked].slice(0, 7);
+    if (period) href.searchParams.set('period', period);
+    else href.searchParams.delete('period');
+    this.setAttribute('href', href);
   });
 }
 
@@ -561,7 +519,7 @@ function draw() {
   hideTip();
   // An animation of the old drawing would go on over the new one.
   d3.select(section).interrupt().selectAll('figure, nav, .window').remove();
-  const charts = { sankey, icicle, history, balance, worth };
+  const charts = { sankey, history, balance, worth };
   (charts[data.chart] ?? tree)(data.chart);
   // A transition of 0 ms waits for the next frame, and this one would show its start.
   d3.timerFlush();

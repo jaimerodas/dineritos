@@ -134,7 +134,7 @@ Each area has a file in `.claude/rules/`. A file loads when a file of its `paths
 | `editors.md` | Editors, the edit dialog, Splits, "A missing account" |
 | `pending.md` | "Varios cambios": the saves that wait for one commit, `App#commit`, `App.pull`, `Pending` |
 | `reports.md` | Reports, `LedgerFiles`, Journal, Charts, Errors |
-| `patrimonio.md` | Patrimonio: `NetWorth`, the groups, the levels, the kept months, the colors of the bands |
+| `patrimonio.md` | Patrimonio, the Resumen of Balance general: `NetWorth`, the groups, the levels, the kept months, the colors of the bands |
 | `mcp.md` | `/api/mcp`, `LedgerTools`: what Claude reads of a ledger |
 | `cfdi.md` | Facturas: the tax documents, `/api/cfdi`, `CfdiDocument`, `Cfdis`, `CfdiDetail` (the page of one document), `CfdiLinks`, `CfdiMatch` and `CfdiCandidates` (the `cfdi:` line that links a transaction to its document, and who writes it), `CfdiPayments` (a payment receipt and the invoices that it pays) |
 | `cfdi-cli.md` | `bin/cfdi` and `cfdi/`: the SAT's service and its limits, the signed messages, the settings and 1Password, the screen |

@@ -63,8 +63,41 @@ class NetWorthPageTest < Minitest::Test
     assert_equal(%w[efectivo inversiones deudas], chart['bands'].map { |band| band['key'] })
     assert_equal Date.today.iso8601, chart['dates'].last
     assert_equal chart['dates'].size, chart['bands'].first['values'].size
-    assert_includes body, %(<a href="#{LEDGER_ROOT}/reports/balance" aria-current="page">Balance general</a>)
+    assert_includes body, %(<a href="#{LEDGER_ROOT}/patrimonio" aria-current="page">Balance general</a>)
     assert_ledger_links(body)
+  end
+
+  # The chart opens on the month where the period ends: today for a running one or none, and the
+  # first month for one before the ledger.
+  def test_the_period_picks_the_month_and_goes_on_to_the_other_reports
+    @reports.first = Date.today << 8
+    get '/patrimonio'
+    last = chart['dates'].size - 1
+    closed = Date.today << 3
+    { closed.strftime('%Y-%m') => last - 3, Date.today.year.to_s => last, 'all' => last, 'x' => last,
+      '1999' => 0 }.each do |period, place|
+      get '/patrimonio', period: period
+
+      assert_equal place, chart['picked'], period
+    end
+
+    get '/patrimonio/inversiones', period: '2026-T2'
+
+    assert_includes body, '<a href="/patrimonio?period=2026-T2" aria-current="true">Resumen</a>'
+    assert_includes body, '<a href="/reports/balance?period=2026-T2">Tabla</a>'
+    assert_includes body, '<a href="/reports/income?chart=sankey&amp;period=2026-T2">Estado de resultados</a>'
+    assert_includes body, '<a href="/journal?period=2026-T2">Diario</a>'
+  end
+
+  def test_the_first_level_has_the_pull_button_and_its_outcome
+    get '/patrimonio', pull: 'ok'
+
+    assert_includes body, '<input type="hidden" name="back" value="/patrimonio">'
+    assert_includes body, '<p class="notice">Ledger actualizado.</p>'
+
+    get '/patrimonio/inversiones'
+
+    refute_includes body, 'ledger/pull'
   end
 
   # A group with one account has nothing to open, so it goes to its journal.

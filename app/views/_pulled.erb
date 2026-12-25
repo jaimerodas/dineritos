@@ -1,0 +1,6 @@
+<%# What "Actualizar" did. %>
+<% if params[:pull] == 'ok' %>
+  <p class="notice">Ledger actualizado.</p>
+<% elsif params[:pull] %>
+  <p class="error" role="alert"><%= h(params[:pull]) %></p>
+<% end %>

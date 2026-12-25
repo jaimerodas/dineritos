@@ -11,11 +11,6 @@ module Dineritos
       def figure(amount) = amount.zero? ? '' : datum(amount)
       def datum(amount) = money(amount).delete_prefix('+')
 
-      # The pull button returns to the report it sits on. Nothing else is honoured.
-      def report_back
-        params[:back] if REPORTS.include?(params[:back])
-      end
-
       def ledger_head
         self.class.repo.head
       rescue LedgerRepo::Error
@@ -93,16 +88,16 @@ module Dineritos
     end
 
     get '/reports' do
-      redirect '/reports/income'
+      redirect SUMMARIES['/reports/income']
     end
 
     # Production reads the droplet's clone, which only pulls at the start of a
     # job. This brings in what the laptop pushed. A conflict aborts and shows.
     post '/ledger/pull' do
       self.class.pull
-      redirect "#{report_back || '/reports/income'}?pull=ok", 303
+      redirect pulled('ok'), 303
     rescue LedgerRepo::Error => e
-      redirect "#{report_back || '/reports/income'}?pull=#{Rack::Utils.escape(e.message)}", 303
+      redirect pulled(e.message), 303
     end
 
     get '/reports/income' do
@@ -113,7 +108,7 @@ module Dineritos
     # A snapshot at the end of the period, or today while it is still running.
     get '/reports/balance' do
       rows = report_locals { |period| self.class.reports.balance([period.to, Date.today].min, mxn: mxn?) }
-      erb :report_balance, locals: rows.merge(chart: diagram? && icicle_data(rows[:flat], rows[:period]))
+      erb :report_balance, locals: rows
     end
 
     # One row per posting, behind the report figures. `account` reaches the

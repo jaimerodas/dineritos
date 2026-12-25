@@ -8,7 +8,6 @@
 <head>
   <%= head('Balance general') %>
   <script src="/reports.js" defer></script>
-  <% if chart %><script src="/d3.min.js" defer></script><script src="/charts.js" defer></script><% end %>
 </head>
 <body>
   <%= menu %>
@@ -19,12 +18,7 @@
       <p class="error" role="alert"><%= h(error) %></p>
     <% else %>
       <% if empty %><%= erb :_empty_ledger, layout: false %><% end %>
-      <% if chart %>
-        <section class="chart icicle" aria-label="Gráfica">
-          <script type="application/json" id="chart-data"><%= JSON.generate(chart).gsub('<', '<') %></script>
-        </section>
-      <% end %>
-      <div class="tables<%= ' behind' if chart %>">
+      <div class="tables">
       <div class="columns">
         <div><%= erb :_report_table, layout: false, locals: { title: 'Activos', rows: sections.fetch('Assets', []), currencies: currencies, sign: 1, period: period } %></div>
         <div>

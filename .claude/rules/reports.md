@@ -46,9 +46,9 @@ Each ledger is the data of its owner, so rledger runs only after `LedgerFiles.al
 - `?period=` is `all`, `2026`, `2026-T3` or `2026-09` (`Period`). Any other value means the current year. The balance sheet is a snapshot at the last day of the period, or today while the period runs.
 - `?sort=` orders the accounts under each parent by name or by one currency column (`App::REPORT_SORT`).
 - On a ledger with no entries, `Reports.first_date` is nil. The pages then show one sentence with the next step, over tables at zero.
-- "Actualizar" posts to `/ledger/pull`, pulls, and returns to the report. In "Varios cambios" it first commits the held saves, locally (`App.pull`, see `pending.md`).
+- "Actualizar" posts to `/ledger/pull`, pulls, and returns to the view it was on, Resumen or Tabla (`App#pulled`). In "Varios cambios" it first commits the held saves, locally (`App.pull`, see `pending.md`).
 
-`report_query` builds every toolbar link. The menu builds its own (`menu_query`): from one report to another it keeps the period and the currency, and the sort between the two reports. It keeps `mxn`, `chart` and `sort` on the page where they apply. It keeps the journal filter (`account`, `q`) only between journal pages, so a filter never gets into a report.
+`report_query` builds every toolbar link. The menu builds its own (`menu_path`): a report opens its Resumen, except from a Tabla, which leads to the Tabla of the other report. From one report to another it keeps the period, and between the tables also the currency and the sort. A Resumen is in MXN, so a link to it drops the currency. It keeps `mxn`, `chart` and `sort` on the page where they apply. It keeps the journal filter (`account`, `q`) only between journal pages, so a filter never gets into a report.
 
 ## Journal (`/journal`)
 
@@ -74,7 +74,7 @@ The journal lists the postings behind a report figure, and every amount on the t
 
 Ground rules:
 
-- A chart exists only when the person asks for it (`?chart=<name>`). A page without it has no chart block, no data and no script.
+- A chart exists only on its own view: a Resumen, or `?chart=<name>`. A page without it has no chart block, no data and no script.
 - Ruby embeds the rows as JSON in `script#chart-data`, and `charts.js` aggregates and draws them with d3. A new chart on the same rows needs JavaScript only.
 - A chart that needs other data gets its own query in `Reports`. That query runs only when the chart is on.
 - d3 7.9.0 and d3-sankey 0.12.3 are vendored UMD files in `public/`, loaded with deferred script tags. There is no node, no bundler and no CDN. To upgrade, replace the file.
@@ -87,10 +87,10 @@ The balance line is the Saldo column as a drawing, so it has the sign of the row
 
 In MXN mode, a histogram bar and the journal page that it links to can differ by a few pesos. `CONVERT` prices each period at its own closing date.
 
-Each report has two views beside its title, Tabla and Diagrama (`App::DIAGRAMS`), and Balance general has Patrimonio between them. The diagram is in MXN only, so there the choice of currency does not show. It replaces the tables. On a phone the income statement has no views, because the Sankey does not fit. `charts.js` measures the chart block on `load`, because a deferred script can run before the stylesheet lays out the page. It draws the whole chart again each time that width changes, with the window or in each frame of the menu's slide (`follow`), and `chosen` keeps what the person chose: the buckets, the zoom, the picked month, its window and the box of Bienes. A new choice on a chart goes in `chosen`, or a redraw loses it. The height of the svg is fixed, so nothing under it moves while the width changes. There is no JavaScript test in the repo: check a change in a browser.
+Each report has two views beside its title, Resumen and Tabla (`App::SUMMARIES`, the user asked, December 2026). The Resumen of Balance general is Patrimonio (`patrimonio.md`), and the one of Estado de resultados is the Sankey, in MXN only, which replaces the tables, so there the choice of currency does not show. On a phone the income statement has no views and shows its tables with the choice of currency, because the Sankey does not fit. `charts.js` measures the chart block on `load`, because a deferred script can run before the stylesheet lays out the page. It draws the whole chart again each time that width changes, with the window or in each frame of the menu's slide (`follow`), and `chosen` keeps what the person chose: the buckets, the picked month, its window and the box of Bienes. A new choice on a chart goes in `chosen`, or a redraw loses it. The height of the svg is fixed, so nothing under it moves while the width changes. There is no JavaScript test in the repo: check a change in a browser.
 
 - The income statement (`?chart=sankey`) shows a Sankey of the MXN flows, from the income accounts to the expense accounts, plus the net result, so it always balances. A leaf with a negative net (a refund larger than the spend) moves to the other side. A subtree under 1 % of its side folds into "Otras". On phones, the tables show instead.
-- The balance sheet (`?chart=icicle`) shows a zoomable icicle of the Assets, at the market value of the sheet. A click on a cell with children zooms in, a click on the first column zooms out, and a leaf links to its journal. Nothing folds, so the zoom can reach each small account. A negative or unpriced asset has no area and is left out, so a parent can be taller than its row in the table. It stays on phones, two columns wide.
+- The balance sheet had a zoomable icicle of the Assets until December 2026. The user took it out: Patrimonio shows the same accounts, and the debts, on each month.
 
 ## Errors (`app/errors.rb`)
 

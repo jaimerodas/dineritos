@@ -95,17 +95,22 @@ guardarlo, y la app ya lo muestra, pero no sube.
 de guardar, los pendientes quedan en un commit propio, que sube con "Guardar
 todo".
 
-**Patrimonio**, una pestaña de Balance general, muestra lo que tienes y lo que
-debes, mes por mes, en pesos: una barra por mes con tus bienes, inversiones y efectivo, y las deudas abajo de
-cero. Se ven 12 meses, y las flechas llevan a los anteriores. La casilla
+El Resumen de **Balance general** muestra lo que tienes y lo que debes, mes por
+mes, en pesos: una barra por mes con tus bienes, inversiones y efectivo, y las
+deudas abajo de cero. Se ven 12 meses. Las flechas llevan a los anteriores, y el
+menú sobre el total lleva a cualquier mes. La casilla
 "Bienes" los quita de la gráfica, de la lista y del total. Al señalar un mes, la
 gráfica da el neto y la lista de abajo da sus montos. Cada franja se abre para
 ver qué tiene adentro, hasta llegar al Diario de una cuenta.
-[ledger.md](docs/ledger.md#los-grupos-de-patrimonio) dice en qué grupo cae cada
+[ledger.md](docs/ledger.md#los-grupos-de-balance-general) dice en qué grupo cae cada
 cuenta.
 
 **Finanzas** tiene los reportes: Estado de resultados, Balance general y
-Diario. Los dos primeros van por año, trimestre o mes, en MXN o por moneda.
+Diario. Los dos primeros abren en su Resumen, una gráfica en pesos, y tienen al
+lado su Tabla, por año, trimestre o mes, en MXN o por moneda. El Resumen de
+Estado de resultados muestra de dónde vino el dinero y a dónde se fue; no cabe
+en un teléfono, que muestra la tabla. De una tabla, el menú lleva a la tabla
+del otro reporte, y el periodo se conserva.
 Cada cifra lleva al Diario, que lista los movimientos detrás de ella. En una
 cuenta de activo, pasivo o capital, el Diario también da el saldo después de
 cada movimiento.

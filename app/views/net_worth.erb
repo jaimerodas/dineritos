@@ -2,15 +2,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <%= head(name) %>
+  <%= head(parents.any? ? name : 'Balance general') %>
   <% if chart %><script src="/d3.min.js" defer></script><script src="/charts.js" defer></script><% end %>
 </head>
 <body>
   <%= menu %>
   <main>
-    <%= title('Balance general', tabs: [['Tabla', '/reports/balance', false], ['Patrimonio', '/patrimonio', true], ['Diagrama', '/reports/balance?chart=icicle', false]]) %>
+    <%= title('Balance general', tabs: [['Resumen', with_query('/patrimonio', query_param(:period)), true], ['Tabla', with_query('/reports/balance', query_param(:period)), false]],
+                                 aside: (erb(:_ledger_head, layout: false, locals: { head: ledger_head, back: '/patrimonio' }) if parents.empty?)) %>
+    <%= erb :_pulled, layout: false %>
     <% if parents.any? %>
-      <nav class="crumbs" aria-label="Patrimonio">
+      <nav class="crumbs" aria-label="Niveles">
         <% parents.each do |parent, href| %><a href="<%= h(href) %>"><%= h(parent) %></a> <span aria-hidden="true">›</span> <% end %><h2><%= h(name) %></h2>
       </nav>
     <% end %>

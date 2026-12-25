@@ -216,9 +216,9 @@ los meses cerrados que faltan. Es el FIX del Banco de México, con fecha del
   siguiente corrida lo intenta otra vez.
 - Necesita `BANXICO_TOKEN` (ver [setup.md](setup.md#variables-de-entorno)).
 
-## Los grupos de Patrimonio
+## Los grupos de Balance general
 
-La página Patrimonio acomoda cada cuenta por su nombre y por
+El Resumen de Balance general acomoda cada cuenta por su nombre y por
 `config/accounts.yaml`:
 
 | Grupo | Cuentas |

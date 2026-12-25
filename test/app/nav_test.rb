@@ -208,7 +208,7 @@ class NavTest < Minitest::Test
   def test_the_first_row_has_the_name_of_the_page_and_its_action
     { '/accounts' => ['Cuentas', ['Nueva cuenta']], '/inbox' => ['Subidas', ['Subir PDF']],
       '/files' => ['Archivos', []], '/facturas' => ['Facturas', ['Año fiscal', 'CFDIs', 'Por ligar']],
-      '/patrimonio' => ['Balance general', %w[Tabla Patrimonio Diagrama]] }.each do |path, row|
+      '/patrimonio' => ['Balance general', %w[Resumen Tabla]] }.each do |path, row|
       get path
 
       assert_equal row, first_row, path

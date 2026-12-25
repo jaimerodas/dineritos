@@ -1,19 +1,16 @@
 <%
-  # `path` stays plain for the checks and for `back`, which report_back compares and the
+  # `path` stays plain for the checks and for `back`, which `pulled` compares and the
   # redirect prefixes. `here` is the same page as a link, inside the ledger.
   path = request.path_info
   here = h(ledger_path(path))
   prev_period = period.prev(first: first)
   next_period = period.next(today: today)
   covered = period.resolution == :all || period.to > today
-  # The diagram is always in MXN, so there the choice of currency goes.
-  diagram = report_diagram
-  tabs = [['Tabla', "#{path}?#{report_query(period, chart: nil)}", !diagram?],
-          ['Diagrama', "#{path}?#{report_query(period, mxn: true, chart: diagram)}", diagram?]]
-  tabs.insert(1, ['Patrimonio', '/patrimonio', false]) if path == '/reports/balance'
+  tabs = [['Resumen', with_query(self.class::SUMMARIES[path], "period=#{period.param}"), diagram?],
+          ['Tabla', "#{path}?#{report_query(period, chart: nil)}", table?]] unless path == '/journal'
   names = { '/reports/income' => 'Estado de resultados', '/reports/balance' => 'Balance general', '/journal' => 'Diario' }
 %>
-<%= title(names[path], tabs: diagram ? tabs : [], aside: erb(:_ledger_head, layout: false, locals: { head: ledger_head, back: path })) %>
+<%= title(names[path], tabs: tabs || [], aside: erb(:_ledger_head, layout: false, locals: { head: ledger_head, back: diagram? ? self.class::SUMMARIES[path] : path })) %>
 <div class="toolbar">
   <nav class="tabs" aria-label="Resolución">
     <% Dineritos::Period::RESOLUTIONS.each do |resolution, label| %>
@@ -32,15 +29,10 @@
     <% if next_period %><a href="<%= here %>?<%= h(report_query(next_period)) %>" aria-label="Siguiente">&rsaquo;</a><% else %><span aria-hidden="true">&rsaquo;</span><% end %>
     <% if covered %><span class="note">al <%= h(today.iso8601) %></span><% end %>
   </form>
-  <% unless diagram? %>
-  <nav class="tabs currency" aria-label="Moneda">
-    <a href="<%= here %>?<%= h(report_query(period, mxn: true, chart: (params[:chart] unless diagram))) %>"<% if mxn? %> aria-current="true"<% end %>>MXN</a>
-    <a href="<%= here %>?<%= h(report_query(period, mxn: false, chart: (params[:chart] unless diagram))) %>"<% unless mxn? %> aria-current="true"<% end %>>Por moneda</a>
+  <%# The diagram is always in MXN. A phone shows the tables in its place, and so this choice too. %>
+  <nav class="tabs currency<%= ' behind' if diagram? %>" aria-label="Moneda">
+    <a href="<%= here %>?<%= h(report_query(period, mxn: true)) %>"<% if mxn? %> aria-current="true"<% end %>>MXN</a>
+    <a href="<%= here %>?<%= h(report_query(period, mxn: false)) %>"<% unless mxn? %> aria-current="true"<% end %>>Por moneda</a>
   </nav>
-  <% end %>
 </div>
-<% if params[:pull] == 'ok' %>
-  <p class="notice">Ledger actualizado.</p>
-<% elsif params[:pull] %>
-  <p class="error" role="alert"><%= h(params[:pull]) %></p>
-<% end %>
+<%= erb :_pulled, layout: false %>

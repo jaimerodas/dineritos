@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Dineritos
-  # Patrimonio: what the person has and owes, month by month. Each level is its own page, so
-  # the back button closes it. Reopens App.
+  # The Resumen of Balance general: what the person has and owes, month by month. Each level is
+  # its own page, so the back button closes it. Reopens App.
   class App
     class << self
       # [dates, one Reports.worth per date].
@@ -50,9 +50,9 @@ module Dineritos
         ledger_path("/journal?account=#{Rack::Utils.escape(band.accounts.first)}&period=all")
       end
 
-      # [name, href] of each level, from Patrimonio to this one.
+      # [name, href] of each level, from the first to this one.
       def worth_crumbs(slug, root)
-        crumbs = [['Patrimonio', ledger_path('/patrimonio')]]
+        crumbs = [['Resumen', ledger_path('/patrimonio')]]
         return crumbs unless slug
 
         name, top = NetWorth::GROUPS[slug]
@@ -63,7 +63,9 @@ module Dineritos
 
       # "dic 2026", as charts.js writes a month.
       def short_month(date) = "#{Period::MONTHS[date.month - 1][0, 3]} #{date.year}"
+    end
 
+    helpers do
       # What `charts.js` draws, or nil with fewer than two dates or nothing to draw.
       def worth_chart(dates, worth)
         return if dates.size < 2 || worth.bands.empty?
@@ -71,7 +73,14 @@ module Dineritos
         bands = worth.bands.map do |band|
           { key: band.key, name: band.name, href: band_href(band, worth.slug), values: band.values.map(&:to_f) }
         end
-        { chart: 'worth', dates: dates, bands: bands }
+        { chart: 'worth', dates: dates, bands: bands, picked: picked_month(dates) }
+      end
+
+      # The place in `dates` of the last day of `?period=`: the first month for one before it, and
+      # today with none.
+      def picked_month(dates)
+        last_day = report_period(dates.first, dates.last).to
+        dates.index { |date| date >= last_day } || (dates.size - 1)
       end
     end
 

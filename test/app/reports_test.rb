@@ -225,11 +225,11 @@ class ReportsPageTest < Minitest::Test
     refute_includes last_response.body, 'El ledger está vacío'
   end
 
-  def test_reports_redirects_to_the_income_statement
+  def test_reports_redirects_to_the_resumen_of_the_income_statement
     get '/reports'
 
     assert_equal 302, last_response.status
-    assert_equal '/reports/income', URI(last_response.location).path
+    assert_equal '/reports/income?chart=sankey', URI(last_response.location).request_uri
   end
 
   def test_income_defaults_to_the_current_year
@@ -367,36 +367,60 @@ class ReportsPageTest < Minitest::Test
     assert_includes last_response.body, '<p class="notice">Ledger actualizado.</p>'
   end
 
+  def test_pull_returns_to_the_resumen_of_each_report
+    get '/reports/income', chart: 'sankey'
+    assert_includes last_response.body, '<input type="hidden" name="back" value="/reports/income?chart=sankey">'
+
+    { '/reports/income?chart=sankey' => '/reports/income?chart=sankey&pull=ok',
+      '/patrimonio' => '/patrimonio?pull=ok' }.each do |back, url|
+      post '/ledger/pull', back: back
+
+      assert_equal url, URI(last_response.location).request_uri
+    end
+  end
+
   def test_pull_failure_shows_the_git_error
     @repo.error = 'git pull: CONFLICT'
     post '/ledger/pull', back: '/evil'
 
-    assert_equal '/reports/income?pull=git+pull%3A+CONFLICT', URI(last_response.location).request_uri
+    assert_equal '/reports/income?chart=sankey&pull=git+pull%3A+CONFLICT', URI(last_response.location).request_uri
 
     get '/reports/income', pull: 'git pull: CONFLICT'
 
     assert_includes last_response.body, '<p class="error" role="alert">git pull: CONFLICT</p>'
   end
 
-  def test_menu_marks_the_report_and_only_the_balance_sheet_leads_to_patrimonio
+  def test_the_menu_opens_the_resumen_of_a_report
+    %w[/journal /files /reports/income?chart=sankey].each do |path|
+      get path
+
+      assert_includes last_response.body, 'href="/reports/income?chart=sankey"', path
+      assert_includes last_response.body, '<a href="/patrimonio">Balance general</a>', path
+    end
+    assert_includes last_response.body,
+                    '<a href="/reports/income?chart=sankey" aria-current="page">Estado de resultados</a>'
+  end
+
+  def test_the_menu_goes_from_a_table_to_the_table_of_the_other_report
     get '/reports/income'
     assert_includes last_response.body, '<a href="/reports/income" aria-current="page">Estado de resultados</a>'
-    refute_includes last_response.body, 'href="/patrimonio"'
+    assert_includes last_response.body, '<a href="/reports/balance">Balance general</a>'
 
     get '/reports/balance'
     assert_includes last_response.body, '<a href="/reports/balance" aria-current="page">Balance general</a>'
-    assert_includes last_response.body, '<a href="/patrimonio">Patrimonio</a>'
+    assert_includes last_response.body, '<a href="/reports/income">Estado de resultados</a>'
   end
 
   # The menu keeps the period and the currency between the reports, and nothing of another page.
   def test_the_menu_keeps_the_period_between_the_reports_and_the_journal
     get '/journal', period: '2025-05', account: 'Expenses', mxn: '0'
-    assert_includes last_response.body, '<a href="/reports/income?period=2025-05&amp;mxn=0">Estado de resultados</a>'
+    assert_includes last_response.body,
+                    '<a href="/reports/income?chart=sankey&amp;period=2025-05">Estado de resultados</a>'
     assert_includes last_response.body, '<a href="/journal?period=2025-05&amp;mxn=0" aria-current="page">Diario</a>'
     assert_includes last_response.body, '<a href="/facturas">Facturas</a>'
 
     get '/files', period: '2025'
-    assert_includes last_response.body, '<a href="/reports/income">Estado de resultados</a>'
+    assert_includes last_response.body, '<a href="/reports/income?chart=sankey">Estado de resultados</a>'
   end
 
   def test_the_period_in_the_menu_is_escaped
@@ -544,7 +568,7 @@ class ReportsPageTest < Minitest::Test
   def test_journal_filter_does_not_follow_the_links_to_the_reports
     get '/journal?account=Income:Dividends&period=2025-05&q=x'
 
-    assert_includes last_response.body, '<a href="/reports/balance?period=2025-05">Balance general</a>'
+    assert_includes last_response.body, '<a href="/patrimonio?period=2025-05">Balance general</a>'
   end
 
   def test_report_amount_links_ignore_a_stray_account_param
@@ -912,7 +936,7 @@ class ReportsPageTest < Minitest::Test
     assert_includes body, %(<a href="/journal?period=2026&amp;#{filter}">Año</a>)
     assert_includes body, %(<a href="/journal?period=2026-07&amp;mxn=0&amp;#{filter}">Por moneda</a>)
     assert_includes body, %(<a href="/journal?period=2026-06&amp;#{filter}" aria-label="Anterior">)
-    assert_includes body, '<a href="/reports/income?period=2026-07">Estado de resultados</a>'
+    assert_includes body, '<a href="/reports/income?chart=sankey&amp;period=2026-07">Estado de resultados</a>'
     hidden = '<input type="hidden" name="sort" value="date-asc">'
     assert_match(%r{<form method="get" action="/journal" class="period">.*#{hidden}.*</form>}m, body)
     assert_match(%r{<form method="get" action="/journal" role="search">.*#{hidden}.*</form>}m, body)
@@ -1077,67 +1101,32 @@ class ReportsPageTest < Minitest::Test
     filter = 'account=Expenses&amp;q=uber&amp;chart=history'
     assert_includes body, %(<a href="/journal?period=2026&amp;#{filter}">Año</a>)
     assert_includes body, %(<a href="/journal?period=2026-07&amp;mxn=0&amp;#{filter}">Por moneda</a>)
-    assert_includes body, '<a href="/reports/income?period=2026-07">Estado de resultados</a>'
+    assert_includes body, '<a href="/reports/income?chart=sankey&amp;period=2026-07">Estado de resultados</a>'
     hidden = '<input type="hidden" name="chart" value="history">'
     assert_match(%r{<form method="get" action="/journal" class="period">.*#{hidden}.*</form>}m, body)
     assert_match(%r{<form method="get" action="/journal" role="search">.*<select name="chart".*</form>}m, body)
   end
 
-  def test_each_report_offers_its_own_diagram_as_a_third_view_and_the_journal_does_not
+  def test_each_report_has_its_resumen_before_its_table_and_the_journal_does_not
     get '/reports/income', period: '2025-05'
     body = last_response.body
 
     assert_includes body, '<nav class="tabs currency" aria-label="Moneda">'
-    assert_includes body, '<a href="/reports/income?period=2025-05" aria-current="true">Tabla</a>'
-    assert_includes body, '<a href="/reports/income?period=2025-05&amp;chart=sankey">Diagrama</a>'
+    assert_includes body, '<a href="/reports/income?chart=sankey&amp;period=2025-05">Resumen</a>' \
+                          '<a href="/reports/income?period=2025-05" aria-current="true">Tabla</a>'
 
-    get '/reports/balance', period: '2025-05'
-    assert_includes last_response.body, '<a href="/reports/balance?period=2025-05&amp;chart=icicle">Diagrama</a>'
+    get '/reports/balance', period: '2025-05', mxn: '0'
+    assert_includes last_response.body,
+                    '<a href="/patrimonio?period=2025-05">Resumen</a>' \
+                    '<a href="/reports/balance?period=2025-05&amp;mxn=0" aria-current="true">Tabla</a>'
     get '/journal', period: '2025-05'
-    refute_includes last_response.body, 'Diagrama'
+    refute_includes last_response.body, 'Resumen'
   end
 
-  def test_a_report_ignores_the_diagram_of_the_other
+  def test_the_balance_sheet_has_no_diagram
     get '/reports/balance', period: '2026', chart: 'sankey'
     refute_includes last_response.body, 'chart-data'
-    assert_includes last_response.body, '<a href="/reports/balance?period=2026" aria-current="true">MXN</a>'
-  end
-
-  # Market value in MXN, as on the sheet. A negative or unpriced asset has no area, and the
-  # other sections are not assets.
-  def test_icicle_replaces_the_tables_with_the_positive_mxn_assets
-    @reports.define_singleton_method(:balance) do |*|
-      { 'Assets:Bank' => { 'MXN' => BigDecimal('1100') }, 'Assets:Broker:AAPL' => { 'MXN' => BigDecimal('2500.5') },
-        'Assets:Overdrawn' => { 'MXN' => BigDecimal('-30') }, 'Assets:Unpriced' => { 'XYZ' => BigDecimal('4') },
-        'Liabilities:Card' => { 'MXN' => BigDecimal('-250') } }
-    end
-    get '/reports/balance', period: '2026', chart: 'icicle'
-    body = last_response.body
-
-    assert_includes body, '<script src="/d3.min.js" defer></script><script src="/charts.js" defer></script>'
-    assert_includes body, '<a href="/reports/balance?period=2026&amp;chart=icicle" aria-current="true">Diagrama</a>'
-    assert_includes body, '<a href="/reports/balance?period=2026">Tabla</a>'
-    assert_includes body, '<script type="application/json" id="chart-data">{"chart":"icicle","period":"2026",' \
-                          '"rows":[{"account":"Assets:Bank","amount":1100.0},' \
-                          '{"account":"Assets:Broker:AAPL","amount":2500.5}]}</script>'
-    assert_match(%r{</div>\s*<section class="chart icicle" aria-label="Gráfica">}, body)
-    assert_includes body, '<div class="tables behind">'
-  end
-
-  def test_icicle_needs_mxn_and_assets
-    get '/reports/balance', period: '2026', chart: 'icicle', mxn: '0'
-    refute_includes last_response.body, 'chart-data'
-    refute_includes last_response.body, 'd3.min.js'
-    assert_includes last_response.body, '<div class="tables">'
-
-    @reports.define_singleton_method(:balance) { |*| { 'Liabilities:Card' => { 'MXN' => BigDecimal('-250') } } }
-    get '/reports/balance', period: '2026', chart: 'icicle'
-    refute_includes last_response.body, 'chart-data'
-    assert_includes last_response.body, '<div class="tables">'
-
-    @reports.error = 'rledger: boom'
-    get '/reports/balance', period: '2026', chart: 'icicle'
-    refute_includes last_response.body, 'chart-data'
+    assert_includes last_response.body, 'aria-current="true">Tabla</a>'
   end
 
   def test_sankey_replaces_the_tables_with_the_mxn_flows_of_the_leaves
@@ -1146,7 +1135,7 @@ class ReportsPageTest < Minitest::Test
 
     assert_includes body, '<script src="/d3.min.js" defer></script><script src="/d3-sankey.min.js" defer></script>' \
                           '<script src="/charts.js" defer></script>'
-    assert_includes body, '<a href="/reports/income?period=2026&amp;chart=sankey" aria-current="true">Diagrama</a>'
+    assert_includes body, '<a href="/reports/income?chart=sankey&amp;period=2026" aria-current="true">Resumen</a>'
     assert_includes body, '<a href="/reports/income?period=2026">Tabla</a>'
     assert_includes body, '<script type="application/json" id="chart-data">{"chart":"sankey","period":"2026",' \
                           '"rows":[{"account":"Expenses:Food:Tacos","amount":100.5},' \
@@ -1182,8 +1171,9 @@ class ReportsPageTest < Minitest::Test
     hidden = '<input type="hidden" name="chart" value="sankey">'
     assert_match(%r{<form method="get" action="/reports/income" class="period">.*#{hidden}.*</form>}m, body)
     assert_includes body, '<a href="/reports/income?period=2026-07">Tabla</a>'
-    refute_includes body, 'Por moneda', 'the diagram is always in MXN'
-    assert_includes body, '<a href="/reports/balance?period=2026-07">Balance general</a>'
+    # The diagram is always in MXN; style.css shows the choice only on a phone, which has the tables.
+    assert_includes body, '<nav class="tabs currency behind" aria-label="Moneda">'
+    assert_includes body, '<a href="/patrimonio?period=2026-07">Balance general</a>'
     assert_includes body, '<a href="/journal?period=2026-07">Diario</a>'
   end
 
@@ -1641,7 +1631,7 @@ class ReportsPageTest < Minitest::Test
   # Served under /l/<id>, as LedgerScope serves them, every link of a report stays in that ledger.
   def test_report_pages_and_their_diagrams_link_inside_the_ledger
     [['/reports/income', {}], ['/reports/balance', {}], ['/reports/income', { chart: 'sankey' }],
-     ['/reports/balance', { chart: 'icicle', sort: 'MXN-desc' }]].each do |path, params|
+     ['/reports/balance', { sort: 'MXN-desc' }]].each do |path, params|
       get path, params, 'SCRIPT_NAME' => LEDGER_ROOT
 
       assert_includes last_response.body, %(action="#{LEDGER_ROOT}/ledger/pull"), path
