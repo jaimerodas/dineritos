@@ -26,11 +26,14 @@ hasta dejar una "D", y otro lo abre. En el teléfono, un botón abajo a la derec
 lo abre. Un disco rojo dice cuántas cosas esperan: estados de cuenta que faltan
 o que hay que revisar, subidas por confirmar y errores del ledger.
 
-**Dashboard** empieza con lo que está pendiente, y cada cosa tiene el botón que
-la resuelve: un estado de cuenta que falta, que hay que revisar o cuyo saldo no
-cuadra, una corrida que falló, un PDF por confirmar o una transferencia sin
-pareja. Abajo dice tu patrimonio neto de hoy, y cuánto ganaste, gastaste y te
-queda este año, en pesos.
+**Dashboard** empieza con lo que está pendiente, y cada cosa lleva a donde se
+resuelve: un estado de cuenta que falta, que hay que revisar o cuyo saldo no
+cuadra, una corrida que falló, un PDF por confirmar, una transferencia sin
+pareja o los errores del ledger. Abajo dice tu patrimonio neto de hoy, cuánto
+cambió desde que cerró el año pasado y por qué: lo que ganaste, lo que gastaste,
+y el resto, que son cambios de precio, el dólar y otros ajustes. Todo va en
+pesos, y cada cantidad lleva a su página, menos el resto. En enero habla del año
+que acaba de cerrar, y en el primer año de un ledger dice cuánto te queda.
 
 **Cuentas** muestra el estado de los dos últimos periodos de cada cuenta: listo,
 "N por revisar", "saldo no cuadra", falta, falló, o el día en que cierra. "saldo

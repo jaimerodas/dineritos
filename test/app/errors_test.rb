@@ -27,6 +27,7 @@ class LedgerErrorsTest < Minitest::Test
     end
 
     # The Dashboard asks for its figures; these tests have none.
+    def first_date = nil
     def opening(*, **) = {}
     def worth(*) = {}
     def income(*) = {}

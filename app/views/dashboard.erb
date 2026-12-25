@@ -14,13 +14,15 @@
     <% if lines.any? %>
     <h2>Pendiente</h2>
     <ul class="to-do">
-      <% lines.each do |glyph, words, note, button, path| %>
+      <% lines.each do |glyph, words, note, action, path| %>
       <li>
-        <div>
-          <p class="status <%= h(glyph) %>"><%= orbit(glyph) %><%= h(words) %></p>
-          <% if note %><p class="note"><%= h(note) %></p><% end %>
-        </div>
-        <a class="button" href="<%= h(ledger_path(path)) %>"><%= button %></a>
+        <a href="<%= h(ledger_path(path)) %>">
+          <div>
+            <p class="status <%= h(glyph) %>"><%= orbit(glyph) %><%= h(words) %></p>
+            <% if note %><p class="note"><%= h(note) %></p><% end %>
+          </div>
+          <span class="action"><%= action %></span>
+        </a>
       </li>
       <% end %>
     </ul>
@@ -28,11 +30,24 @@
     <% if error %>
     <p class="error" role="alert"><%= h(error) %></p>
     <% elsif !figures.empty? %>
+    <% year = figures.year.param %>
     <% left = figures.left %>
     <section class="in-words">
-      <p class="worth-now">Tu patrimonio neto es: <data><%= datum(figures.net) %></data></p>
-      <p>Este año ganaste <b><%= datum(figures.earned) %></b> y gastaste <b><%= datum(figures.spent) %></b>.
-        <% if left.negative? %>Hasta ahora gastaste <b><%= datum(-left) %></b> más de lo que ganaste.<% else %>Hasta ahora te quedan <b><%= datum(left) %></b>.<% end %></p>
+      <p class="worth-now">Tu patrimonio neto es: <a href="<%= ledger_path('/patrimonio') %>"><data><%= datum(figures.net) %></data></a></p>
+      <p>
+        <% if figures.compared? %>
+        <% grown = figures.grown %>
+        <% eve = "/patrimonio?period=#{figures.eve.strftime('%Y-%m')}" %>
+        <% if figures.closed? %>En <%= year %> <%= grown.negative? ? 'bajó' : 'subió' %> <%= amount_link(eve, grown.abs) %>. Ganaste<% else %>Es <%= amount_link(eve, grown.abs, grown.negative? ? 'menos' : 'más') %> que al cerrar <%= figures.eve.year %>. Este año ganaste<% end %>
+        <% else %>
+        <%= figures.closed? ? "En #{year}" : 'Este año' %> ganaste
+        <% end %>
+        <%= amount_link("/journal?account=Income&period=#{year}", figures.earned) %> y gastaste <%= amount_link("/journal?account=Expenses&period=#{year}", figures.spent) %>.
+        <% if figures.compared? %>
+        <% unless figures.rest.zero? %>El resto son cambios de precio, el dólar y otros ajustes, que <%= figures.rest.negative? ? 'restaron' : 'sumaron' %> <b><%= datum(figures.rest.abs) %></b>.<% end %>
+        <% elsif left.negative? %><%= figures.closed? ? 'Gastaste' : 'Hasta ahora gastaste' %> <b><%= datum(-left) %></b> más de lo que ganaste.
+        <% else %><%= figures.closed? ? 'Te quedaron' : 'Hasta ahora te quedan' %> <b><%= datum(left) %></b>.<% end %>
+      </p>
       <% if figures.unpriced.any? %><p class="note">Sin precio en pesos, y por eso fuera de la suma: <%= h(figures.unpriced.join(', ')) %>.</p><% end %>
     </section>
     <% end %>

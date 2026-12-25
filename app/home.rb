@@ -7,41 +7,20 @@ module Dineritos
     # The statements that wait, by what the person does with each.
     HOME_ORDER = %i[missing failed review unbalanced running].freeze
 
-    # What the sentences say. `worth` and `year` are the rows of Reports, and `transfers` is what
-    # lacks its other side, {currency => amount}.
-    Figures = Data.define(:worth, :year, :transfers) do
-      def net = pesos(worth.values)
-      def earned = -pesos(root('Income'))
-      def spent = pesos(root('Expenses'))
-      def left = earned - spent
-      def unpriced = (worth.values + year.values).flat_map(&:keys).uniq - ['MXN']
-      def empty? = worth.empty? && year.empty?
-
-      private
-
-      def root(name) = year.select { |account, _| account.start_with?(name) }.values
-      def pesos(amounts) = Reports.total(amounts)['MXN'] || BigDecimal('0')
-    end
-
     class << self
-      # The same sums as Patrimonio today and as Estado de resultados of this year.
-      def home_figures(today)
-        kept(:home, today) do
-          transfers = reports.opening(Dashboard::TRANSFERS, today + 1, today, mxn: false)
-          Figures.new(worth: reports.worth(today), transfers: transfers.reject { |_, amount| amount.zero? },
-                      year: reports.income(Date.new(today.year), Date.new(today.year, 12, 31)))
-        end
-      end
+      def home_figures(today) = kept(:home, today) { HomeFigures.new(reports, today) }
     end
 
     helpers do
-      # Each thing that waits: [glyph, words, note, button, path].
+      # Each thing that waits: [glyph, words, note, action, path].
       def home_lines(transfers)
+        uploads = dashboard.uploads.map { |upload| upload_line(upload) }
+        statement_lines + uploads + transfers_lines(transfers) + errors_lines
+      end
+
+      def statement_lines
         found = dashboard.unfinished.group_by(&:last).values_at(*HOME_ORDER).compact.flatten(1)
-        lines = found.map { |statement| statement_line(*statement) }
-        lines += dashboard.uploads.map { |upload| upload_line(upload) }
-        lines << transfers_line(transfers) if transfers.any?
-        lines
+        found.map { |statement| statement_line(*statement) }
       end
 
       def statement_line(row, period, status)
@@ -55,14 +34,24 @@ module Dineritos
         end
       end
 
-      def transfers_line(transfers)
+      def transfers_lines(transfers)
+        return [] if transfers.empty?
+
         amounts = transfers.map { |currency, amount| "#{datum(amount)} #{currency}" }
-        ['missing', "Transferencias sin pareja: #{amounts.join(', ')}", 'Falta un lado, o los montos no son iguales',
-         'Ver', "/journal?account=#{Rack::Utils.escape(Dashboard::TRANSFERS)}&period=all"]
+        [['missing', "Transferencias sin pareja: #{amounts.join(', ')}", 'Falta un lado, o los montos no son iguales',
+          'Ver', "/journal?account=#{Rack::Utils.escape(Dashboard::TRANSFERS)}&period=all"]]
       end
     end
 
     helpers do
+      # One line for the errors that no statement of the list answers for.
+      def errors_lines
+        count = ((ledger_errors || []) - dashboard.rows.flat_map { |row| row.balance_errors.values }).size
+        return [] if count.zero?
+
+        [['missing', count == 1 ? 'Un error en el ledger' : "#{count} errores en el ledger", nil, 'Ver', '/errors']]
+      end
+
       # An investment has no Revisar: its statement says what to fix.
       def review_line(row, name, count, base)
         note = count == 1 ? 'Un movimiento sin cuenta' : "#{count} movimientos sin cuenta"
@@ -106,6 +95,11 @@ module Dineritos
       def arrived_note(time)
         day = time.to_date == Date.today ? 'hoy' : "el #{short_day(time)}"
         "Llegó #{day} a las #{time.strftime('%H:%M')}"
+      end
+
+      # An amount of the sentences, with the page behind it.
+      def amount_link(path, amount, after = nil)
+        %(<a href="#{h(ledger_path(path))}">#{[datum(amount), after].compact.join(' ')}</a>)
       end
 
       # '3 oct'.

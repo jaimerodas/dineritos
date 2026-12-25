@@ -237,19 +237,26 @@ td .button, td button { min-height: 2rem; padding-inline: 0.625rem; font-size: 0
    actions (Descartar, Guardar solo el PDF) are in the sheet. */
 .uploads { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 2rem; margin: 0 0 2rem; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 h2:has(+ .uploads) { margin-top: 1.5rem; padding: 0; border: 0; }
-/* The Dashboard: what waits, one line each with its button, then the net worth and the year in words. */
+/* The Dashboard: what waits, each line a link from edge to edge, then the net worth and the year in words. */
 main > h2:first-child { margin-top: 0; }
 h2:has(+ .to-do) { padding: 0; border: 0; }
 .to-do { margin: 0 0 2.5rem; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
-.to-do li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.875rem; border-bottom: 1px solid var(--rule); }
-.to-do li > div { min-width: 0; }
+.to-do li { border-bottom: 1px solid var(--rule); }
+.to-do a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.875rem 0.75rem; text-decoration: none; }
+.to-do a:hover { background: var(--gutter-bg); }
+.to-do a > div { min-width: 0; }
 .to-do p { margin: 0; }
 .to-do .status { font-size: 1.0625rem; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
 .to-do .note { margin-top: 0.125rem; }
-.to-do .button { flex: none; }
+.to-do .action { flex: none; font-weight: 600; }
+.to-do .action::after { content: " ›" / ""; }
+/* A corrida asks for nothing. */
+.to-do a:has(.running, .queued) .action { color: var(--muted); font-weight: 400; }
 .in-words { max-width: 36rem; font-size: 1.25rem; line-height: 1.5; }
 .in-words:first-child { margin-top: 4rem; }
-.in-words b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.in-words a { text-decoration: underline var(--rule) 2px; }
+.in-words a:hover { text-decoration-color: currentColor; }
+.in-words :is(a, b) { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .worth-now { margin: 0 0 1rem; color: var(--muted); }
 .worth-now data { display: block; font-size: clamp(2.25rem, 11vw, 3.25rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .uploads > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding-block: 0.75rem; border-bottom: 1px solid var(--rule); }

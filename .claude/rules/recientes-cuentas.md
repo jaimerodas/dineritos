@@ -2,6 +2,7 @@
 paths:
   - "app/dashboard.rb"
   - "app/home.rb"
+  - "app/home_figures.rb"
   - "app/accounts.rb"
   - "lib/account_config.rb"
   - "lib/account_block.rb"
@@ -23,9 +24,12 @@ paths:
 
 First what waits, then the net worth and the year in words, with no chart.
 
-- Each line says what waits, since when, and has the button that solves it (`home_lines`, in the order of `HOME_ORDER`). "Transferencias sin pareja" shows while `Assets:Transfers` (`Dashboard::TRANSFERS`) is not zero today.
+- Each line says what waits, since when, and is one link to where it is solved (`home_lines`, in the order of `HOME_ORDER`). The link of a corrida that runs is quiet, because it asks for nothing. "Transferencias sin pareja" shows while `Assets:Transfers` (`Dashboard::TRANSFERS`) is not zero today.
 - A missing or failed statement whose upload waits shows only as the upload.
-- The net worth is the total of Patrimonio today, and the year is Estado de resultados of this year, so each number must match its page. A line names each currency with no price in pesos.
+- The errors of the ledger are one line, without the failed balances of the statements of the table.
+- `HomeFigures` has the numbers: the total of Patrimonio today and at the end of last year, and Estado de resultados of the year. Each number must match the page that it links to. A line names each currency with no price in pesos.
+- What the net worth grew is not what was earned minus what was spent: prices and the dollar move it too. So the page always says the rest, and never "because".
+- In January the sentences tell the year that closed. With no end of last year in Patrimonio, they compare nothing and say what is left.
 - The queries run once for each version of the ledger (`App.kept`, see `patrimonio.md`), so the page can poll. When rledger fails, the page shows the error in place of the numbers, and still what waits.
 - "Subir PDF" must not be prominent, because the PDFs come from the iOS Shortcut.
 

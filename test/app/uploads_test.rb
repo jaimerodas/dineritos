@@ -161,11 +161,11 @@ class UploadsTest < Minitest::Test
     assert_equal 1, last_response.body.scan('<meta charset').size
   end
 
-  # The line of a thing that waits: [words, note, button, path].
+  # The line of a thing that waits: [words, note, action, path].
   def home_line(words)
-    line = last_response.body.scan(%r{<li>\s*<div>.*?</li>}m).find { |li| li.include?(words) }
+    line = last_response.body.scan(%r{<li>\s*<a href="[^"]*">\s*<div>.*?</li>}m).find { |li| li.include?(words) }
     [line[%r{<p class="status \w+">(?:<i.*</i>)?(.*?)</p>}m, 1], line[%r{<p class="note">(.*?)</p>}, 1],
-     *line.match(%r{<a class="button" href="(.*?)">(.*?)</a>}).captures.reverse]
+     line[%r{<span class="action">(.*?)</span>}, 1], line[/<a href="(.*?)">/, 1]]
   end
 
   def test_dashboard_says_which_upload_waits_and_since_when
@@ -231,45 +231,127 @@ class UploadsTest < Minitest::Test
     assert_equal [nil, 'Ver', "/accounts/AMEX/#{period}"], home_line('el saldo no cuadra por 377.00 MXN').drop(1)
   end
 
-  # The sentences, through rledger: this year only, and the net worth of today.
-  def test_dashboard_says_the_net_worth_and_the_year
+  # The errors of the ledger are one line, without the failed balance that its statement says.
+  def test_dashboard_counts_the_errors_that_no_statement_says
+    period = Dineritos::Dashboard.new.periods.first
+    statement('AMEX', period)
+    File.write(Dineritos::Config.statement_path('AMEX', period, 'beancount'),
+               "2026-02-01 balance Assets:BBVA  -377.00 MXN\n")
+    include_line = %(include "accounts/AMEX/AMEX #{period}.beancount"\n)
+    transfers_ledger(include_line)
+    get '/'
+
+    refute_includes last_response.body, 'en el ledger'
+
+    transfers_ledger("#{include_line}2026-01-02 balance Assets:BBVA  5.00 MXN\n")
+    get '/', {}, 'SCRIPT_NAME' => LEDGER_ROOT
+
+    assert_equal ['Un error en el ledger', nil, 'Ver', "#{LEDGER_ROOT}/errors"], home_line('en el ledger')
+  end
+
+  # What the page says on a day, with no tags.
+  def home_words(day)
+    Date.stub(:today, day) { get '/', {}, 'SCRIPT_NAME' => LEDGER_ROOT }
+    assert_ledger_links(last_response.body)
+    last_response.body[%r{<section class="in-words">.*?</section>}m].gsub(/<[^>]+>/, '').split.join(' ')
+  end
+
+  # Ten dollars that go from 170 to 200 pesos in 2026, so the net worth grows by more than what is left.
+  YEARS = <<~BEANCOUNT
+    2025-01-01 open Income:Salario
+    2025-01-01 open Expenses:Comida
+    2025-10-01 price USD 17.00 MXN
+    2026-03-01 price USD 20.00 MXN
+    2025-10-05 * "Dólares"
+      Assets:BBVA          10.00 USD
+      Income:Salario      -10.00 USD
+    2026-01-15 * "Pago"
+      Assets:BBVA        5000.50 MXN
+      Income:Salario    -5000.50 MXN
+    2026-02-01 * "Tacos"
+      Liabilities:Amex   -200.25 MXN
+      Expenses:Comida     200.25 MXN
+  BEANCOUNT
+
+  # Through rledger: the growth is what is left of the year, and the rest.
+  def test_dashboard_says_the_net_worth_and_why_it_changed
+    transfers_ledger(YEARS)
+
+    assert_equal 'Tu patrimonio neto es: 5,000.25 Es 4,830.25 más que al cerrar 2025. ' \
+                 'Este año ganaste 5,000.50 y gastaste 200.25. ' \
+                 'El resto son cambios de precio, el dólar y otros ajustes, que sumaron 30.00.',
+                 home_words(Date.new(2026, 6, 15))
+    ['/patrimonio', '/patrimonio?period=2025-12', '/journal?account=Income&amp;period=2026',
+     '/journal?account=Expenses&amp;period=2026'].each do |path|
+      assert_includes last_response.body[/<section class="in-words">.*/m], %(<a href="#{LEDGER_ROOT}#{path}">)
+    end
+  end
+
+  def test_dashboard_says_when_the_net_worth_went_down
     transfers_ledger(<<~BEANCOUNT)
-      2026-01-01 open Income:Salario
-      2026-01-01 open Expenses:Comida
-      #{Date.today.year - 1}-12-31 * "Antes"
+      #{YEARS}
+      2026-04-01 price USD 10.00 MXN
+      2026-04-02 * "Coche"
+        Assets:BBVA       -6000.00 MXN
+        Expenses:Comida    6000.00 MXN
+    BEANCOUNT
+    words = home_words(Date.new(2026, 6, 15))
+
+    assert_includes words, 'Es 1,269.75 menos que al cerrar 2025.'
+    assert_includes words, 'que restaron 70.00.'
+  end
+
+  # In January the new year has no statements, so the page tells the one that closed until February.
+  def test_dashboard_tells_the_closed_year_in_january
+    transfers_ledger(<<~BEANCOUNT)
+      #{YEARS}
+      2027-01-02 * "Tacos"
+        Liabilities:Amex   -100.00 MXN
+        Expenses:Comida     100.00 MXN
+    BEANCOUNT
+
+    assert_equal 'Tu patrimonio neto es: 4,900.25 En 2026 subió 4,830.25. Ganaste 5,000.50 y gastaste 200.25. ' \
+                 'El resto son cambios de precio, el dólar y otros ajustes, que sumaron 30.00.',
+                 home_words(Date.new(2027, 1, 31))
+    assert_equal 'Tu patrimonio neto es: 4,900.25 Es 100.00 menos que al cerrar 2026. ' \
+                 'Este año ganaste 0.00 y gastaste 100.00.', home_words(Date.new(2027, 2, 1))
+  end
+
+  # The first month of a ledger has only some accounts, so there is nothing to compare with.
+  def test_dashboard_compares_nothing_in_the_first_year
+    transfers_ledger(<<~BEANCOUNT)
+      2025-01-01 open Income:Salario
+      2025-01-01 open Expenses:Comida
+      2025-12-31 * "Antes"
         Assets:BBVA        1000.00 MXN
         Income:Salario    -1000.00 MXN
-      #{Date.today.year}-01-01 * "Pago"
+      2026-01-01 * "Pago"
         Assets:BBVA        5000.50 MXN
         Income:Salario    -5000.50 MXN
-      #{Date.today.year}-01-01 * "Tacos"
+      2026-01-01 * "Tacos"
         Liabilities:Amex   -200.25 MXN
         Expenses:Comida     200.25 MXN
     BEANCOUNT
 
-    get '/'
-
-    text = last_response.body[%r{<section class="in-words">.*?</section>}m].gsub(/<[^>]+>/, '').split.join(' ')
     assert_equal 'Tu patrimonio neto es: 5,800.25 Este año ganaste 5,000.50 y gastaste 200.25. ' \
-                 'Hasta ahora te quedan 4,800.25.', text
+                 'Hasta ahora te quedan 4,800.25.', home_words(Date.new(2026, 6, 15))
+    assert_includes home_words(Date.new(2026, 1, 15)), 'En 2025 ganaste 1,000.00 y gastaste 0.00. Te quedaron 1,000.00.'
   end
 
   def test_dashboard_says_by_how_much_the_year_is_short_and_what_has_no_price
     transfers_ledger(<<~BEANCOUNT)
       2026-01-01 open Expenses:Comida
-      #{Date.today.year}-01-01 * "Tacos"
+      2026-01-01 * "Tacos"
         Liabilities:Amex   -200.25 MXN
         Expenses:Comida     200.25 MXN
-      #{Date.today.year}-01-01 * "Dólares"
+      2026-01-01 * "Dólares"
         Assets:BBVA          10.00 USD
         Expenses:Comida     -10.00 USD
     BEANCOUNT
+    words = home_words(Date.new(2026, 1, 15))
 
-    get '/'
-
-    assert_includes last_response.body, 'Este año ganaste <b>0.00</b>'
-    assert_includes last_response.body, 'Hasta ahora gastaste <b>200.25</b> más de lo que ganaste.'
-    assert_includes last_response.body, 'fuera de la suma: USD.'
+    assert_includes words, 'Este año ganaste 0.00 y gastaste 200.25. Hasta ahora gastaste 200.25 más de lo que ganaste.'
+    assert_includes words, 'fuera de la suma: USD.'
   end
 
   # Both sides of a transfer between two statements post to Assets:Transfers, through rledger.
@@ -343,7 +425,7 @@ class UploadsTest < Minitest::Test
 
     get '/'
 
-    assert_includes last_response.body, %(<a class="button" href="/jobs/#{retry_job.id}">Ver corrida</a>)
+    assert_equal ['Ver corrida', "/jobs/#{retry_job.id}"], home_line('en cola').drop(2)
     refute_includes last_response.body, 'falló'
   end
 
