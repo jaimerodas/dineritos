@@ -163,8 +163,9 @@ class UploadsTest < Minitest::Test
 
   # The line of a thing that waits: [words, note, path].
   def home_line(words)
-    line = last_response.body.scan(%r{<li>\s*<a href="[^"]*">\s*<div>.*?</li>}m).find { |li| li.include?(words) }
-    [line[%r{<p class="status \w+">(?:<i.*</i>)?(.*?)</p>}m, 1], line[%r{<p class="note">(.*?)</p>}, 1],
+    line = last_response.body.scan(%r{<li>\s*<a href="[^"]*">\s*<p.*?</li>}m).find { |li| li.include?(words) }
+    [line[%r{<p class="status \w+">(?:<span class="orbit".*?</span>)?(.*?)(?:\. <span class="note">.*)?</p>}m, 1],
+     line[%r{<span class="note">(.*?)</span>}, 1],
      line[/<a href="(.*?)">/, 1]]
   end
 
@@ -211,8 +212,8 @@ class UploadsTest < Minitest::Test
 
     get '/', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    assert_equal ['Un movimiento sin cuenta', "#{LEDGER_ROOT}/accounts/AMEX/#{periods.first}/review"],
-                 home_line('1 por revisar').drop(1)
+    assert_equal [nil, "#{LEDGER_ROOT}/accounts/AMEX/#{periods.first}/review"],
+                 home_line(': 1 movimiento por revisar').drop(1)
     assert_equal [nil, "#{LEDGER_ROOT}/jobs/#{failed.id}"], home_line('falló').drop(1)
     assert_equal [nil, "#{LEDGER_ROOT}/jobs/#{queued.id}"], home_line('en cola').drop(1)
     assert_ledger_links(last_response.body)

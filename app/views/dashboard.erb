@@ -17,10 +17,7 @@
       <% lines.each do |glyph, words, note, path| %>
       <li>
         <a href="<%= h(ledger_path(path)) %>">
-          <div>
-            <p class="status <%= h(glyph) %>"><%= orbit(glyph) %><%= h(words) %></p>
-            <% if note %><p class="note"><%= h(note) %></p><% end %>
-          </div>
+          <p class="status <%= h(glyph) %>"><%= orbit(glyph) %><%= h(words) %><% if note %>. <span class="note"><%= h(note) %></span><% end %></p>
         </a>
       </li>
       <% end %>

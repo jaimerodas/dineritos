@@ -38,7 +38,7 @@ module Dineritos
         return [] if transfers.empty?
 
         amounts = transfers.map { |currency, amount| "#{datum(amount)} #{currency}" }
-        [['missing', "Transferencias sin pareja: #{amounts.join(', ')}", 'Falta un lado, o los montos no son iguales',
+        [['missing', "Transferencias sin pareja: #{amounts.join(', ')}", nil,
           "/journal?account=#{Rack::Utils.escape(Dashboard::TRANSFERS)}&period=all"]]
       end
     end
@@ -54,8 +54,8 @@ module Dineritos
 
       # An investment has no Revisar: its statement says what to fix.
       def review_line(row, name, count, base)
-        note = count == 1 ? 'Un movimiento sin cuenta' : "#{count} movimientos sin cuenta"
-        ['missing', "#{name}: #{count} por revisar", note, rules?(row.account) ? "#{base}/review" : base]
+        words = "#{name}: #{count} #{count == 1 ? 'movimiento' : 'movimientos'} por revisar"
+        ['missing', words, nil, rules?(row.account) ? "#{base}/review" : base]
       end
 
       # The gap is the amount to look for in the PDF.
