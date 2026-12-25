@@ -7,6 +7,13 @@ module Dineritos
     # The statements that wait, by what the person does with each.
     HOME_ORDER = %i[missing failed review unbalanced running].freeze
 
+    # What a sentence says of a corrida and of an upload. Subidas and Cuentas have the short words.
+    HOME_JOBS = JOB_STATUS.merge('running' => 'procesándose', 'failed' => 'falló al procesarse').freeze
+    SAME_STATEMENT = 'hay otro PDF del mismo estado de cuenta'
+    HOME_UPLOADS = { classifying: 'clasificando', ready: 'por confirmar', error: 'no se pudo leer',
+                     failed: HOME_JOBS['failed'], unknown: 'falta decir de qué cuenta y mes es',
+                     exists: 'ya está en el ledger', repeated: SAME_STATEMENT, busy: SAME_STATEMENT }.freeze
+
     class << self
       def home_figures(today) = kept(:home, today) { HomeFigures.new(reports, today) }
     end
@@ -64,14 +71,14 @@ module Dineritos
       end
 
       def job_line(name, job)
-        [job.status, "#{name}: #{job_status(job.status)}", nil, "/jobs/#{job.id}"]
+        [job.status, "#{name}: #{HOME_JOBS.fetch(job.status)}", nil, "/jobs/#{job.id}"]
       end
 
       def upload_line(upload)
         item = upload.item
-        glyph, word = INBOX_STATUS[upload.status]
         name = item.label ? home_name(item.account, item.period) : item.filename
-        [glyph, "#{name}: #{word}", arrived_note(item.added_at), '/inbox']
+        note = arrived_note(item.added_at) if upload.status == :ready
+        [INBOX_STATUS[upload.status].first, "#{name}: #{HOME_UPLOADS.fetch(upload.status)}", note, '/inbox']
       end
     end
 

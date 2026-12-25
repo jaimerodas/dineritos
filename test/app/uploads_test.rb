@@ -171,13 +171,47 @@ class UploadsTest < Minitest::Test
 
   def test_dashboard_says_which_upload_waits_and_since_when
     api_upload('estado.pdf')
+    classified('BBVA 2508.pdf')
     token = classified('AMEX 2508.pdf')
     File.utime(Time.new(2025, 10, 3, 9, 5), Time.new(2025, 10, 3, 9, 5), Dineritos::App.inbox.find(token).pdf)
     get '/'
 
-    assert_match(/\ALlegó hoy a las \d\d:\d\d\z/, home_line('estado.pdf')[1])
+    assert_equal ['estado.pdf: clasificando', nil, '/inbox'], home_line('estado.pdf')
+    assert_match(/\ALlegó hoy a las \d\d:\d\d\z/, home_line('BBVA agosto 2025')[1])
     assert_equal ['AMEX agosto 2025: por confirmar', 'Llegó el 3 oct a las 09:05', '/inbox'],
                  home_line('AMEX agosto 2025')
+  end
+
+  # The worker can finish a job between its status and its line.
+  def test_dashboard_has_words_for_a_corrida_in_each_status
+    words = %w[queued running failed ok].map do |status|
+      app.new!.job_line('AMEX', Dineritos::Jobs::Job.new(id: 'x', status:))[1]
+    end
+
+    assert_equal ['AMEX: en cola', 'AMEX: procesándose', 'AMEX: falló al procesarse', 'AMEX: listo'], words
+  end
+
+  # The time of the upload matters only while it waits for a click.
+  def test_dashboard_says_what_is_wrong_with_each_upload
+    period = Dineritos::Dashboard.new.periods.last
+    statement('AMEX', '2508')
+    classified('AMEX 2508.pdf')
+    2.times { classified('BBVA 2508.pdf') }
+    classified('CETES 2508.pdf')
+    Dineritos::App.jobs.push(label: "BBVA #{period}") { nil }
+    classified("BBVA #{period}.pdf")
+    api_upload('estado.pdf')
+    @worker.work_one
+    get '/'
+
+    ['AMEX agosto 2025: ya está en el ledger', 'BBVA agosto 2025: hay otro PDF del mismo estado de cuenta',
+     "#{app.new!.home_name('BBVA', period)}: hay otro PDF del mismo estado de cuenta",
+     'CETES agosto 2025: por confirmar', 'estado.pdf: falta decir de qué cuenta y mes es'].each do |words|
+      assert_equal words,
+                   home_line(words)&.first
+    end
+    assert_equal 1, last_response.body.scan('Llegó').size
+    assert_equal Dineritos::App::INBOX_STATUS.keys.sort, Dineritos::App::HOME_UPLOADS.keys.sort
   end
 
   # Without the year, because the month is one of the two of Cuentas. It gives its place to the upload.
@@ -214,7 +248,7 @@ class UploadsTest < Minitest::Test
 
     assert_equal [nil, "#{LEDGER_ROOT}/accounts/AMEX/#{periods.first}/review"],
                  home_line(': 1 movimiento por revisar').drop(1)
-    assert_equal [nil, "#{LEDGER_ROOT}/jobs/#{failed.id}"], home_line('falló').drop(1)
+    assert_equal [nil, "#{LEDGER_ROOT}/jobs/#{failed.id}"], home_line('falló al procesarse').drop(1)
     assert_equal [nil, "#{LEDGER_ROOT}/jobs/#{queued.id}"], home_line('en cola').drop(1)
     assert_ledger_links(last_response.body)
   end
