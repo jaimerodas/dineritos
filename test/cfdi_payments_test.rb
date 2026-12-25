@@ -43,21 +43,4 @@ class CfdiPaymentsTest < Minitest::Test
     assert_equal({ uuid(1) => [early, late], uuid(5) => [early, late], OTHER => [late], 'x' => [late] },
                  Payments.share({ uuid(5) => [late], uuid(1) => [early], 'x' => [late] }, payments))
   end
-
-  # A receipt from before the rows kept the payment: its row and its lines come from its XML
-  # in the bucket, once.
-  def test_reread_fills_the_receipts_of_before
-    Dineritos::DB.execute("UPDATE cfdis SET total = 0, currency = 'XXX', paid_on = NULL, payment_form = NULL " \
-                          "WHERE type = 'P'")
-    Dineritos::DB.execute("DELETE FROM cfdi_lines WHERE kind = 'pagado'")
-
-    assert_equal 1, Payments.reread('test', pdfs: @pdfs)
-    assert_equal [499_000_000, 'MXN', '2025-05-02', '03'],
-                 Dineritos::Cfdis.find('test', uuid(5)).values_at('total', 'currency', 'paid_on', 'payment_form')
-    assert_equal([uuid(1), OTHER], Payments.all('test').map { |row| row['invoice'] })
-    kinds = Dineritos::DB.execute('SELECT kind FROM cfdi_lines WHERE uuid = ? ORDER BY position', uuid(5))
-
-    assert_equal(%w[concepto pagado pagado], kinds.map { |row| row['kind'] })
-    assert_equal 0, Payments.reread('test', pdfs: @pdfs)
-  end
 end

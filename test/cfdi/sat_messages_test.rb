@@ -4,8 +4,8 @@ require 'minitest/autorun'
 require_relative '../../cfdi/efirma'
 require_relative '../../cfdi/sat_messages'
 
-# The messages must be, byte for byte, the ones of satcfdi 26.12.1: the library that the SAT
-# accepted from bin/cfdi-fetch. test/fixtures/sat/reference.py made each .xml here with that
+# The messages must be, byte for byte, the ones of satcfdi 26.12.1: a library whose
+# messages the SAT accepts. test/fixtures/sat/reference.py made each .xml here with that
 # library and the throwaway key of the same folder. An RSA-SHA1 signature has one value for
 # one text and one key, so an equal message is an equal signature.
 class SatMessagesTest < Minitest::Test

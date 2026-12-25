@@ -396,9 +396,6 @@ fecha de pago, y una constancia de retenciones en el ejercicio que declara.
 Lo que falta: la app todavía no sabe si un documento se canceló después de
 subirlo, y no hace el PDF de una factura.
 
-`bin/cfdi-fetch` es el script anterior, en Python. Sigue aquí hasta que
-`bin/cfdi` haya hecho una corrida real.
-
 ## Una corrida que falla
 
 La página de la corrida muestra el error y la salida completa. En Cuentas,

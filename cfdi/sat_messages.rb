@@ -6,9 +6,9 @@ module CfdiCli
   # The messages of the SAT's Descarga Masiva service, signed with an e.firma.
   #
   # The SAT checks a signature over the canonical form of a part of the message. Each
-  # message here is written already in the form that the SAT accepted from satcfdi, the
-  # Python library that bin/cfdi-fetch used: test/cfdi/sat_messages_test.rb compares them
-  # with what that library makes, byte for byte. So change nothing here by taste: not the
+  # message here is written already in the form that the SAT accepted from satcfdi, a
+  # Python library: test/cfdi/sat_messages_test.rb compares them with what that library
+  # makes, byte for byte. So change nothing here by taste: not the
   # order of the attributes, not a prefix, not a space.
   module SatMessages
     DES = 'http://DescargaMasivaTerceros.sat.gob.mx'

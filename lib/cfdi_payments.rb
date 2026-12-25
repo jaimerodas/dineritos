@@ -71,28 +71,5 @@ module Dineritos
     end
 
     def merge(own, more) = (own.to_a | more).sort_by { |link| link.values_at(:date, :file, :line).map(&:to_s) }
-
-    # Fills, from its XML in the bucket, each payment receipt that the ledger stored before a
-    # row kept what its payment says (bin/cfdi-reread). Returns how many. A second run finds
-    # nothing to do. The current ledger must be `ledger_id`, for the keys of the bucket.
-    def reread(ledger_id, pdfs:)
-      old = DB.execute("SELECT uuid FROM cfdis WHERE ledger_id = ? AND kind = 'cfdi' AND type = 'P' " \
-                       'AND paid_on IS NULL', ledger_id)
-      old.count do |row|
-        document = CfdiDocument.parse(pdfs.get(Config.cfdi_key(row['uuid'])))
-        DB.transaction { fill([ledger_id, row['uuid']], document) }
-      end
-    end
-
-    def fill(key, document)
-      fields = document.fields.slice(:total, :currency, :rate, :paid_on, :payment_form)
-      DB.execute("UPDATE cfdis SET #{fields.keys.map { |name| "#{name} = ?" }.join(', ')} " \
-                 'WHERE ledger_id = ? AND uuid = ?', *fields.values, *key)
-      DB.execute("DELETE FROM cfdi_lines WHERE ledger_id = ? AND uuid = ? AND kind = 'pagado'", *key)
-      document.lines.select { |line| line[:kind] == 'pagado' }.each do |line|
-        DB.execute('INSERT INTO cfdi_lines (ledger_id, uuid, position, kind, code, amount) VALUES (?, ?, ?, ?, ?, ?)',
-                   *key, *line.values_at(:position, :kind, :code, :amount))
-      end
-    end
   end
 end

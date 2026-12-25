@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code in this repository. The code shows what each part does. This file gives what the code does not show: the layout outside the repo, the decisions and their reasons, and the traps.
+Guidance for Claude Code in this repository: what the code does not show. That is the layout outside the repo, the traps, the trust boundaries, the facts about outside services, and the decisions that limit a future change.
 
 ## What this is
 
@@ -13,18 +13,16 @@ The flow:
 3. A background job extracts the transactions with a model (OpenAI or Anthropic), applies the rules of the account and writes a `.beancount` file.
 4. The job adds the file to the ledger, with the dollar rates of the closed months that are missing, then commits and pushes.
 
-Claude can also read a ledger, through the MCP server at `/api/mcp`.
+Claude can also read a ledger, through the MCP server at `/api/mcp`. A ledger also keeps the person's tax documents (CFDI), which `bin/cfdi` brings from the SAT, on the person's laptop. Facturas shows them by tax year. Their files do not go into the ledger repo.
 
-A ledger also keeps the person's tax documents (CFDI), which `bin/cfdi` brings from the SAT, on the person's laptop. Facturas shows them by tax year. They do not touch the ledger repo.
-
-The ledger is a separate git repo. The PDFs live in an S3-compatible bucket, or on disk when no bucket is set. The user docs are in Spanish: `README.md`, `docs/setup.md`, `docs/ledger.md` and `docs/rules.md`.
+The PDFs live in an S3-compatible bucket, or on disk when no bucket is set. The user docs are in Spanish: `README.md`, `docs/setup.md`, `docs/ledger.md` and `docs/rules.md`.
 
 ## Commits
 
 - Escribe los mensajes de commit en español, simples y concisos.
 - Work on local `main`. The user pushes when they decide to. Do not open a pull request for each change.
-- Before you write code that runs git, read "Git subprocesses".
 - A change in behavior updates, in the same commit, the text that describes it: this file, `.claude/rules/` and the docs in Spanish.
+- This file and `.claude/rules/` say how things are now. Write a line only when Claude would do something wrong without it. Replace the old line, and do not add to it. Leave out history (dates, issue numbers, who asked for it, what it was before, what was tried), measurements (keep the limit and a short reason), and what the code or its comments already say. Git and the commit messages have the rest.
 
 ## Commands
 
@@ -53,7 +51,7 @@ lib/          the pipeline, with no Sinatra; lib/dineritos.rb requires the rest
 prompts/      one directory per prompt type: spec.json, instructions.txt, schema.json
 db/           the SQLite schema, one <n>_*.sql per version
 templates/    ledger/, the seed that bin/new-ledger copies
-bin/          dev, test, new-ledger, demo-ledger, signin-link, backup, restore, backup-host, cfdi (and cfdi-fetch, the old way), cfdi-reread
+bin/          dev, test, new-ledger, demo-ledger, signin-link, backup, restore, backup-host, cfdi
 cfdi/         the code of bin/cfdi, which runs on a laptop with an e.firma: not part of the app, and not in the image
 config/       deploy.yml, puma.rb
 test/         mirrors app/ and lib/; fixtures/ holds sample statements and prompts
@@ -61,7 +59,7 @@ test/         mirrors app/ and lib/; fixtures/ holds sample statements and promp
 
 ### The ledger repo
 
-The ledger is a private repo on GitHub. `CLAUDE.local.md` (git-ignored) has its URL and the other private values. `bin/new-ledger` creates a ledger from `templates/`. On an existing ledger, it adds only the missing `config/` files.
+The ledger is a private repo on GitHub. `bin/new-ledger` creates a ledger from `templates/`. On an existing ledger, it adds only the missing `config/` files.
 
 The ledger has three copies:
 
@@ -77,8 +75,6 @@ The app keeps its copy in sync like this:
 - `LedgerRepo#commit_and_push` pulls with rebase again between the commit and the push, because the laptop can push in the meantime.
 - A rebase conflict aborts the rebase and raises. The commit stays local.
 - A clone with no remote (a setup on the laptop only) skips the pull and the push.
-- The "Actualizar" button on the report pages runs a pull.
-- In "Varios cambios", the saves of a person stay uncommitted in the clone until "Guardar todo".
 
 Layout of a ledger clone (`Config.ledger_dir`, the repo of the current ledger). `Config` derives each path from it:
 
@@ -90,9 +86,7 @@ config/rules/<Key>.yaml   the rules of one account; the name keeps spaces ("BBVA
 accounts/<Key>/<Key> YYMM.beancount   and the .json next to it
 ```
 
-A ledger made before the prompts moved into the app still has `config/prompts/`. Nothing reads it.
-
-`YYMM` is the month that holds most of the days of the statement. The user's own ledger is older than the template. Its main file is `moneys.beancount` (the migration took it from `LEDGER_MAIN_FILE` in `deploy.yml`), and it includes other files. Beancount does not care which file holds an entry, so the app appends to the main file.
+`YYMM` is the month that holds most of the days of the statement. The main file of the user's own ledger is `moneys.beancount`, and it includes other files. An old ledger can have a `config/prompts/`, which nothing reads.
 
 A change to the rules or the accounts is a commit in the ledger, not a deploy. The app reads those files on each request and each job. The droplet gets the change at its next pull. A change to a prompt or a model name is a deploy: the prompts are in `prompts/` of this repo, the same for every ledger, because the app pays for the model and so it chooses the models. To pull every ledger from the shell:
 
@@ -112,9 +106,9 @@ On the volume (`DATA_DIR`, which is `/data` in production):
 - `ledgers/<id>/suggestions/<Key> YYMM.json`: Revisar's guesses for one statement (see Revisar). The backup leaves them out, because they are made again by one click.
 - `ledgers/<id>/pdfs/`: the PDFs, when no bucket is set.
 
-Before the database, the volume held one ledger: `ledger/`, with `jobs.jsonl`, `incoming/` and `pdfs/` next to it. At boot, `Migration` makes the admin from `ADMIN_EMAIL` when there is no admin. When there is no ledger, it also adopts that old ledger (`LEDGER_DIR`, by default `DATA_DIR/ledger`): one row, and each file moved by a rename. A second boot does nothing.
+At boot, `Migration` makes the admin from `ADMIN_EMAIL` when there is no admin. When there is no ledger, it also adopts the one at `LEDGER_DIR` (by default `DATA_DIR/ledger`), with its files. A second boot does nothing.
 
-In the bucket, which other apps share: `<pdf_prefix>/accounts/<Key>/<Key> YYMM.pdf`. The app was called Frijolero until December 2026, and its folder in the bucket keeps that name, because a rename would move every PDF and XML. The adopted ledger has the prefix `frijolero`, the one that every key had before. A new ledger gets `frijolero/ledgers/<id>`. `Config.pdf_key` is the only formula for that key. The XML of a tax document is at `<pdf_prefix>/cfdi/<uuid>.xml` (`Config.cfdi_key`).
+In the bucket, which other apps share: `<pdf_prefix>/accounts/<Key>/<Key> YYMM.pdf`. The folder in the bucket keeps the first name of the app, `frijolero`, because a rename would move every PDF and XML. The adopted ledger has the prefix `frijolero`. A new ledger gets `frijolero/ledgers/<id>`. `Config.pdf_key` is the only formula for that key. The XML of a tax document is at `<pdf_prefix>/cfdi/<uuid>.xml` (`Config.cfdi_key`).
 
 ## The rest of the guidance (`.claude/rules/`)
 
@@ -150,8 +144,7 @@ The trust boundaries. Read the file before you change one:
 - `CfdiDocument`: an XML from a person goes to a parser, at the intake and again when its page opens, and its UUID becomes a key of the bucket (`cfdi.md`).
 - `Config::ACCOUNT_KEY`: an account key becomes a directory (`recientes-cuentas.md`).
 - `LedgerEdit`: the `file` and the `line` of a save stay inside the ledger (`editors.md`).
-- `/facturas/<uuid>/ligar`: the document of the URL, and no value of the form, goes into the `cfdi:` line of a transaction (`cfdi.md`).
-- `/facturas/por-ligar` and `/facturas/por-ligar/recibos`: a save writes only a pair or a move that the server finds again; the form chooses among them (`cfdi.md`).
+- The routes that link a tax document (`/facturas/<uuid>/ligar`, `/facturas/por-ligar` and `/facturas/por-ligar/recibos`): no value of a form becomes a link (`cfdi.md`).
 - `LedgerAccounts.openable?`: a name from a form goes into an `open` line (`editors.md`).
 - `LedgerFiles`: rledger reads nothing outside the ledger (`reports.md`).
 - `/journal?account=`: a value from the URL goes into a query (`reports.md`).
@@ -179,7 +172,7 @@ The trust boundaries. Read the file before you change one:
 
 ## Git subprocesses
 
-`GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` override `chdir:`. When they are set, a test that runs git in a temporary directory commits to this repo instead. It happened once. `test/ledger_repo_test.rb` has the regression test.
+`GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` override `chdir:`. When they are set, a test that runs git in a temporary directory commits to this repo instead.
 
 - In `lib/`, every git call goes through `LedgerRepo#git`. It runs git with a clean environment (`unsetenv_others: true`): `PATH`, `HOME` and `TZ`, plus `GIT_SSH_COMMAND` with a deploy key. So no `GIT_*` variable and no secret of the app reaches git or ssh.
 - The tests that run git themselves set every `GIT_*` variable to nil.
@@ -195,20 +188,12 @@ If `kamal` or `ssh` fails with `promptError` or "communication with agent failed
 
 ## Tests
 
-- Minitest and rack-test: about 1400 tests in about 40 s. `test/` mirrors `app/` and `lib/`.
+- Minitest and rack-test. `test/` mirrors `app/` and `lib/`.
 - New behavior gets a test that fails without the change. A bug fix starts with a test that shows the bug.
 - A change is done when a test or an observed output shows it, with its error path. Say what was not checked.
 - `with_ledger_dir` makes a temporary ledger, in a fresh `DATA_DIR`, the current ledger of the test thread. A setup uses `enter_test_ledger` and `leave_test_ledger`. `with_db_ledger` also writes the owner and the ledger as rows.
 - No test writes into `prompts/`: `Config.prompts_dir` is the real folder. Use `test/fixtures/prompts`, or a copy of it in a temporary directory. Web tests call `App` directly, with fake collaborators. `test/app/app_test.rb` and `test/app/isolation_test.rb` load `config.ru`, for the auth and the ledger wiring. A web test gets a page as production serves it with `'SCRIPT_NAME' => LEDGER_ROOT` in the env, and `assert_ledger_links` fails on a link that leaves the ledger.
 - `test_helper.rb` sets `RACK_ENV=test` before it loads the app. Sinatra reads the environment when `sinatra/base` loads, and with any other value its host authorization answers 403.
-- No test uses the network.
-- `Config.accounts` is read on each call and never memoized. The first deploy cached `{}`, because it started before the volume had a ledger.
+- No test uses the network. `Config.accounts` is read on each call and never memoized. The app can start before the volume has a ledger.
 
 Some tests commit in a temporary repo, and they read the global git config. If `commit.gpgsign` is on and 1Password is locked, they wait for approval. To prevent this, run `HOME=$(mktemp -d) bundle exec rake test`.
-
-## Known rough edges
-
-1. There is one worker thread per ledger. A second upload to the same ledger waits for the extraction in front of it.
-2. A `closed: true` account leaves the dashboard. Its history stays on its page, which Cuentas links to.
-3. While a job commits and pushes (a few seconds), the next page that must run the error check waits for the ledger's lock.
-4. Invitation links count toward the limit of 5 links an hour of that person.
