@@ -18,7 +18,8 @@
     <span class="count"><%= total if total.positive? %></span>
   </button>
   <div id="menu">
-    <p class="brand"><b aria-hidden="true">D</b><span><%= h(name) %></span></p>
+    <p class="brand"><b aria-hidden="true">D</b><span>Dineritos</span></p>
+    <% if ledger %><p class="ledger"><%= h(ledger) %></p><% end %>
     <nav aria-label="Menú">
       <% groups.each do |group, entries| %>
         <% if group %><p><%= group %></p><% end %>

@@ -23,7 +23,7 @@ module Dineritos
         entries = [['Ledgers', '/', ('page' if path == '/' || path.start_with?('/ledgers')), nil],
                    ['Mi cuenta', '/profile', ('page' if %w[/profile /passkeys].include?(path)), nil]]
         entries << ['Usuarios', '/admin', ('page' if path.start_with?('/admin')), nil] if user.admin?
-        erb :_menu, layout: false, locals: { name: 'Dineritos', groups: [[nil, entries]], foot: [] }
+        erb :_menu, layout: false, locals: { ledger: nil, groups: [[nil, entries]], foot: [] }
       end
     end
 

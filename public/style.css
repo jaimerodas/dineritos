@@ -61,8 +61,9 @@ code { font-family: var(--mono); font-size: 0.9375em; }
 .side { color-scheme: dark; color: var(--ink); }
 .side #menu { position: fixed; inset: 0 auto 0 0; z-index: 5; box-sizing: border-box; width: 14.5rem; display: flex; flex-direction: column; overflow: hidden; background: var(--band); border-right: 1px solid var(--rule); }
 .side .brand { flex: none; display: flex; align-items: center; height: 4rem; margin: 0; padding-inline: 1.25rem; font-weight: 700; font-size: 1.375rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--key); white-space: nowrap; }
-.side .brand span { overflow: hidden; text-overflow: ellipsis; }
 .side .brand b { position: absolute; opacity: 0; }
+/* The name of the ledger, in the room under the wordmark. */
+.side .ledger { flex: none; box-sizing: border-box; width: 14.5rem; margin: -1.25rem 0 0.75rem; padding-inline: 1.25rem; font-size: 0.8125rem; line-height: 1.25rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side :focus-visible { outline-offset: -2px; }
 .side .burger { position: fixed; z-index: 6; justify-content: center; width: 3rem; height: 3rem; padding: 0; border: 0; background: none; color: var(--ink); }
 .side .burger:hover { background: var(--gutter-alt); }
@@ -94,8 +95,6 @@ code { font-family: var(--mono); font-size: 0.9375em; }
    beside it moves with it. */
 @media (60rem <= width < 84rem) {
   :root.menu-closed { --side: 4rem; }
-  /* A width of its own, so a long name is cut the same while the menu moves. */
-  .side .brand span { flex: none; width: 10.5rem; }
   .side .burger { top: 0; left: 0; justify-content: flex-end; width: var(--side); height: 4rem; padding-right: 0.375rem; color: var(--muted); }
   .side .burger:hover { background: none; color: var(--ink); }
   .side .burger .icon { display: none; }
@@ -105,7 +104,7 @@ code { font-family: var(--mono); font-size: 0.9375em; }
   .menu-closed .side .arrow { rotate: 180deg; }
   .menu-closed .side .brand b { opacity: 1; }
   .menu-closed .side .brand span { opacity: 0; }
-  .menu-closed .side nav { opacity: 0; visibility: hidden; }
+  .menu-closed .side :is(nav, .ledger) { opacity: 0; visibility: hidden; }
 }
 /* A phone has no bar at all, only the button over the page, so each page ends with room to scroll
    its last line clear of it. The drawer comes from the left over a shade, which closes it. */
@@ -127,7 +126,7 @@ code { font-family: var(--mono); font-size: 0.9375em; }
 @media (width >= 60rem) and (prefers-reduced-motion: no-preference) {
   .side .burger { transition: width 200ms ease; }
   .side .arrow { transition: rotate 200ms ease; }
-  .side :is(nav, .brand span, .burger .count) { transition: opacity 200ms ease, visibility 200ms; }
+  .side :is(nav, .ledger, .brand span, .burger .count) { transition: opacity 200ms ease, visibility 200ms; }
   /* The D is there at once and leaves once the name is back, so in "Dineritos" it never fades. */
   .side .brand b { transition: opacity 0s 200ms; }
   .menu-closed .side .brand b { transition-delay: 0s; }

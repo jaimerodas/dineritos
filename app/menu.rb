@@ -23,7 +23,7 @@ module Dineritos
     helpers do
       def menu
         foot = menu_ledgers << menu_entry('Configuración', SETTINGS)
-        locals = { name: Ledger.current.name, groups: menu_groups, foot: foot }
+        locals = { ledger: Ledger.current.name, groups: menu_groups, foot: foot }
         erb(:_menu, layout: false, locals: locals) + erb(:_pending, layout: false)
       end
     end

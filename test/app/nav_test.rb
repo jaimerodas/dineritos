@@ -53,14 +53,14 @@ class NavTest < Minitest::Test
   end
 
   # The app writes `option "title"` for the other tools and never reads it.
-  def test_brand_and_page_title_are_the_ledger_name
+  def test_the_ledger_name_is_under_the_wordmark_and_in_the_page_title
     File.write(File.join(@dir, 'main.beancount'), %(option "title" "Del archivo"\n))
     Dineritos::Ledger.update('test', name: 'Casa <Rodas>')
     Dineritos::Ledger.current = Dineritos::Ledger.find('test')
 
     get '/'
 
-    assert_match %r{<p class="brand">.*<span>Casa &lt;Rodas&gt;</span></p>}, last_response.body
+    assert_match %r{<span>Dineritos</span></p>\s*<p class="ledger">Casa &lt;Rodas&gt;</p>}, last_response.body
     assert_includes last_response.body, '<title>Casa &lt;Rodas&gt;</title>'
     refute_includes last_response.body, 'Del archivo'
   end
