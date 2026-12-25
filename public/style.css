@@ -28,6 +28,8 @@
   --error-line: light-dark(#fde8e6, #3a1519);
   --credit: light-dark(#12784f, #4cc98f);
   --debit: light-dark(#b4470c, #ff9c5c);
+  /* The income of the Sankey, and nothing else: it is no color of the palette. */
+  --income: light-dark(#0b3d91, #7aa2ff);
   /* The four steps of the treemap, largest tile first, in the neutrals. On paper the
      top is ink; on the dark ground it stops at a mid tone, so the largest tile is not a white slab,
      and the steps are set by eye, not the light ones flipped. */
@@ -683,11 +685,11 @@ body:has(.printed) { background: var(--gutter-bg); }
 .chart .tip .mean { font-family: var(--mono); }
 .chart .tip data { font-family: var(--mono); font-size: 0.875rem; }
 /* The Sankey of the income statement takes the place of the tables (.behind) and fills the viewport. Income is
-   ink, expenses the debit orange, a gain green and a loss red; a flow is the tone of the node it feeds, at a tint.
+   blue, expenses the debit orange, a gain green and a loss red; a flow is the tone of the node it feeds, at a tint.
    The label is beside its node, on the page, so it stays ink under the pointer. */
 .behind { display: none; }
 .chart.sankey { border-bottom: 0; padding-bottom: 0; }
-.chart .income { --tone: var(--accent); }
+.chart .income { --tone: var(--income); }
 .chart .expense { --tone: var(--debit); }
 .chart .gain { --tone: var(--credit); }
 .chart .loss { --tone: var(--alert); }
