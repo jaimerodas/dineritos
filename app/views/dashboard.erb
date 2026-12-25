@@ -28,8 +28,9 @@
     <% elsif !figures.empty? %>
     <% year = figures.year.param %>
     <% left = figures.left %>
+    <div class="overview">
     <section class="in-words">
-      <p class="worth-now">Tu patrimonio neto es: <a href="<%= ledger_path('/patrimonio') %>"><data><%= datum(figures.net) %></data></a></p>
+      <p class="worth-now" style="--chars: <%= datum(figures.net).size %>">Tu patrimonio neto es: <a href="<%= ledger_path('/patrimonio') %>"><data><%= datum(figures.net) %></data></a></p>
       <p>
         <% if figures.compared? %>
         <% grown = figures.grown %>
@@ -40,13 +41,15 @@
         <% end %>
         <%= amount_link("/journal?account=Income&period=#{year}", figures.earned) %> y gastaste <%= amount_link("/journal?account=Expenses&period=#{year}", figures.spent) %>.
         <% if figures.compared? %>
+        <% unless figures.entered.zero? %>Además, <%= figures.entered.negative? ? 'salieron' : 'entraron' %> <%= amount_link("/journal?account=Equity&period=#{year}", figures.entered.abs) %> que no son <%= figures.entered.negative? ? 'gastos' : 'ingresos' %>, como una donación o un saldo inicial.<% end %>
         <% unless figures.rest.zero? %>El resto son cambios de precio, el dólar y otros ajustes, que <%= figures.rest.negative? ? 'restaron' : 'sumaron' %> <b><%= datum(figures.rest.abs) %></b>.<% end %>
         <% elsif left.negative? %><%= figures.closed? ? 'Gastaste' : 'Hasta ahora gastaste' %> <b><%= datum(-left) %></b> más de lo que ganaste.
         <% else %><%= figures.closed? ? 'Te quedaron' : 'Hasta ahora te quedan' %> <b><%= datum(left) %></b>.<% end %>
       </p>
       <% if figures.unpriced.any? %><p class="note">Sin precio en pesos, y por eso fuera de la suma: <%= h(figures.unpriced.join(', ')) %>.</p><% end %>
     </section>
-    <% if figures.trend.any? %><%= erb :_trend, layout: false, locals: { trend: figures.trend } %><% end %>
+    <% if figures.trend.any? %><%= erb :_trend, layout: false, locals: { trend: Dineritos::Trend.new(figures.trend) } %><% end %>
+    </div>
     <% end %>
   </main>
 </body>

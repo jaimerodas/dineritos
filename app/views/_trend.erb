@@ -1,13 +1,16 @@
 <%# The net worth of the last months as one line, drawn here because poll.js swaps the page. Each month is
     a strip over the line: a link to that month of Balance general, and its amount while it is pointed at. %>
+<% points = trend.points %>
 <section class="trend" aria-label="Patrimonio neto, mes por mes">
-  <p class="note">Últimos <%= trend.size - 1 %> meses</p>
-  <div class="plot">
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="<%= trend_points(trend).map { |point| point.join(',') }.join(' ') %>"/></svg>
-    <% trend.zip(trend_points(trend)).each do |(date, amount), (x, y)| %>
-    <% today = date == trend.last.first %>
-    <a href="<%= ledger_path(today ? '/patrimonio' : "/patrimonio?period=#{date.strftime('%Y-%m')}") %>" style="--x: <%= x %>%; --y: <%= y %>%"><span class="tip"><%= today ? 'Hoy' : short_month(date) %>: <b><%= datum(amount) %></b></span></a>
-    <% end %>
+  <p class="note">Últimos <%= points.size - 1 %> meses</p>
+  <div class="plot" style="--label: <%= trend.marks.map { |label, _| label.size }.max %>ch">
+    <% trend.marks.each do |label, y| %><span class="mark" style="--y: <%= y %>%" aria-hidden="true"><%= label %></span><% end %>
+    <div class="strips">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="<%= points.map { |point| "#{point.x},#{point.y}" }.join(' ') %>"/></svg>
+      <% points.each_with_index do |point, i| %>
+      <% name = point == points.last ? 'Hoy' : short_month(point.date) %>
+      <a href="<%= ledger_path(point == points.last ? '/patrimonio' : "/patrimonio?period=#{point.date.strftime('%Y-%m')}") %>" style="--x: <%= point.x %>%; --y: <%= point.y %>%"><span class="tip"><%= name %>: <b><%= datum(point.amount) %></b></span><% if trend.named?(i) %><span class="name" aria-hidden="true"><%= i.zero? ? name : name.split.first %></span><% end %></a>
+      <% end %>
+    </div>
   </div>
-  <p class="ends" aria-hidden="true"><span><%= short_month(trend.first.first) %></span><span>Hoy</span></p>
 </section>

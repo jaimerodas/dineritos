@@ -17,7 +17,7 @@ module Dineritos
       # starts in January tells the new one.
       @year = Period.of((today << 1).clamp(first, today), :year)
       read_worth(reports, first)
-      @flows = reports.income(year.from, year.to)
+      @flows = reports.income(year.from, year.to, roots: 'Income|Expenses|Equity')
       @transfers = reports.opening(Dashboard::TRANSFERS, today + 1, today, mxn: false).reject { |_, n| n.zero? }
     end
 
@@ -33,8 +33,11 @@ module Dineritos
     def spent = pesos(root('Expenses'))
     def left = earned - spent
 
-    # What earning and spending do not explain: prices, the dollar, the opening balance of an account.
-    def rest = grown - left
+    # What came in, or went out, through Equity: a donation, or the opening balance of an account.
+    def entered = -pesos(root('Equity'))
+
+    # What nothing else explains: prices and the dollar.
+    def rest = grown - left - entered
 
     def unpriced = [@worth, @before, @after, @flows].compact.flat_map(&:values).flat_map(&:keys).uniq - ['MXN']
 

@@ -333,21 +333,21 @@ class UploadsTest < Minitest::Test
     assert_equal [['nov 2025', '170.00'], ['dic 2025', '170.00'], ['ene 2026', '5,170.50'], ['feb 2026', '4,970.25'],
                   ['mar 2026', '5,000.25'], ['abr 2026', '5,000.25'], ['may 2026', '5,000.25'], ['Hoy', '5,000.25']],
                  amounts
-    assert_equal ["#{LEDGER_ROOT}/patrimonio?period=2025-11", '6.25', '92.0'], tips.first.first(3)
+    assert_equal ["#{LEDGER_ROOT}/patrimonio?period=2025-11", '6.25', '97.17'], tips.first.first(3)
     assert_equal ["#{LEDGER_ROOT}/patrimonio", '93.75'], tips.last.first(2)
-    assert_equal '8.0', tips[2][2]
+    names = last_response.body.scan(%r{<span class="name" aria-hidden="true">(.*?)</span>}).flatten
+    assert_equal ['nov 2025', 'feb', 'Hoy'], names
     assert_includes last_response.body, 'Últimos 7 meses'
 
     home_words(Date.new(2027, 6, 15))
     assert_includes last_response.body, 'Últimos 12 meses'
   end
 
-  def test_dashboard_draws_no_line_with_two_points_and_a_flat_one_in_the_middle
+  def test_dashboard_draws_no_line_with_two_points
     transfers_ledger(YEARS)
     home_words(Date.new(2025, 12, 15))
 
     refute_includes last_response.body, 'class="trend"'
-    assert_equal [50, 50], app.new!.trend_points([[nil, 7], [nil, 7]]).map(&:last)
   end
 
   def test_dashboard_says_when_the_net_worth_went_down
@@ -362,6 +362,27 @@ class UploadsTest < Minitest::Test
 
     assert_includes words, 'Es 1,269.75 menos que al cerrar 2025.'
     assert_includes words, 'que restaron 70.00.'
+  end
+
+  # A donation goes to Equity: it is not income, and it is not a change of price.
+  def test_dashboard_says_what_entered_without_being_income
+    donation = <<~BEANCOUNT
+      2025-01-01 open Equity:Donaciones
+      2025-01-01 open Assets:Casa
+      2026-03-10 * "Casa"
+        Assets:Casa          1000.00 MXN
+        Equity:Donaciones   -1000.00 MXN
+    BEANCOUNT
+    transfers_ledger("#{YEARS}#{donation}")
+    words = home_words(Date.new(2026, 6, 15))
+
+    assert_includes words, 'Es 5,830.25 más que al cerrar 2025. Este año ganaste 5,000.50 y gastaste 200.25. ' \
+                           'Además, entraron 1,000.00 que no son ingresos, como una donación o un saldo inicial. ' \
+                           'El resto son cambios de precio, el dólar y otros ajustes, que sumaron 30.00.'
+    assert_includes last_response.body, "#{LEDGER_ROOT}/journal?account=Equity&amp;period=2026"
+
+    transfers_ledger("#{YEARS}#{donation.gsub(/-?1000/) { |n| -n.to_i }}")
+    assert_includes home_words(Date.new(2026, 6, 15)), 'Además, salieron 1,000.00 que no son gastos'
   end
 
   # In January the new year has no statements, so the page tells the one that closed until February.

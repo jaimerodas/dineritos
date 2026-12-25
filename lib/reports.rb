@@ -25,11 +25,11 @@ module Dineritos
     module_function
 
     # Income and Expenses postings in [from, to]: {account => {currency => BigDecimal}}.
-    # With `mxn`, every posting is restated at the closing rate of the period.
-    def income(from, to, mxn: true)
+    # With `mxn`, every posting is restated at the closing rate of the period. `roots` can add Equity.
+    def income(from, to, mxn: true, roots: 'Income|Expenses')
       total = mxn ? valued(to, true) : 'SUM(position)'
       query("SELECT account, #{total} AS total WHERE date >= #{from.iso8601} AND date <= #{to.iso8601} " \
-            "AND account ~ '^(Income|Expenses)' GROUP BY account")
+            "AND account ~ '^(#{roots})' GROUP BY account")
     end
 
     # Assets, Liabilities and Equity at market value on `at`, in the ledger's own

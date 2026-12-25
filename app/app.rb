@@ -5,6 +5,7 @@ require_relative '../lib/dineritos'
 require_relative 'jobs'
 require_relative 'dashboard'
 require_relative 'home_figures'
+require_relative 'trend'
 require_relative 'inbox'
 
 module Dineritos

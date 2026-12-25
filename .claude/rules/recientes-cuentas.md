@@ -3,6 +3,7 @@ paths:
   - "app/dashboard.rb"
   - "app/home.rb"
   - "app/home_figures.rb"
+  - "app/trend.rb"
   - "app/accounts.rb"
   - "lib/account_config.rb"
   - "lib/account_block.rb"
@@ -22,14 +23,14 @@ paths:
 
 ## The first page (`app/home.rb`)
 
-First what waits, then the net worth and the year in words, then one line with the net worth of the last 12 months.
+First what waits, then the net worth and the year in words, and one line with the net worth of the last 12 months, beside the words on a wide screen. The words fill the width of their column.
 
 - Each line is one sentence, what waits and since when, and one link to where it is solved (`home_lines`, in the order of `HOME_ORDER`). The row has no button and no word for the action: the line says what is wrong, and the › says that it is a link. Its words for an upload and a corrida are its own (`HOME_UPLOADS`, `HOME_JOBS`), because Subidas and Cuentas have short statuses. "Transferencias sin pareja" shows while `Assets:Transfers` (`Dashboard::TRANSFERS`) is not zero today.
 - A missing or failed statement whose upload waits shows only as the upload.
 - The errors of the ledger are one line, without the failed balances of the statements of the table.
 - `HomeFigures` has the numbers: the total of Patrimonio today and at the end of last year, and Estado de resultados of the year. Each number must match the page that it links to. A line names each currency with no price in pesos.
-- What the net worth grew is not what was earned minus what was spent: prices and the dollar move it too. So the page always says the rest, and never "because".
-- The line (`_trend.erb`) is SVG and CSS from the server, because `poll.js` swaps the page and runs no script. It is in the color of the text, and its scale does not start at zero, so it shows the change and not the size. `Reports.worth_over` gets every month in one query: never add a query for each month to this page.
+- What the net worth grew is not what was earned minus what was spent: prices and the dollar move it too, and so does what enters through `Equity` (a donation, an opening balance), which has its own sentence. So the page always says the rest, and never "because".
+- The line (`_trend.erb`) is SVG and CSS from the server, because `poll.js` swaps the page and runs no script. It is in the color of the text, and its scale (`Trend`) does not start at zero, because it compares each month with the others, not with zero. `Reports.worth_over` gets every month in one query: never add a query for each month to this page.
 - In January the sentences tell the year that closed. With no end of last year in Patrimonio, they compare nothing and say what is left.
 - The queries run once for each version of the ledger (`App.kept`, see `patrimonio.md`), so the page can poll. When rledger fails, the page shows the error in place of the numbers, and still what waits.
 - "Subir PDF" must not be prominent, because the PDFs come from the iOS Shortcut.

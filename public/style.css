@@ -246,24 +246,38 @@ h2:has(+ .to-do) { padding: 0; border: 0; }
 .to-do a:hover { background: var(--gutter-alt); }
 .to-do a::after { content: "›" / ""; flex: none; font-size: 1.5rem; line-height: 1; }
 .to-do .status { min-width: 0; margin: 0; font-size: 1.0625rem; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
-.in-words { max-width: 36rem; font-size: 1.25rem; line-height: 1.5; }
-.in-words:first-child { margin-top: 4rem; }
+/* The words fill their column: the big number by its count of characters (0.53em each), and the sentence
+   with the width. With room for two columns, the chart is beside them and as tall as they are. */
+.overview:first-child { margin-top: 4rem; }
+.in-words { container-type: inline-size; }
+.in-words p { margin: 0; font-size: clamp(1.25rem, 5cqi, 1.625rem); line-height: 1.45; }
+.in-words p + p { margin-top: 1rem; }
 .in-words a { text-decoration: underline var(--rule) 2px; }
 .in-words a:hover { text-decoration-color: currentColor; }
 .in-words :is(a, b) { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* The net worth of the last months: a line, and a strip over it for each month. --x and --y are its point. */
-.trend { position: relative; max-width: 36rem; margin-top: 2.5rem; }
-.trend p { margin: 0; font-size: 0.875rem; }
-.trend .plot { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 8rem; margin-block: 0.5rem; }
+.in-words .note { font-size: 1rem; }
+.in-words .worth-now { color: var(--muted); }
+.worth-now data { display: block; font-size: clamp(1.75rem, 100cqi / (var(--chars) * 0.53), 5.5rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+/* The net worth of the last months: a line over its scale, and a strip for each month. --x and --y are its point. */
+.trend { display: flex; flex-direction: column; margin-top: 2.5rem; }
+.trend .note { margin: 0; font-size: 0.875rem; }
+.trend .plot { position: relative; flex: 1; display: grid; min-height: 11rem; margin: 1rem 0 2rem; padding-left: calc(var(--label) + 0.75rem); font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.trend .mark { position: absolute; inset: var(--y) 0 auto 0; line-height: 0; }
+.trend .mark::after { content: ""; position: absolute; inset: 0 0 auto calc(var(--label) + 0.75rem); border-top: 1px solid var(--rule); }
+.trend .strips { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .trend svg { position: absolute; width: 100%; height: 100%; overflow: visible; }
 .trend polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.trend a::before { content: ""; position: absolute; left: var(--x); top: 0; bottom: 0; border-left: 1px solid var(--rule); opacity: 0; }
+/* The background is the tick of the month, under the scale. */
+.trend a { margin-bottom: -0.375rem; color: inherit; background: linear-gradient(var(--muted), var(--muted)) bottom / 1px 0.375rem no-repeat; }
+.trend a::before { content: ""; position: absolute; left: var(--x); top: 0; bottom: 0; border-left: 1px solid var(--muted); opacity: 0; }
 .trend a::after { content: ""; position: absolute; left: var(--x); top: var(--y); width: 0.625rem; height: 0.625rem; border-radius: 50%; translate: -50% -50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); opacity: 0; }
-.trend .tip { position: absolute; right: 0; bottom: calc(100% + 0.5rem); font-size: 0.875rem; color: var(--ink); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; }
+.trend .name { position: absolute; left: var(--x); top: calc(100% + 0.5rem); translate: -50%; white-space: nowrap; }
+.trend .tip { position: absolute; right: 0; bottom: calc(100% + 1rem); font: 0.875rem/1.5 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; }
 .trend a:is(:hover, :focus-visible) .tip, .trend a:is(:hover, :focus-visible)::before, .trend a:is(:hover, :focus-visible, :last-of-type)::after { opacity: 1; }
-.trend .ends { display: flex; justify-content: space-between; color: var(--muted); }
-.worth-now { margin: 0 0 1rem; color: var(--muted); }
-.worth-now data { display: block; font-size: clamp(2.25rem, 11vw, 3.25rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+@media (min-width: 70rem) {
+  .overview:has(.trend) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; }
+  .trend { margin-top: 0; }
+}
 .uploads > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding-block: 0.75rem; border-bottom: 1px solid var(--rule); }
 .uploads .head { min-width: 0; }
 .uploads .what { margin: 0; font-size: 1.0625rem; line-height: 1.35; overflow-wrap: anywhere; }
