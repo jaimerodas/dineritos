@@ -53,6 +53,23 @@ module Dineritos
             "AND account ~ '^(Assets|Liabilities)' GROUP BY account")
     end
 
+    # The net worth in MXN on each of `dates`: month ends, and a last one on any day. One query, with a
+    # column for each date, the postings of each month at the price of that date. A date adds up the
+    # months until its own.
+    def worth_over(dates)
+      months = table(worth_over_query(dates)).map { |year, month, *sums| [Date.new(year, month), sums] }
+      dates.each_with_index.map do |date, i|
+        until_date = months.filter_map { |month, sums| inventory(sums[i]) if month <= date }
+        total(until_date)['MXN'] || BigDecimal('0')
+      end
+    end
+
+    def worth_over_query(dates)
+      columns = dates.each_with_index.map { |date, i| "#{valued(date, true)} AS d#{i}" }
+      "SELECT year, month, #{columns.join(', ')} WHERE date <= #{dates.last.iso8601} " \
+        "AND account ~ '^(Assets|Liabilities)' GROUP BY year, month"
+    end
+
     def synthetic_rows(sheet, earned, at_cost)
       assets = sheet.select { |account, _| account.start_with?('Assets') }.values
       rows = { EARNINGS => total(earned.values), UNREALIZED => total(at_cost.values + negated(assets)) }
@@ -231,8 +248,11 @@ module Dineritos
 
     # {account => {currency => BigDecimal}}. Without a conversion, a commodity has one entry per lot.
     def query(bql)
-      table(bql).to_h { |account, sum| [account, total(sum['positions'].map { |position| amount(position) })] }
+      table(bql).to_h { |account, sum| [account, inventory(sum)] }
     end
+
+    # {currency => BigDecimal} of a SUM.
+    def inventory(sum) = total(sum['positions'].map { |position| amount(position) })
 
     # The `--` keeps a query that starts with `-` from being an option: `-o<path>` would
     # write a file, and `-F<path>` would read one.

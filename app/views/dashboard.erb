@@ -46,6 +46,7 @@
       </p>
       <% if figures.unpriced.any? %><p class="note">Sin precio en pesos, y por eso fuera de la suma: <%= h(figures.unpriced.join(', ')) %>.</p><% end %>
     </section>
+    <% if figures.trend.any? %><%= erb :_trend, layout: false, locals: { trend: figures.trend } %><% end %>
     <% end %>
   </main>
 </body>

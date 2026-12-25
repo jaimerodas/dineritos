@@ -251,6 +251,17 @@ h2:has(+ .to-do) { padding: 0; border: 0; }
 .in-words a { text-decoration: underline var(--rule) 2px; }
 .in-words a:hover { text-decoration-color: currentColor; }
 .in-words :is(a, b) { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* The net worth of the last months: a line, and a strip over it for each month. --x and --y are its point. */
+.trend { position: relative; max-width: 36rem; margin-top: 2.5rem; }
+.trend p { margin: 0; font-size: 0.875rem; }
+.trend .plot { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 8rem; margin-block: 0.5rem; }
+.trend svg { position: absolute; width: 100%; height: 100%; overflow: visible; }
+.trend polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.trend a::before { content: ""; position: absolute; left: var(--x); top: 0; bottom: 0; border-left: 1px solid var(--rule); opacity: 0; }
+.trend a::after { content: ""; position: absolute; left: var(--x); top: var(--y); width: 0.625rem; height: 0.625rem; border-radius: 50%; translate: -50% -50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); opacity: 0; }
+.trend .tip { position: absolute; right: 0; bottom: calc(100% + 0.5rem); font-size: 0.875rem; color: var(--ink); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; }
+.trend a:is(:hover, :focus-visible) .tip, .trend a:is(:hover, :focus-visible)::before, .trend a:is(:hover, :focus-visible, :last-of-type)::after { opacity: 1; }
+.trend .ends { display: flex; justify-content: space-between; color: var(--muted); }
 .worth-now { margin: 0 0 1rem; color: var(--muted); }
 .worth-now data { display: block; font-size: clamp(2.25rem, 11vw, 3.25rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .uploads > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding-block: 0.75rem; border-bottom: 1px solid var(--rule); }

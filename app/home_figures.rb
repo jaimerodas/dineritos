@@ -7,7 +7,8 @@ module Dineritos
   # The net worth of today and how a year went, for the sentences of the first page. The same sums
   # as Patrimonio and Estado de resultados. `transfers` is what lacks its other side.
   class HomeFigures
-    attr_reader :year, :transfers
+    # `trend` is [date, net worth] at the end of each of the last 12 months, and today.
+    attr_reader :year, :transfers, :trend
 
     def initialize(reports, today)
       @today = today
@@ -41,9 +42,13 @@ module Dineritos
 
     # The comparison needs a date that Patrimonio shows.
     def read_worth(reports, first)
+      dates = NetWorth.dates(first, @today)
       @worth = reports.worth(@today)
-      @before = reports.worth(eve) if NetWorth.dates(first, @today).include?(eve)
+      @before = reports.worth(eve) if dates.include?(eve)
       @after = closed? ? reports.worth(year.to) : @worth
+      months = dates.last(13)
+      # Two points are a line that says nothing new.
+      @trend = months.size > 2 ? months.zip(reports.worth_over(months)) : []
     end
 
     def root(name) = @flows.select { |account, _| account.start_with?(name) }.values

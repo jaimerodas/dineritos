@@ -33,7 +33,9 @@ pareja o los errores del ledger. Abajo dice tu patrimonio neto de hoy, cuánto
 cambió desde que cerró el año pasado y por qué: lo que ganaste, lo que gastaste,
 y el resto, que son cambios de precio, el dólar y otros ajustes. Todo va en
 pesos, y cada cantidad lleva a su página, menos el resto. En enero habla del año
-que acaba de cerrar, y en el primer año de un ledger dice cuánto te queda.
+que acaba de cerrar, y en el primer año de un ledger dice cuánto te queda. Al
+final, una línea muestra tu patrimonio neto de los últimos 12 meses: al apuntar a
+un mes dice su cantidad, y un clic lo abre en Balance general.
 
 **Cuentas** muestra el estado de los dos últimos periodos de cada cuenta: listo,
 "N por revisar", "saldo no cuadra", falta, falló, o el día en que cierra. "saldo

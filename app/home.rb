@@ -111,6 +111,20 @@ module Dineritos
       def short_day(date) = "#{date.day} #{Period::MONTHS[date.month - 1][0, 3]}"
     end
 
+    helpers do
+      # The place of each month in a box of 100 by 100, from the top left: in the middle of its strip.
+      def trend_points(trend)
+        heights = trend_heights(trend.map { |_, amount| amount.to_f })
+        heights.each_with_index.map { |y, i| [((i + 0.5) * 100 / heights.size).round(2), y.round(2)] }
+      end
+
+      # With room over the highest and under the lowest. A net worth that never changed is in the middle.
+      def trend_heights(amounts)
+        low, high = amounts.minmax
+        amounts.map { |amount| high == low ? 50 : 92 - (84 * (amount - low) / (high - low)) }
+      end
+    end
+
     # Without rledger, or with a ledger that it refuses, the page still says what waits.
     get '/' do
       figures = self.class.home_figures(Date.today)

@@ -1,0 +1,13 @@
+<%# The net worth of the last months as one line, drawn here because poll.js swaps the page. Each month is
+    a strip over the line: a link to that month of Balance general, and its amount while it is pointed at. %>
+<section class="trend" aria-label="Patrimonio neto, mes por mes">
+  <p class="note">Últimos <%= trend.size - 1 %> meses</p>
+  <div class="plot">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="<%= trend_points(trend).map { |point| point.join(',') }.join(' ') %>"/></svg>
+    <% trend.zip(trend_points(trend)).each do |(date, amount), (x, y)| %>
+    <% today = date == trend.last.first %>
+    <a href="<%= ledger_path(today ? '/patrimonio' : "/patrimonio?period=#{date.strftime('%Y-%m')}") %>" style="--x: <%= x %>%; --y: <%= y %>%"><span class="tip"><%= today ? 'Hoy' : short_month(date) %>: <b><%= datum(amount) %></b></span></a>
+    <% end %>
+  </div>
+  <p class="ends" aria-hidden="true"><span><%= short_month(trend.first.first) %></span><span>Hoy</span></p>
+</section>

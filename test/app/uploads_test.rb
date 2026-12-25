@@ -322,6 +322,34 @@ class UploadsTest < Minitest::Test
     end
   end
 
+  # Through rledger: each month is the total of Patrimonio on its last day, at the price of that day.
+  def test_dashboard_draws_the_net_worth_of_each_month
+    transfers_ledger(YEARS)
+    home_words(Date.new(2026, 6, 15))
+    strip = %r{<a href="(.*?)" style="--x: ([\d.]+)%; --y: ([\d.]+)%"><span class="tip">(.*?): <b>(.*?)</b>}
+    tips = last_response.body.scan(strip)
+    amounts = tips.map { |tip| tip.last(2) }
+
+    assert_equal [['nov 2025', '170.00'], ['dic 2025', '170.00'], ['ene 2026', '5,170.50'], ['feb 2026', '4,970.25'],
+                  ['mar 2026', '5,000.25'], ['abr 2026', '5,000.25'], ['may 2026', '5,000.25'], ['Hoy', '5,000.25']],
+                 amounts
+    assert_equal ["#{LEDGER_ROOT}/patrimonio?period=2025-11", '6.25', '92.0'], tips.first.first(3)
+    assert_equal ["#{LEDGER_ROOT}/patrimonio", '93.75'], tips.last.first(2)
+    assert_equal '8.0', tips[2][2]
+    assert_includes last_response.body, 'Últimos 7 meses'
+
+    home_words(Date.new(2027, 6, 15))
+    assert_includes last_response.body, 'Últimos 12 meses'
+  end
+
+  def test_dashboard_draws_no_line_with_two_points_and_a_flat_one_in_the_middle
+    transfers_ledger(YEARS)
+    home_words(Date.new(2025, 12, 15))
+
+    refute_includes last_response.body, 'class="trend"'
+    assert_equal [50, 50], app.new!.trend_points([[nil, 7], [nil, 7]]).map(&:last)
+  end
+
   def test_dashboard_says_when_the_net_worth_went_down
     transfers_ledger(<<~BEANCOUNT)
       #{YEARS}
