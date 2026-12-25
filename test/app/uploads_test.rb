@@ -377,12 +377,12 @@ class UploadsTest < Minitest::Test
     words = home_words(Date.new(2026, 6, 15))
 
     assert_includes words, 'Es 5,830.25 más que al cerrar 2025. Este año ganaste 5,000.50 y gastaste 200.25. ' \
-                           'Además, entraron 1,000.00 que no son ingresos, como una donación o un saldo inicial. ' \
+                           'Además, entraron 1,000.00 que fueron contribuciones a capital. ' \
                            'El resto son cambios de precio, el dólar y otros ajustes, que sumaron 30.00.'
     assert_includes last_response.body, "#{LEDGER_ROOT}/journal?account=Equity&amp;period=2026"
 
     transfers_ledger("#{YEARS}#{donation.gsub(/-?1000/) { |n| -n.to_i }}")
-    assert_includes home_words(Date.new(2026, 6, 15)), 'Además, salieron 1,000.00 que no son gastos'
+    assert_includes home_words(Date.new(2026, 6, 15)), 'Además, salieron 1,000.00 que fueron retiros de capital.'
   end
 
   # In January the new year has no statements, so the page tells the one that closed until February.
