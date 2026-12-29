@@ -1,75 +1,90 @@
+<%# Conexiones: one section for each scope of ApiTokens, with what it does, its tokens, a new one
+    and the steps, which stay on the page after the token is gone from it. %>
+<%
+  url = h(ENV.fetch('APP_URL', ''))
+  about = {
+    'upload' => 'Manda un PDF a Subidas desde la hoja de compartir de tu teléfono.',
+    'read' => 'Tus agentes consultan tus cuentas y tus movimientos, y no cambian nada.',
+    'cfdi' => '<code>bin/cfdi</code> baja tus CFDI del SAT en tu computadora y los manda a Facturas.'
+  }
+  steps = {
+    'upload' => %(En el shortcut, la acción "Obtener contenido de URL" hace un <code>POST</code> a <code>#{url}/api/upload</code>, con el header <code>Authorization</code> igual a <code>Bearer</code>, un espacio y el token. El PDF va en un campo de archivo llamado <code>pdf</code>.),
+    'read' => %(En tu agente, agrega un servidor MCP con la URL <code>#{url}/api/mcp</code>, que mande el header <code>Authorization</code> igual a <code>Bearer</code>, un espacio y el token. En Claude es un conector personalizado, que entra con una clave de API.),
+    'cfdi' => 'En tu computadora, corre <code>bin/cfdi</code>: la primera vez pregunta por este token y por tu e.firma, que no sale de ahí.'
+  }
+  examples = { 'upload' => 'iPhone de Ana', 'read' => 'Claude', 'cfdi' => 'Laptop de Ana' }
+%>
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <%= head('Tokens de la API') %>
+  <%= head('Conexiones') %>
 </head>
 <body>
   <%= menu %>
   <main>
-    <p class="meta"><a href="<%= ledger_path('/ledger') %>">Configuración</a></p>
-    <h1>Tokens de la API</h1>
-    <p class="note">Un token abre una sola cosa de este ledger. Con uno para subir, el atajo de iOS manda PDF a Subidas. Con uno para leer, Claude consulta tus cuentas y tus movimientos, y no cambia nada. Con uno para subir facturas, <code>bin/cfdi</code> baja tus CFDI del SAT en tu computadora y los manda a Facturas.</p>
+    <h1>Conexiones</h1>
+    <p class="note">Lo que usa este ledger desde fuera de la página. Cada token abre una sola cosa, y solo de este ledger.</p>
+    <%= erb :_messages, layout: false, locals: { notice: notice, error: error } %>
 
-    <% if new_token %>
-      <div class="notice" role="status">
-        <label for="new-token">Tu token nuevo</label>
-        <input type="text" id="new-token" value="<%= h(new_token) %>" size="48" readonly autofocus>
-        <p>Cópialo ahora: no se vuelve a mostrar.</p>
-        <% if new_scope == 'read' %>
-          <p>En Claude, agrega un conector personalizado con la URL <code><%= h(ENV.fetch('APP_URL', '')) %>/api/mcp</code>. Elige entrar con una clave de API, pega el token y mándalo como <code>Authorization: Bearer</code>.</p>
-        <% elsif new_scope == 'cfdi' %>
-          <p>En tu computadora, corre <code>bin/cfdi</code>: la primera vez pregunta por este token y por tu e.firma, que no sale de ahí.</p>
-        <% else %>
-          <p>En el atajo, la acción "Obtener contenido de URL" hace un <code>POST</code> a <code><%= h(ENV.fetch('APP_URL', '')) %>/api/upload</code>, con el header <code>Authorization</code> igual a <code>Bearer</code>, un espacio y el token. El PDF va en un campo de archivo llamado <code>pdf</code>.</p>
+    <% Dineritos::ApiTokens::SCOPES.each do |scope, title| %>
+      <% fresh = new_token if scope == new_scope %>
+      <section id="<%= scope %>">
+        <h2><%= h(title) %></h2>
+        <p><%= about.fetch(scope) %></p>
+
+        <% if fresh %>
+          <div class="notice" role="status">
+            <label for="new-token">Tu token nuevo</label>
+            <input type="text" id="new-token" value="<%= h(fresh) %>" size="48" readonly autofocus>
+            <p>Cópialo ahora: no se vuelve a mostrar.</p>
+          </div>
         <% end %>
-      </div>
-    <% end %>
+        <details<%= ' open' if fresh %>>
+          <summary>Cómo se conecta</summary>
+          <p><%= steps.fetch(scope) %></p>
+        </details>
 
-    <% if tokens.empty? %>
-      <p>Este ledger no tiene tokens. Crea uno para el atajo de iOS, para Claude o para subir facturas.</p>
-    <% else %>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Sirve para</th>
-              <th>Último uso</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% tokens.each do |token| %>
-              <tr>
-                <th scope="row"><%= h(token['name']) %></th>
-                <td data-label="Sirve para"><%= h(Dineritos::ApiTokens::SCOPES.fetch(token['scope'])) %></td>
-                <td class="date" data-label="Último uso"><%= token['last_used_at'] ? h(local_time(token['last_used_at'])) : 'nunca' %></td>
-                <td>
-                  <form method="post" action="<%= ledger_path('/tokens/revoke') %>">
-                    <input type="hidden" name="token" value="<%= h(token['token_sha256']) %>">
-                    <button type="submit" aria-label="Revocar <%= h(token['name']) %>">Revocar</button>
-                  </form>
-                </td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    <% end %>
-
-    <h2>Nuevo token</h2>
-    <form method="post" action="<%= ledger_path('/tokens') %>">
-      <label for="name">Nombre</label>
-      <input type="text" id="name" name="name" maxlength="80" placeholder="iPhone de Ana" required>
-      <p class="note">Para reconocerlo en esta lista, por ejemplo el teléfono que lo usa.</p>
-      <label for="scope">Sirve para</label>
-      <select id="scope" name="scope">
-        <% Dineritos::ApiTokens::SCOPES.each do |scope, label| %>
-          <option value="<%= scope %>"><%= h(label) %></option>
+        <% if tokens[scope] %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Último uso</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% tokens[scope].each do |token| %>
+                  <tr>
+                    <th scope="row"><%= h(token['name']) %></th>
+                    <td class="date" data-label="Último uso"><%= token['last_used_at'] ? h(local_time(token['last_used_at'])) : 'nunca' %></td>
+                    <td>
+                      <details class="ask">
+                        <summary class="button" aria-label="Revocar <%= h(token['name']) %>">Revocar…</summary>
+                        <form method="post" action="<%= ledger_path('/tokens/revoke') %>">
+                          <input type="hidden" name="token" value="<%= h(token['token_sha256']) %>">
+                          Lo que lo usa deja de entrar. <button type="submit">Sí, revocar</button>
+                        </form>
+                      </details>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
         <% end %>
-      </select>
-      <p class="actions"><button type="submit" class="primary">Crear token</button></p>
-    </form>
+
+        <form class="short" method="post" action="<%= ledger_path('/tokens') %>">
+          <input type="hidden" name="scope" value="<%= scope %>">
+          <label for="name-<%= scope %>">Token nuevo</label>
+          <div class="row">
+            <input type="text" id="name-<%= scope %>" name="name" maxlength="80" placeholder="Un nombre, como <%= examples.fetch(scope) %>" required>
+            <button type="submit">Crear token</button>
+          </div>
+        </form>
+      </section>
+    <% end %>
   </main>
 </body>
 </html>

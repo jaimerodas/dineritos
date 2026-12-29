@@ -4,7 +4,7 @@ require 'test_helper'
 require 'fake_github'
 require 'rack/test'
 
-# /ledger: the settings of the current ledger, as LedgerScope serves them under LEDGER_ROOT.
+# /ledger and /ledger/repo: the settings of the current ledger, as LedgerScope serves them under LEDGER_ROOT.
 # The fake ssh of FakeGithub serves the repos in @tmp, so a new remote is a local bare repo.
 class LedgerSettingsTest < Minitest::Test
   include Rack::Test::Methods
@@ -12,8 +12,10 @@ class LedgerSettingsTest < Minitest::Test
   include LedgerRepoTestGit
   include FakeGithub
 
-  class NoErrors
+  # The reports of a ledger where only main.beancount reaches a transaction, or no file does.
+  FakeReports = Struct.new(:main) do
     def check = []
+    def first_date = (Date.new(2026, 1, 1) if main == Dineritos::Ledger.current.main_file)
   end
 
   def app = Dineritos::App
@@ -24,7 +26,7 @@ class LedgerSettingsTest < Minitest::Test
     @dir = enter_db_ledger
     Dineritos::NewLedger.prepare(@dir) # a ledger made in the app: a repo with no remote
     @ledger = Dineritos::Ledger.current
-    Dineritos::App.reports = NoErrors.new
+    Dineritos::App.reports = FakeReports.new
   end
 
   def teardown
@@ -34,16 +36,40 @@ class LedgerSettingsTest < Minitest::Test
     assert_equal @dineritos_head, run_git(Dir.pwd, 'rev-parse', 'HEAD').strip
   end
 
-  def test_the_page_has_the_name_the_export_and_the_tokens
+  def test_general_has_the_name_and_repositorio_the_export
     page
 
     body = last_response.body
     assert_equal 200, last_response.status
     assert_includes body, 'value="Prueba"'
     assert_includes body, %(action="#{LEDGER_ROOT}/ledger/name")
-    assert_includes body, %(href="#{LEDGER_ROOT}/ledger/export")
-    assert_includes body, %(href="#{LEDGER_ROOT}/tokens")
     assert_ledger_links(body)
+
+    repo_page
+
+    assert_equal 200, last_response.status
+    assert_includes last_response.body, %(href="#{LEDGER_ROOT}/ledger/export")
+    assert_ledger_links(last_response.body)
+  end
+
+  # The adopted ledger shares the prefix of its PDFs, and its delete page is a 404.
+  def test_general_leads_to_the_delete_of_a_ledger_with_its_own_pdfs
+    page
+
+    refute_includes last_response.body, '/delete"'
+    assert_includes last_response.body, 'no se puede borrar desde la app'
+
+    Dineritos::Ledger.current = Dineritos::Ledger.create(owner_id: @ledger.owner_id, name: 'Casa')
+    page
+
+    assert_includes last_response.body, %(href="/ledgers/#{Dineritos::Ledger.current.id}/delete")
+  end
+
+  def test_a_save_says_so
+    post '/ledger/name', { name: 'Casa' }, 'SCRIPT_NAME' => LEDGER_ROOT
+    get '/ledger', { notice: 'name' }, 'SCRIPT_NAME' => LEDGER_ROOT
+
+    assert_includes last_response.body, '<p class="notice" role="status">Nombre guardado.</p>'
   end
 
   def test_the_rfc_is_saved_in_upper_case_and_shows_on_the_page
@@ -85,6 +111,8 @@ class LedgerSettingsTest < Minitest::Test
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'no se puede cambiar'
     assert_equal 'PEPJ800101AB1', Dineritos::Ledger.find('test').rfc
+    assert_includes last_response.body, '<code>PEPJ800101AB1</code>'
+    refute_includes last_response.body, 'name="rfc"', 'a field that nothing can save'
   end
 
   def test_rename
@@ -139,7 +167,7 @@ class LedgerSettingsTest < Minitest::Test
     FileUtils.mkdir_p(File.join(@dir, 'accounts', 'A'))
     File.write(File.join(@dir, 'accounts', 'A', 'A 2601.beancount'), '')
 
-    page
+    repo_page
 
     body = last_response.body
     assert_includes body, %(action="#{LEDGER_ROOT}/ledger/main")
@@ -148,13 +176,33 @@ class LedgerSettingsTest < Minitest::Test
     refute_includes body, 'A 2601.beancount'
   end
 
+  def test_one_file_at_the_root_is_no_choice
+    repo_page
+
+    assert_includes last_response.body, '<code>main.beancount</code>'
+    refute_includes last_response.body, '<select'
+  end
+
+  # account_opens.beancount as the main file would leave every report at zero.
+  def test_a_file_without_transactions_does_not_replace_one_with_them
+    File.write(File.join(@dir, 'account_opens.beancount'), '')
+    Dineritos::App.reports = FakeReports.new('main.beancount')
+
+    post '/ledger/main', { main_file: 'account_opens.beancount' }, 'SCRIPT_NAME' => LEDGER_ROOT
+
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, 'Desde account_opens.beancount no se llega a ninguna transacción'
+    assert_equal 'main.beancount', Dineritos::Ledger.find('test').main_file
+    assert_empty File.read(File.join(@dir, 'account_opens.beancount'))
+  end
+
   def test_change_the_main_file
     File.write(File.join(@dir, 'otro.beancount'), '')
 
     post '/ledger/main', { main_file: 'otro.beancount' }, 'SCRIPT_NAME' => LEDGER_ROOT
 
     assert_equal 303, last_response.status
-    assert_equal "#{LEDGER_ROOT}/ledger", URI(last_response.location).path
+    assert_equal "#{LEDGER_ROOT}/ledger/repo", URI(last_response.location).path
     assert_equal 'otro.beancount', Dineritos::Ledger.find('test').main_file
     assert_equal %(option "title" "Prueba"\n), File.read(File.join(@dir, 'otro.beancount'))
     assert_empty run_git(@dir, 'status', '--porcelain')
@@ -175,7 +223,7 @@ class LedgerSettingsTest < Minitest::Test
   end
 
   def test_a_ledger_without_a_remote_offers_one
-    page
+    repo_page
 
     assert_includes last_response.body, %(action="#{LEDGER_ROOT}/ledger/key")
     refute_includes last_response.body, %(action="#{LEDGER_ROOT}/ledger/remote")
@@ -186,7 +234,7 @@ class LedgerSettingsTest < Minitest::Test
 
     post '/ledger/key', {}, 'SCRIPT_NAME' => LEDGER_ROOT
     assert_equal 303, last_response.status
-    page
+    repo_page
     assert_includes last_response.body, File.read("#{@ledger.deploy_key}.pub").chomp
     assert_includes last_response.body, %(action="#{LEDGER_ROOT}/ledger/remote")
     assert_ledger_links(last_response.body)
@@ -196,7 +244,7 @@ class LedgerSettingsTest < Minitest::Test
     assert_equal 303, last_response.status
     assert_equal 'Configuración de Dineritos', run_git(File.join(@tmp, 'nuevo.git'), 'log', '-1', '--format=%s').strip
     assert_equal 'git@github.com:nuevo.git', remote_url
-    page
+    repo_page
     assert_includes last_response.body, '<code>git@github.com:nuevo.git</code>'
   end
 
@@ -216,7 +264,7 @@ class LedgerSettingsTest < Minitest::Test
   def test_a_ledger_with_an_origin_gets_no_key_and_no_new_remote
     run_git(@dir, 'remote', 'add', 'origin', 'https://github.com/yo/ledger.git')
 
-    page
+    repo_page
     assert_includes last_response.body, '<code>https://github.com/yo/ledger.git</code>'
     refute_includes last_response.body, '/ledger/key'
 
@@ -232,7 +280,7 @@ class LedgerSettingsTest < Minitest::Test
   def test_the_page_never_shows_the_credentials_of_the_origin
     run_git(@dir, 'remote', 'add', 'origin', 'https://x-access-token:secreto@github.com/yo/ledger.git')
 
-    page
+    repo_page
 
     refute_includes last_response.body, 'secreto'
     assert_includes last_response.body, '<code>https://github.com/yo/ledger.git</code>'
@@ -275,6 +323,8 @@ class LedgerSettingsTest < Minitest::Test
   private
 
   def page = get('/ledger', {}, 'SCRIPT_NAME' => LEDGER_ROOT)
+
+  def repo_page = get('/ledger/repo', {}, 'SCRIPT_NAME' => LEDGER_ROOT)
 
   def remote_url = Dineritos::DB.first('SELECT remote_url FROM ledgers WHERE id = ?', 'test')['remote_url']
 end

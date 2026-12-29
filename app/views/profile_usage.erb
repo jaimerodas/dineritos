@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <%= head('Uso del modelo') %>
+</head>
+<body>
+  <%= menu %>
+  <main>
+    <h1>Uso del modelo</h1>
+    <%= erb :_usage, layout: false, locals: { person: user } %>
+  </main>
+</body>
+</html>

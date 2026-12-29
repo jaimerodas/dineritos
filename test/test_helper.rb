@@ -63,7 +63,7 @@ module TestHelpers
 
   # The paths outside this ledger: Login's /logout, the pages of Ledgers, Admin,
   # PasskeysPage and ProfilePage, and the dashboard of another ledger (the switcher).
-  OUTSIDE_LEDGERS = %r{\A/(logout|ledgers(/.*)?|admin(/.*)?|passkeys|profile|l/[a-z0-9]+/)?\z}
+  OUTSIDE_LEDGERS = %r{\A/(logout|ledgers(/.*)?|admin(/.*)?|profile(/usage)?|l/[a-z0-9]+/)?\z}
 
   # Each href, action, formaction and src of `html` that starts with / is inside
   # LEDGER_ROOT, except the static files and OUTSIDE_LEDGERS.

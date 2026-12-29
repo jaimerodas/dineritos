@@ -173,7 +173,7 @@ class NavTest < Minitest::Test
   def test_a_broken_account_leaves_the_menu_without_counts
     File.write(File.join(@dir, 'config', 'accounts.yaml'), "AMEX:\n  cutoff_day: fin\n")
 
-    ['/accounts/yaml', '/ledger', '/errors'].each do |path|
+    ['/accounts/yaml', '/errors'].each do |path|
       _, log = capture_io { get path }
 
       assert_equal 200, last_response.status, path
@@ -182,20 +182,29 @@ class NavTest < Minitest::Test
     end
   end
 
-  def test_ledger_menu_marks_the_settings_page
-    get '/ledger', {}, 'dineritos.user' => owner
+  def test_the_menu_leads_to_the_settings
+    get '/'
 
-    assert_includes menu, '<a href="/ledger" aria-current="page">Configuración</a>'
+    assert_includes menu, '<a href="/ledger">Configuración</a>'
+    refute_includes menu, 'Volver'
   end
 
-  # The pages outside the ledger are a click away, on its settings page.
-  def test_settings_lead_to_the_profile_a_new_ledger_and_the_users_for_an_admin
-    get '/ledger', {}, 'dineritos.user' => owner
-    { '/profile' => 'Mi cuenta', '/ledgers/new' => 'Nuevo ledger', '/admin' => 'Usuarios' }.each do |href, label|
-      assert_includes last_response.body, %(<a href="#{href}">#{label}</a>)
-    end
+  # In Configuración its own menu takes the place of the menu of the app.
+  def test_the_settings_have_their_own_menu
+    { '/ledger' => 'General', '/ledger/repo' => 'Repositorio', '/tokens' => 'Conexiones' }.each do |path, name|
+      get path, {}, 'dineritos.user' => owner
 
+      assert_equal ['‹ Volver', 'General', 'Repositorio', 'Conexiones', 'Mi cuenta', 'Uso del modelo', 'Ledgers',
+                    'Usuarios'], menu.scan(%r{<a [^>]*>(.*?)</a>}).flatten, path
+      assert_equal ["#{path}\" aria-current=\"page\">#{name}"],
+                   menu.scan(/<a href="([^"]*" aria-current="page">[^<]*)/).flatten, path
+      assert_includes menu, '<a href="/">‹ Volver</a>', path
+    end
+  end
+
+  def test_only_an_admin_has_the_users_in_the_settings
     get '/ledger', {}, 'dineritos.user' => owner.with(role: 'user')
+
     refute_includes last_response.body, 'href="/admin"'
   end
 

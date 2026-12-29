@@ -35,10 +35,17 @@ class ApiTokensPageTest < Minitest::Test
     assert_ledger_links(last_response.body)
   end
 
-  def test_an_empty_list_says_what_to_do
-    get '/tokens', {}, in_ledger
+  # The section of a scope: its tokens, its steps and the form of a new one.
+  def section(scope) = last_response.body[%r{<section id="#{scope}">.*?</section>}m]
 
-    assert_includes last_response.body, 'Este ledger no tiene tokens'
+  def test_each_use_has_its_section_with_the_steps
+    with_env('APP_URL' => 'https://dineritos.test') { get '/tokens', {}, in_ledger }
+
+    { 'upload' => 'https://dineritos.test/api/upload', 'read' => 'https://dineritos.test/api/mcp',
+      'cfdi' => 'corre <code>bin/cfdi</code>' }.each do |scope, step|
+      assert_includes section(scope), step
+      assert_includes section(scope), %(name="scope" value="#{scope}")
+    end
   end
 
   # The answer to the POST is the only place the raw token ever shows.
@@ -58,25 +65,17 @@ class ApiTokensPageTest < Minitest::Test
     refute_includes last_response.body, raw
   end
 
-  # A token for Claude: the page says where it goes, and the list says what each token opens.
-  def test_a_token_to_read_shows_the_connector_url
-    with_env('APP_URL' => 'https://dineritos.test') { post '/tokens', { name: 'Claude', scope: 'read' }, in_ledger }
+  # The new token and its row are in the section of its scope, with the steps open.
+  def test_a_new_token_is_in_its_section
+    %w[read cfdi].each do |scope|
+      post '/tokens', { name: "Para #{scope}", scope: scope }, in_ledger
 
-    raw = last_response.body[/value="([A-Za-z0-9_-]{43,})"/, 1]
-    assert_equal %w[test read], Tokens.find(raw)
-    assert_includes last_response.body, 'https://dineritos.test/api/mcp'
-    refute_includes last_response.body, '/api/upload'
-    assert_includes last_response.body, '<td data-label="Sirve para">Leer el ledger</td>'
-  end
-
-  def test_a_token_to_send_invoices_shows_the_command
-    with_env('APP_URL' => 'https://dineritos.test') { post '/tokens', { name: 'Laptop', scope: 'cfdi' }, in_ledger }
-
-    raw = last_response.body[/value="([A-Za-z0-9_-]{43,})"/, 1]
-    assert_equal %w[test cfdi], Tokens.find(raw)
-    assert_includes last_response.body, 'corre <code>bin/cfdi</code>'
-    refute_includes last_response.body, '/api/upload'
-    assert_includes last_response.body, '<td data-label="Sirve para">Subir facturas</td>'
+      raw = section(scope)[/id="new-token" value="([A-Za-z0-9_-]{43,})"/, 1]
+      assert_equal ['test', scope], Tokens.find(raw)
+      assert_includes section(scope), "<th scope=\"row\">Para #{scope}</th>"
+      assert_equal 1, last_response.body.scan('<details open>').size
+      assert_includes section(scope), '<details open>'
+    end
   end
 
   def test_create_needs_a_known_scope
@@ -84,6 +83,7 @@ class ApiTokensPageTest < Minitest::Test
       post '/tokens', { name: 'iPhone', scope: scope }, in_ledger
 
       assert_equal 422, last_response.status
+      assert_includes last_response.body, 'class="error"'
     end
     assert_empty Tokens.for_ledger('test')
   end
@@ -92,6 +92,8 @@ class ApiTokensPageTest < Minitest::Test
     post '/tokens', { name: '  ', scope: 'upload' }, in_ledger
 
     assert_equal 422, last_response.status
+    assert_includes last_response.body, '<p class="error" role="alert">Ponle un nombre al token.</p>'
+    assert_includes last_response.body, 'aria-label="Menú"', 'the page, not a bare line'
     assert_empty Tokens.for_ledger('test')
   end
 

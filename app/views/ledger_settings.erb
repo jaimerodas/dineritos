@@ -1,65 +1,44 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <%= head('Configuración del ledger') %>
-  <script src="/reports.js" defer></script>
+  <%= head('General') %>
 </head>
 <body>
   <%= menu %>
   <main>
-    <h1>Configuración del ledger</h1>
-    <% if error %>
-      <p class="error" role="alert"><%= h(error) %></p>
-    <% end %>
+    <h1>General</h1>
+    <%= erb :_messages, layout: false, locals: { notice: notice, error: error } %>
 
-    <form method="post" action="<%= ledger_path('/ledger/name') %>">
-      <label for="name">Nombre</label>
-      <input type="text" id="name" name="name" value="<%= h(ledger.name) %>" maxlength="80" required>
-      <p class="actions"><button type="submit">Guardar</button></p>
+    <form class="short" method="post" action="<%= ledger_path('/ledger/name') %>">
+      <label for="name">Nombre del ledger</label>
+      <div class="row">
+        <input type="text" id="name" name="name" value="<%= h(ledger.name) %>" maxlength="80" required>
+        <button type="submit">Guardar</button>
+      </div>
     </form>
 
-    <form method="post" action="<%= ledger_path('/ledger/main') %>">
-      <label for="main_file">Archivo principal</label>
-      <select id="main_file" name="main_file">
-        <% main_files.each do |file| %>
-          <option value="<%= h(file) %>"<%= ' selected' if file == ledger.main_file %>><%= h(file) %></option>
-        <% end %>
-      </select>
-      <p class="note">El archivo que leen los reportes. Dineritos le agrega un <code>include</code> por cada estado de cuenta.</p>
-      <p class="actions"><button type="submit">Guardar</button></p>
-    </form>
-
-    <form method="post" action="<%= ledger_path('/ledger/rfc') %>">
-      <label for="rfc">RFC</label>
-      <input type="text" id="rfc" name="rfc" value="<%= h(ledger.rfc) %>" maxlength="13" autocapitalize="characters" spellcheck="false">
-      <p class="note">El RFC de la persona de este ledger. <a href="<%= ledger_path('/facturas') %>">Facturas</a> solo acepta los documentos que ese RFC emitió o recibió.</p>
-      <p class="actions"><button type="submit">Guardar</button></p>
-    </form>
-
-    <h2>Remoto</h2>
-    <% if origin %>
-      <p><code><%= h(origin) %></code></p>
-      <p class="note">Cada corrida hace pull al empezar y push al terminar.</p>
-    <% elsif key %>
-      <%= erb :_deploy_key, layout: false, locals: { key: key, url: url, action: ledger_path('/ledger/remote') } %>
+    <h2>Facturas</h2>
+    <% if rfc_fixed? %>
+      <p>RFC: <code><%= h(ledger.rfc) %></code></p>
+      <p class="note"><a href="<%= ledger_path('/facturas') %>">Facturas</a> solo acepta los documentos que este RFC emitió o recibió. Ya no se puede cambiar, porque este ledger tiene facturas.</p>
     <% else %>
-      <p>Este ledger no tiene remoto: sus commits se quedan en el servidor.</p>
-      <form method="post" action="<%= ledger_path('/ledger/key') %>">
-        <p class="actions"><button type="submit">Agregar un remoto</button></p>
+      <form class="short" method="post" action="<%= ledger_path('/ledger/rfc') %>">
+        <label for="rfc">RFC</label>
+        <div class="row">
+          <input type="text" id="rfc" name="rfc" value="<%= h(ledger.rfc) %>" maxlength="13" autocapitalize="characters" spellcheck="false">
+          <button type="submit">Guardar</button>
+        </div>
       </form>
+      <p class="note"><a href="<%= ledger_path('/facturas') %>">Facturas</a> solo acepta los documentos que este RFC emitió o recibió. Con la primera factura, el RFC queda fijo.</p>
     <% end %>
 
-    <h2>Exportar</h2>
-    <p>Los archivos del último commit, en un <code>.tar.gz</code>.</p>
-    <p class="actions"><a class="button" href="<%= ledger_path('/ledger/export') %>">Descargar</a></p>
-
-    <h2>API</h2>
-    <p class="files"><a href="<%= ledger_path('/tokens') %>">Tokens de la API</a></p>
-
-    <h2>Fuera de este ledger</h2>
-    <p class="files"><a href="/profile">Mi cuenta</a></p>
-    <p class="files"><a href="/ledgers/new">Nuevo ledger</a></p>
-    <% if env['dineritos.user']&.admin? %><p class="files"><a href="/admin">Usuarios</a></p><% end %>
+    <h2>Borrar el ledger</h2>
+    <% if ledger.own_pdfs? %>
+      <p>La página siguiente dice qué se borra y qué se queda, y te pide confirmar.</p>
+      <p class="actions"><a class="button" href="/ledgers/<%= ledger.id %>/delete">Borrar el ledger…</a></p>
+    <% else %>
+      <p class="note">Este ledger no se puede borrar desde la app, porque la carpeta de sus PDF también guarda los de los demás ledgers.</p>
+    <% end %>
   </main>
 </body>
 </html>

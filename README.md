@@ -26,6 +26,13 @@ hasta dejar una "D", y otro lo abre. En el teléfono, un botón abajo a la derec
 lo abre. Un disco rojo dice cuántas cosas esperan: estados de cuenta que faltan
 o que hay que revisar, subidas por confirmar y errores del ledger.
 
+Configuración tiene su propio menú, y "‹ Volver" regresa al último ledger que
+abriste. Del ledger: General (el nombre, el RFC y borrarlo), Repositorio (el
+archivo principal, el remoto y la copia para descargar) y Conexiones (los
+Shortcuts de iOS, los agentes por MCP y las facturas del SAT). De tu cuenta: Mi
+cuenta (el nombre, el correo, las llaves de acceso y cerrar las otras sesiones),
+Uso del modelo y Ledgers.
+
 **Dashboard** empieza con lo que está pendiente, y cada cosa lleva a donde se
 resuelve: un estado de cuenta que falta, que hay que revisar o cuyo saldo no
 cuadra, una corrida que falló, un PDF por confirmar, una transferencia sin

@@ -191,7 +191,7 @@ class PartsTest < Minitest::Test
     })
 
     assert_equal({ 'rfc' => 'PEPJ800101AB1', 'recibidos' => '2026-12-04' }, dineritos.latest)
-    assert_includes assert_raises(Dineritos::Error) { dineritos.latest }.message, 'debe ser uno para «Subir facturas»'
+    assert_includes assert_raises(Dineritos::Error) { dineritos.latest }.message, 'debe ser uno de «Facturas del SAT»'
     assert_equal 'Dineritos respondió 500: boom', assert_raises(Dineritos::Error) { dineritos.latest }.message
     assert_equal [[:get, nil]] * 3, calls
   end

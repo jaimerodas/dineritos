@@ -38,7 +38,7 @@ module Dineritos
       # browser offers every passkey that it has for the site.
       def request_options(challenge) = { challenge: challenge, rpId: rp_id, userVerification: 'required' }
 
-      # For navigator.credentials.create on the passkeys page. The user handle is the id
+      # For navigator.credentials.create on Mi cuenta. The user handle is the id
       # of the user, so the authenticator keeps no email in it.
       def creation_options(user, challenge)
         {
@@ -52,18 +52,13 @@ module Dineritos
       end
 
       # Adds the passkey of an answer to create, or raises Error. The id is the primary
-      # key, so nobody can register a passkey that another user has.
-      def register(user, json, pending, now: Time.now)
-        credential = answer(json)
-        check_client(credential, 'webauthn.create', pending, now)
-        check_authenticator(credential)
-        # A password, so OpenSSL never asks for one on the terminal of bin/dev.
-        key = OpenSSL::PKey.read(bytes(credential['publicKey']), '')
-        DB.first('INSERT INTO passkeys (id, user_id, public_key, created_at) VALUES (?, ?, ?, ?) ' \
-                 'ON CONFLICT DO NOTHING RETURNING id', credential['id'], user.id, key.public_to_der, iso(now)) ||
+      # key, so nobody can register a passkey that another user has. An empty name is none.
+      def register(user, json, pending, name: nil, now: Time.now)
+        id, key = new_key(json, pending, now)
+        name = name.to_s.strip[0, 80]
+        DB.first('INSERT INTO passkeys (id, user_id, public_key, created_at, name) VALUES (?, ?, ?, ?, ?) ' \
+                 'ON CONFLICT DO NOTHING RETURNING id', id, user.id, key, iso(now), (name unless name.empty?)) ||
           raise(Error, 'esa llave ya está registrada')
-      rescue OpenSSL::PKey::PKeyError => e
-        raise Error, e.message
       end
 
       # The active user of an answer to get, or raises Error.
@@ -80,9 +75,10 @@ module Dineritos
         raise Error, e.message
       end
 
-      # id, created_at and last_used_at of each passkey of the user, oldest first.
+      # id, name, created_at and last_used_at of each passkey of the user, oldest first.
       def for_user(user_id)
-        DB.execute('SELECT id, created_at, last_used_at FROM passkeys WHERE user_id = ? ORDER BY created_at', user_id)
+        DB.execute('SELECT id, name, created_at, last_used_at FROM passkeys WHERE user_id = ? ORDER BY created_at',
+                   user_id)
       end
 
       # The user in the WHERE, so a person cannot delete the passkey of another.
@@ -99,6 +95,17 @@ module Dineritos
         raise Error, 'id inválido' unless ID.match?(credential['id'].to_s)
 
         credential
+      end
+
+      # The id and the public key, as DER, of an answer to create, after its checks.
+      def new_key(json, pending, now)
+        credential = answer(json)
+        check_client(credential, 'webauthn.create', pending, now)
+        check_authenticator(credential)
+        # A password, so OpenSSL never asks for one on the terminal of bin/dev.
+        [credential['id'], OpenSSL::PKey.read(bytes(credential['publicKey']), '').public_to_der]
+      rescue OpenSSL::PKey::PKeyError => e
+        raise Error, e.message
       end
 
       # clientDataJSON as signed, after its checks: the type, the challenge of the session

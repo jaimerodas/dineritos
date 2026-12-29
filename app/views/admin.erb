@@ -12,12 +12,7 @@
   <%= menu %>
   <main>
     <h1>Usuarios</h1>
-    <% if notice %>
-      <p class="notice" role="status"><%= h(notice) %></p>
-    <% end %>
-    <% if error %>
-      <p class="error" role="alert"><%= h(error) %></p>
-    <% end %>
+    <%= erb :_messages, layout: false, locals: { notice: notice, error: error } %>
 
     <details class="invite"<% if inviting %> open<% end %>>
       <summary class="button">Invitar a alguien</summary>

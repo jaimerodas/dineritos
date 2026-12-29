@@ -6,7 +6,7 @@ require 'rack/builder'
 require_relative '../../app/profile'
 require_relative '../../app/ledgers'
 
-# /profile and the delete of a ledger (/ledgers/<id>/delete), outside any ledger. The
+# /profile, and the list and the delete of a ledger (/ledgers), outside any ledger. The
 # admin owns 'test', the adopted ledger, and 'Casa', a ledger of its own with no remote.
 class ProfileTest < Minitest::Test
   include Rack::Test::Methods
@@ -40,26 +40,67 @@ class ProfileTest < Minitest::Test
     Dineritos::App.inbox = nil
   end
 
-  def test_the_page_lists_the_ledgers_and_offers_the_delete_of_its_own
-    get '/profile'
+  # A ledger with pages is deleted from its settings. One that is not connected has none.
+  def test_the_list_has_the_ledgers_and_the_delete_of_one_that_is_not_connected
+    mine = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
+
+    get '/ledgers'
 
     body = last_response.body
     assert_equal 200, last_response.status
-    assert_includes body, '<a href="/profile" aria-current="page">Mi cuenta</a>'
-    assert_includes body, '<a href="/">Ledgers</a>', 'the way back'
-    assert_includes body, 'admin@example.com'
+    assert_includes body, '<a href="/ledgers" aria-current="page">Ledgers</a>'
     assert_includes body, %(<a href="/l/#{@casa.id}/">Casa</a>)
-    assert_includes body, %(href="/ledgers/#{@casa.id}/delete")
-    refute_includes body, 'href="/ledgers/test/delete"', 'the adopted ledger shares its PDFs'
     assert_includes body, 'sin remoto'
-    assert_includes body, 'href="/passkeys"'
+    assert_equal ["/ledgers/#{mine.id}/delete"], body.scan(%r{href="([^"]*/delete)"}).flatten
+  end
+
+  # The menu goes back to the ledger that the person opened last, and never says its name.
+  def test_volver_goes_to_the_last_ledger
+    env 'rack.session', { 'ledger' => @casa.id }
+    get '/profile'
+
+    assert_includes last_response.body, '<a href="/profile" aria-current="page">Mi cuenta</a>'
+    assert_includes last_response.body, %(<a href="/l/#{@casa.id}/">‹ Volver</a>)
+    assert_includes last_response.body, %(<a href="/l/#{@casa.id}/ledger/repo">Repositorio</a>)
+  end
+
+  # The id in the session can be of a ledger that is gone, or of another person by now.
+  def test_volver_ignores_a_ledger_that_the_person_cannot_open
+    foreign = Dineritos::Ledger.create(owner_id: user('b@example.com').id, name: 'Ajeno')
+    Dineritos::NewLedger.prepare(foreign.repo_dir)
+    ['nope0000', foreign.id].each do |id|
+      env 'rack.session', { 'ledger' => id }
+      get '/profile'
+
+      assert_match(%r{<a href="/l/(test|#{@casa.id})/">‹ Volver</a>}, last_response.body)
+    end
+  end
+
+  def test_a_person_without_a_ledger_has_no_volver
+    env 'dineritos.user', user('nuevo@example.com')
+    get '/profile'
+
+    assert_equal 200, last_response.status
+    refute_includes last_response.body, 'Volver'
+  end
+
+  # The other cookies have the old version, so Login refuses them. This one goes on.
+  def test_closing_the_other_sessions_keeps_this_one
+    session = { 'session_version' => @owner.session_version }
+    post '/profile/sign_out', {}, 'rack.session' => session
+
+    version = Dineritos::Users.find(@owner.id).session_version
+    assert_equal ['/profile', 'notice=signed_out'],
+                 [URI(last_response.location).path, URI(last_response.location).query]
+    assert_equal @owner.session_version + 1, version
+    assert_equal version, last_request.env['rack.session'][:session_version]
   end
 
   def test_the_page_shows_the_month_against_the_cap_and_the_history
     add_usage(@owner, Time.now, 1_250_000, upload: 'a')
     add_usage(@owner, Time.now, 250_000, upload: 'a')
 
-    get '/profile'
+    get '/profile/usage'
 
     assert_includes last_response.body, 'Este mes: 1.50 de 3.00 USD.'
     assert_equal %w[1 1 0 1.50], month_row.scan(%r{<td data-label="[^"]+">([^<]*)</td>}).flatten
@@ -74,40 +115,24 @@ class ProfileTest < Minitest::Test
     Dineritos::App.jobs.work_one
     env 'dineritos.user', beto
 
-    get '/profile'
+    get '/profile/usage'
 
     assert_equal %w[0 0 1 0.00], month_row.scan(%r{<td data-label="[^"]+">([^<]*)</td>}).flatten
   end
 
   def test_the_page_says_so_when_there_is_no_usage
-    get '/profile'
+    get '/profile/usage'
 
     assert_includes last_response.body, 'Todavía no hay llamadas al modelo.'
   end
 
-  # The heading is the person: the name, and the email under it. Without a name, the email.
-  def test_the_heading_is_the_name_or_else_the_email
-    get '/profile'
-
-    assert_includes last_response.body, '<h1>admin@example.com</h1>'
-
+  def test_the_page_has_the_name_and_the_email
     Dineritos::Users.rename(@owner.id, 'Ana')
     env 'dineritos.user', Dineritos::Users.find(@owner.id)
     get '/profile'
 
-    assert_includes last_response.body, '<h1>Ana</h1>'
-    assert_includes last_response.body, '<p class="meta">admin@example.com</p>'
-  end
-
-  # The forms wait behind Editar. An email error opens them again, next to its message.
-  def test_the_forms_wait_behind_editar_and_an_email_error_opens_them
-    get '/profile'
-
-    assert_includes last_response.body, '<details class="profile-edit">'
-
-    get '/profile?error=email'
-
-    assert_includes last_response.body, '<details class="profile-edit" open>'
+    assert_includes last_response.body, 'name="name" value="Ana"'
+    assert_includes last_response.body, 'name="email" value="admin@example.com"'
   end
 
   def test_rename_saves_the_name_and_empty_is_none
@@ -191,7 +216,7 @@ class ProfileTest < Minitest::Test
 
     post "/ledgers/#{@casa.id}/delete", confirm: ' Casa '
 
-    assert_equal [303, '/profile', 'notice=ledger_deleted'],
+    assert_equal [303, '/ledgers', 'notice=ledger_deleted'],
                  [last_response.status, URI(last_response.location).path, URI(last_response.location).query]
     assert_nil Dineritos::Ledger.find(@casa.id)
     refute_path_exists @casa.dir

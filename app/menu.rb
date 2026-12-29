@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'settings_menu'
+
 module Dineritos
   # The menu of each page of a ledger (_menu.erb): a panel at the left on a computer, which
   # shrinks to a thin bar, and a drawer on a phone. Reopens App.
@@ -13,18 +15,23 @@ module Dineritos
       'Documentos' => { 'Cuentas' => %w[/accounts], 'Subidas' => %w[/inbox /upload /jobs],
                         'Archivos' => %w[/files /accounts/yaml] }
     }.freeze
-    SETTINGS = %w[/ledger /tokens].freeze
 
     # The pages with the period of the reports.
     REPORTS = %w[/reports/income /reports/balance /patrimonio /journal].freeze
     # The first view of each report, by the path of its table.
     SUMMARIES = { '/reports/income' => '/reports/income?chart=sankey', '/reports/balance' => '/patrimonio' }.freeze
 
+    helpers SettingsMenu
     helpers do
       def menu
-        foot = menu_ledgers << menu_entry('Configuración', SETTINGS)
-        locals = { ledger: Ledger.current.name, groups: menu_groups, foot: foot }
-        erb(:_menu, layout: false, locals: locals) + erb(:_pending, layout: false)
+        settings = marked(SettingsMenu::LEDGER.values.flatten)
+        bar = settings ? settings_menu(Ledger.current, request.script_name) : app_menu
+        bar + erb(:_pending, layout: false)
+      end
+
+      def app_menu
+        foot = menu_ledgers << ['Configuración', ledger_path('/ledger'), nil, nil]
+        erb :_menu, layout: false, locals: { ledger: Ledger.current.name, groups: menu_groups, foot: foot }
       end
     end
 
@@ -80,11 +87,7 @@ module Dineritos
       end
 
       # The longest prefix wins: /accounts/yaml is of Archivos, not of Cuentas.
-      def menu_mark
-        path = request.path_info
-        prefixes = MENU.values.flat_map(&:values).flatten + SETTINGS
-        prefixes.select { |prefix| path == prefix || path.start_with?("#{prefix}/") }.max_by(&:size)
-      end
+      def menu_mark = marked(MENU.values.flat_map(&:values).flatten)
 
       # The switch between two ledgers or more. An own repo that is not connected yet has no
       # pages, so its link finishes it.

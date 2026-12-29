@@ -69,7 +69,7 @@ aparte con su propio `include`. A Beancount no le importa en qué archivo está
 cada entrada.
 
 La app muestra en cada página el nombre del ledger, que se cambia en
-Configuración. También escribe ese nombre como `option "title"` en el archivo
+Configuración → General. También escribe ese nombre como `option "title"` en el archivo
 principal, para que Fava y las otras herramientas muestren el mismo. La app
 nunca lee esa línea: si la cambias a mano, el próximo cambio de nombre la
 reemplaza.

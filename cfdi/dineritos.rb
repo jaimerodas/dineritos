@@ -4,7 +4,7 @@ require 'json'
 require 'net/http'
 
 module CfdiCli
-  # Dineritos's /api/cfdi, with a token for "Subir facturas": `latest` reads the day of the
+  # Dineritos's /api/cfdi, with a token of "Facturas del SAT": `latest` reads the day of the
   # ledger's latest documents, and `upload` sends one XML. Only XML goes there: nothing of
   # the e.firma is in this class.
   class Dineritos
@@ -29,7 +29,7 @@ module CfdiCli
       code, body = @request.call(:get, nil)
       return JSON.parse(body) if code == 200
 
-      raise Error, code == 401 ? 'El token no abre Dineritos: debe ser uno para «Subir facturas»' : failure(code, body)
+      raise Error, code == 401 ? 'El token no abre Dineritos: debe ser uno de «Facturas del SAT»' : failure(code, body)
     end
 
     # :new, :known or :rejected, with what Dineritos says of the document. The bucket of

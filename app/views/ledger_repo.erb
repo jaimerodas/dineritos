@@ -1,0 +1,49 @@
+<% files = main_files %>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <%= head('Repositorio') %>
+  <script src="/reports.js" defer></script>
+</head>
+<body>
+  <%= menu %>
+  <main>
+    <h1>Repositorio</h1>
+    <%= erb :_messages, layout: false, locals: { notice: notice, error: error } %>
+
+    <h2>Archivo principal</h2>
+    <% if files == [ledger.main_file] %>
+      <p><code><%= h(ledger.main_file) %></code></p>
+    <% else %>
+      <form class="short" method="post" action="<%= ledger_path('/ledger/main') %>">
+        <div class="row">
+          <select name="main_file" aria-label="Archivo principal">
+            <% files.each do |file| %>
+              <option value="<%= h(file) %>"<%= ' selected' if file == ledger.main_file %>><%= h(file) %></option>
+            <% end %>
+          </select>
+          <button type="submit">Guardar</button>
+        </div>
+      </form>
+    <% end %>
+    <p class="note">El archivo que leen los reportes. Dineritos le agrega un <code>include</code> por cada estado de cuenta.</p>
+
+    <h2>Remoto</h2>
+    <% if origin %>
+      <p><code><%= h(origin) %></code></p>
+      <p class="note">Cada corrida hace pull al empezar y push al terminar.</p>
+    <% elsif key %>
+      <%= erb :_deploy_key, layout: false, locals: { key: key, url: url, action: ledger_path('/ledger/remote') } %>
+    <% else %>
+      <p>Este ledger no tiene remoto: sus commits se quedan en el servidor.</p>
+      <form method="post" action="<%= ledger_path('/ledger/key') %>">
+        <p class="actions"><button type="submit">Agregar un remoto</button></p>
+      </form>
+    <% end %>
+
+    <h2>Exportar</h2>
+    <p>Los archivos del último commit, en un <code>.tar.gz</code>. No lleva los PDF ni las facturas.</p>
+    <p class="actions"><a class="button" href="<%= ledger_path('/ledger/export') %>">Descargar</a></p>
+  </main>
+</body>
+</html>

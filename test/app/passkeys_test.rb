@@ -6,7 +6,7 @@ require 'rack/test'
 require 'rack/builder'
 require 'stringio'
 
-# Passkeys through config.ru, as production serves them: the login page, and /passkeys of
+# Passkeys through config.ru, as production serves them: the login page, and /profile of
 # the admin (admin@example.com), who owns the ledger 'test'.
 class PasskeysPageTest < Minitest::Test
   include Rack::Test::Methods
@@ -55,7 +55,7 @@ class PasskeysPageTest < Minitest::Test
 
   def create_passkey
     sign_in_by_link
-    post '/passkeys', credential: @passkey.create(challenge('/passkeys/challenge'))
+    post '/passkeys', credential: @passkey.create(challenge('/passkeys/challenge')), name: ' iPhone de Ana '
   end
 
   def sign_in_with_passkey(passkey = @passkey)
@@ -153,13 +153,53 @@ class PasskeysPageTest < Minitest::Test
 
   def test_the_page_lists_and_deletes_the_passkeys_of_the_user
     create_passkey
-    get '/passkeys'
+    get '/profile'
 
     assert_includes last_response.body, %(value="#{@passkey.id}")
+    assert_includes last_response.body, '<th scope="row">iPhone de Ana</th>'
 
     post '/passkeys/delete', id: @passkey.id
 
     assert_empty ids(@admin)
+  end
+
+  # The passkeys from before the names have none.
+  def test_a_passkey_without_a_name_says_so
+    create_passkey
+    Dineritos::DB.execute('UPDATE passkeys SET name = NULL')
+
+    get '/profile'
+
+    assert_includes last_response.body, '<th scope="row">Sin nombre</th>'
+  end
+
+  # Through Login: the phone that was lost is out, and this browser stays in.
+  def test_closing_the_other_sessions_signs_them_out
+    sign_in_by_link
+    with_session(:phone) do
+      sign_in_by_link
+      get '/profile'
+      assert_equal 200, last_response.status
+    end
+
+    post '/profile/sign_out'
+    follow_redirect!
+
+    assert_includes last_response.body, 'Se cerraron tus otras sesiones.'
+    with_session(:phone) { assert_signed_out }
+  end
+
+  # LedgerScope keeps the last ledger in the cookie, for "Volver".
+  def test_volver_leads_to_the_ledger_that_was_open
+    sign_in_by_link
+    other = Dineritos::Ledger.create(owner_id: @admin.id, name: 'Casa')
+    Dineritos::NewLedger.prepare(other.repo_dir)
+    ['test', other.id].each do |id|
+      get "/l/#{id}/ledger"
+      get '/profile'
+
+      assert_includes last_response.body, %(<a href="/l/#{id}/">‹ Volver</a>)
+    end
   end
 
   def test_a_person_cannot_delete_the_passkey_of_another

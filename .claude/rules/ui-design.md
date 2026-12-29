@@ -18,6 +18,7 @@ paths:
 - Color stands for a thing in the two Resumen charts only (Patrimonio and the Sankey). The blue of the income (`--income`) is not in the palette, so a change of palette leaves it alone.
 - Color is never the only signal. A status is a glyph and a word (`.status.<name>`): ● done, ○ pending or queued, ◐ running, ▲ missing or to do, ■ failed.
 - An empty page says what to do next.
+- A button that takes something away and cannot be undone asks once more: a `<details class="ask">`, or a page of its own for a ledger or a person.
 - IBM Plex Sans for text, at 400 to 700. IBM Plex Mono for Beancount, dates and amounts.
 - A mark is a text glyph. The exceptions are three inline SVG icons: the two of the menu's button, and `App::PENDING_ICON`. A button of one icon has its name in `aria-label` and in `title`.
 - A segmented control (`.toggle`) shows the views of one thing.
@@ -31,6 +32,7 @@ The name of the page, its views as tabs, and one thing at the right: a plain but
 - 84rem and up: always open. 60rem to 84rem: shrinks to a bar of 4rem, and `localStorage` remembers it. Under 60rem: no bar, but a floating button that opens a drawer.
 - `menu.js` runs in the `<head>` with no `defer`, so a page never paints the wrong state first.
 - A page deeper than the menu marks the entry with the longest prefix in `App::MENU`.
+- The settings have their own menu (`SettingsMenu`, in `ledgers-admin.md`), with no counts.
 - Hide a count with `visibility: hidden`, because a transparent one still takes clicks. Its style follows the class of `<html>`, not `aria-expanded`, which is set after the first paint.
 - The red counts are `Dashboard#to_do` and the errors. When an account or a statement is broken, the menu shows no counts (`waiting_counts`), because it is also on the page that repairs it.
 

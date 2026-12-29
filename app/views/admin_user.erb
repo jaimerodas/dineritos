@@ -10,12 +10,7 @@
   <main>
     <h1><%= h(person.name || person.email) %></h1>
     <p class="meta"><% if person.name %><%= h(person.email) %> · <% end %><span class="status <%= glyph %>"><%= word %></span></p>
-    <% if notice %>
-      <p class="notice" role="status"><%= h(notice) %></p>
-    <% end %>
-    <% if error %>
-      <p class="error" role="alert"><%= h(error) %></p>
-    <% end %>
+    <%= erb :_messages, layout: false, locals: { notice: notice, error: error } %>
 
     <div class="actions">
       <% Dineritos::Admin::ACTIONS[person.status].each do |action, label| %>

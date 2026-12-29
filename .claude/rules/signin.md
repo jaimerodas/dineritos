@@ -9,7 +9,7 @@ paths:
   - "lib/postmark.rb"
   - "public/passkeys.js"
   - "app/views/login.erb"
-  - "app/views/passkeys.erb"
+  - "app/views/profile.erb"
   - "bin/signin-link"
   - "db/*.sql"
   - "test/signin_test.rb"
@@ -41,7 +41,7 @@ paths:
 
 ## Passkeys (`lib/passkeys.rb`, `public/passkeys.js`)
 
-- A person enters the first time with the link, and then makes a passkey at `/passkeys`.
+- A person enters the first time with the link, and then makes a passkey in Mi cuenta (`/profile`). A passkey from before the names has none.
 - The options come from `POST /login/challenge`, never in the page. The challenge waits in the session for 5 minutes, and the first answer removes it.
 - A browser allows one request at a time, so each request aborts the one before it.
 - The site is the host of `APP_URL`. A new domain makes every passkey useless.

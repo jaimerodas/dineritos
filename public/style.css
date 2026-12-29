@@ -155,8 +155,11 @@ aside.held { position: sticky; top: 0; z-index: 1; }
 .held .ask[open] summary { display: none; }
 .held button { min-height: 2.25rem; padding-inline: 0.75rem; font-size: 0.9375rem; }
 
-/* Mi cuenta: the name and the email forms, under Editar, as wide as a form needs. */
-.profile-edit form { max-width: 32rem; }
+/* Configuración: a form of one field, as wide as it needs. */
+form.short { max-width: 32rem; }
+/* A button in a table that asks once more. */
+td .ask { margin: 0; }
+td .ask form { margin-top: 0.5rem; }
 
 /* Status: a glyph and a word, so color is never the only signal.
    recibido / ok ●   pendiente / queued ○   running ◐   falta ▲   falló ■ */
@@ -818,7 +821,7 @@ label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 0.5
 /* A form on one line: the fields share the width and the button ends the line. Each wraps when there is no room. */
 .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
 .row > :not(button) { flex: 1 1 12rem; }
-.row input { width: 100%; min-height: 2.75rem; box-sizing: border-box; }
+.row :is(input, select) { width: 100%; min-height: 2.75rem; box-sizing: border-box; }
 input:not([type="checkbox"]), select, textarea {
   font: inherit;
   color: inherit;

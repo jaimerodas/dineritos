@@ -3,49 +3,82 @@
 <head>
   <%= head('Mi cuenta') %>
   <script src="/reports.js" defer></script>
+  <script src="/passkeys.js" defer></script>
 </head>
 <body>
   <%= menu %>
   <main>
-    <h1><%= h(user.name || user.email) %></h1>
-    <% if user.name %><p class="meta"><%= h(user.email) %></p><% end %>
-    <% if notice %>
-      <p class="notice" role="status"><%= h(notice) %></p>
-    <% end %>
-    <% if error %>
-      <p class="error" role="alert"><%= h(error) %></p>
-    <% end %>
+    <h1>Mi cuenta</h1>
+    <%= erb :_messages, layout: false, locals: { notice: notice, error: error } %>
 
-    <%# Every error of this page is about the email. %>
-    <details class="profile-edit"<% if error %> open<% end %>>
-      <summary class="button">Editar</summary>
-      <form method="post" action="/profile/name">
-        <label for="name">Nombre</label>
-        <div class="row">
-          <input type="text" id="name" name="name" value="<%= h(user.name) %>" maxlength="80" autocomplete="name">
-          <button type="submit">Guardar</button>
-        </div>
-      </form>
-      <form method="post" action="/profile/email">
-        <label for="email">Correo nuevo</label>
-        <div class="row">
-          <input type="email" id="email" name="email" autocomplete="email" required>
-          <button type="submit" data-busy="Mandando…">Mandar enlace</button>
-        </div>
-        <p class="note">Tu correo cambia cuando entras con el enlace que te llega.</p>
-      </form>
-    </details>
-
-    <h2>Ledgers</h2>
-    <%= erb :_person_ledgers, layout: false, locals: { ledgers: Dineritos::Ledger.owned_by(user.id) } %>
-    <p class="actions"><a class="button" href="/ledgers/new">Nuevo ledger</a></p>
-
-    <h2>Uso del modelo</h2>
-    <%= erb :_usage, layout: false, locals: { person: user } %>
+    <form class="short" method="post" action="/profile/name">
+      <label for="name">Nombre</label>
+      <div class="row">
+        <input type="text" id="name" name="name" value="<%= h(user.name) %>" maxlength="80" autocomplete="name">
+        <button type="submit">Guardar</button>
+      </div>
+    </form>
+    <form class="short" method="post" action="/profile/email">
+      <label for="email">Correo</label>
+      <div class="row">
+        <input type="email" id="email" name="email" value="<%= h(user.email) %>" autocomplete="email" required>
+        <button type="submit" data-busy="Mandando…">Mandar enlace</button>
+      </div>
+      <p class="note">Para cambiarlo, escribe el nuevo. Cambia cuando entras con el enlace que llega ahí.</p>
+    </form>
 
     <h2>Llaves de acceso</h2>
-    <p>Entra con Face ID, Touch ID o el PIN de tu dispositivo, sin esperar un correo.</p>
-    <p class="files"><a href="/passkeys">Llaves de acceso</a></p>
+    <p>Entra con Face ID, Touch ID o el PIN de tu dispositivo, sin esperar un correo. El enlace por correo sigue funcionando.</p>
+    <% unless passkeys.empty? %>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Llave</th>
+              <th>Creada</th>
+              <th>Último uso</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% passkeys.each do |passkey| %>
+              <% created = local_time(passkey['created_at']) %>
+              <tr>
+                <th scope="row"><%= h(passkey['name'] || 'Sin nombre') %></th>
+                <td class="date" data-label="Creada"><%= h(created) %></td>
+                <td class="date" data-label="Último uso"><%= passkey['last_used_at'] ? h(local_time(passkey['last_used_at'])) : 'nunca' %></td>
+                <td>
+                  <details class="ask">
+                    <summary class="button" aria-label="Borrar la llave <%= h(passkey['name'] || "creada el #{created}") %>">Borrar…</summary>
+                    <form method="post" action="/passkeys/delete">
+                      <input type="hidden" name="id" value="<%= h(passkey['id']) %>">
+                      Ya no podrás entrar con ella. <button type="submit">Sí, borrar</button>
+                    </form>
+                  </details>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <%# public/passkeys.js asks the browser for a new passkey, puts the answer in credential
+        and posts the form. A cancelled prompt posts null, and the page says so. %>
+    <form class="short" method="post" action="/passkeys" id="passkey-create" data-options="/passkeys/challenge">
+      <input type="hidden" name="credential">
+      <label for="passkey-name">Llave nueva</label>
+      <div class="row">
+        <input type="text" id="passkey-name" name="name" maxlength="80" placeholder="Un nombre, como iPhone de Ana" required>
+        <button type="submit" class="primary">Crear llave</button>
+      </div>
+    </form>
+
+    <h2>Sesiones</h2>
+    <p>¿Perdiste un dispositivo? Cierra la sesión en todos los demás: aquí sigues dentro. Después borra su llave de acceso<% if (ledger = last_ledger) %> y revoca su token en <a href="/l/<%= ledger.id %>/tokens">Conexiones</a><% end %>.</p>
+    <form method="post" action="/profile/sign_out">
+      <p class="actions"><button type="submit">Cerrar las otras sesiones</button></p>
+    </form>
   </main>
 </body>
 </html>

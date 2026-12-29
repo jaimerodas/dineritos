@@ -12,8 +12,8 @@ module Dineritos
   # of the database opens nothing. The rows come back as
   # hashes: token_sha256 (the id for revoking), name, scope and last_used_at.
   module ApiTokens
-    # Each scope and its name on /tokens.
-    SCOPES = { 'upload' => 'Subir estados de cuenta', 'read' => 'Leer el ledger', 'cfdi' => 'Subir facturas' }.freeze
+    # Each scope and the section of Conexiones that makes its tokens.
+    SCOPES = { 'upload' => 'Shortcuts de iOS', 'read' => 'MCP', 'cfdi' => 'Facturas del SAT' }.freeze
 
     class << self
       # The raw token. The caller shows it once; nothing keeps it.

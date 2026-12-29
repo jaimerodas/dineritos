@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 module Dineritos
-  # /ledger: the settings of the current ledger. Its name, its remote, and an export.
-  # A ledger with an origin never gets a deploy key here: its pulls already work, and a
-  # new key would replace the one that its remote trusts.
+  # /ledger, "General": the name of the current ledger, its RFC and the way to its delete.
   class App
+    LEDGER_NOTICES = { 'name' => 'Nombre guardado.', 'rfc' => 'RFC guardado.', 'main' => 'Archivo principal guardado.',
+                       'remote' => 'Remoto conectado.' }.freeze
+
     get('/ledger') { ledger_settings_page }
 
     post '/ledger/name' do
@@ -12,81 +13,36 @@ module Dineritos
       halt 422, ledger_settings_page(error: 'Falta el nombre del ledger.') if name.empty?
 
       save_ledger(name: name)
-    end
-
-    # The app appends to the main file, so it is one of the files that the page lists.
-    post '/ledger/main' do
-      main = params[:main_file].to_s
-      unless main_files.include?(main)
-        halt 422, ledger_settings_page(error: 'El archivo principal es un .beancount en la raíz del ledger.')
-      end
-
-      save_ledger(main_file: main)
+      redirect '/ledger?notice=name', 303
+    rescue LedgerRepo::Error => e
+      status 502
+      ledger_settings_page(error: not_pushed(e))
     end
 
     # Whose tax documents the ledger takes (Cfdis). Each document keeps the side that the RFC
     # had in it, so the RFC stays once the ledger has documents.
     post '/ledger/rfc' do
       rfc = params[:rfc].to_s.strip.upcase
-      unless Cfdis.years(Ledger.current.id).empty?
+      if rfc_fixed?
         halt 422, ledger_settings_page(error: 'Este ledger ya tiene facturas de su RFC: no se puede cambiar.')
       end
 
       Ledger.update(Ledger.current.id, rfc: (rfc unless rfc.empty?))
-      redirect '/ledger', 303
+      redirect '/ledger?notice=rfc', 303
     rescue ArgumentError
       status 422
       ledger_settings_page(error: "#{rfc} no es un RFC.")
     end
 
-    # The first step of a remote: the key, which the page then shows with the URL form.
-    post '/ledger/key' do
-      Ledger.lock do
-        halt 409, 'Este ledger ya tiene un remoto.' if self.class.repo.origin
-        LedgerRepo.keygen(Ledger.current.deploy_key) unless File.exist?(Ledger.current.deploy_key)
-      end
-      redirect '/ledger', 303
-    end
+    helpers do
+      def rfc_fixed? = Cfdis.years(Ledger.current.id).any?
 
-    # Without the key, ssh would push with whatever key it finds.
-    post '/ledger/remote' do
-      url = params[:url].to_s.strip
-      Ledger.lock do
-        halt 409, 'Este ledger ya tiene un remoto.' if self.class.repo.origin
-        halt 409, 'Falta la llave del ledger.' unless File.exist?(Ledger.current.deploy_key)
-        self.class.repo.add_remote(url)
-        Ledger.update(Ledger.current.id, remote_url: url)
-      end
-      redirect '/ledger', 303
-    rescue LedgerRepo::Error => e
-      status 422
-      ledger_settings_page(url: url, error: e.message)
-    end
-
-    # The name of the file keeps to ASCII letters, numbers, dots and dashes: Ñoño is Nono.
-    # ponytail: the archive is built in memory, which a ledger of text files allows; stream
-    # it if a ledger ever holds large files.
-    get '/ledger/export' do
-      name = Ledger.current.name.unicode_normalize(:nfkd).gsub(/\p{Mn}/, '').gsub(/[^\w.-]+/, '-')
-      content_type 'application/gzip'
-      attachment "#{name}.tar.gz"
-      Ledger.lock { self.class.repo.archive }
+      def not_pushed(error) = "Guardado en el servidor, pero no se pudo subir: #{error.message}"
     end
 
     helpers do
-      # The choices for the main file: the .beancount files at the root of the ledger.
-      def main_files
-        dir = Config.ledger_dir
-        Dir.glob('*.beancount', base: dir).select { |file| File.file?(File.join(dir, file)) }
-      end
-
-      # The origin without the user and password that an HTTPS URL can carry. The key and
-      # the URL form show only while there is no origin and the key exists.
-      def ledger_settings_page(url: nil, error: nil)
-        ledger = Ledger.current
-        origin = self.class.repo.origin&.sub(%r{//[^/@]*@}, '//')
-        key = File.read("#{ledger.deploy_key}.pub").chomp if !origin && File.exist?(ledger.deploy_key)
-        erb :ledger_settings, locals: { ledger: ledger, origin: origin, key: key, url: url, error: error }
+      def ledger_settings_page(error: nil)
+        erb :ledger_settings, locals: { ledger: Ledger.current, notice: LEDGER_NOTICES[params['notice']], error: error }
       end
     end
 
@@ -98,10 +54,6 @@ module Dineritos
         Ledger.update(Ledger.current.id, **fields)
         Ledger.current = Ledger.find(Ledger.current.id)
         commit_title
-        redirect '/ledger', 303
-      rescue LedgerRepo::Error => e
-        status 502
-        ledger_settings_page(error: "Guardado en el servidor, pero no se pudo subir: #{e.message}")
       end
 
       def commit_title

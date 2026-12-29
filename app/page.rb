@@ -2,28 +2,33 @@
 
 require 'sinatra/base'
 require_relative 'ledger_scope'
+require_relative 'settings_menu'
 
 module Dineritos
   # The pages outside any ledger: Ledgers (/ and /ledgers/…), Admin (/admin/…),
   # PasskeysPage (/passkeys…) and ProfilePage (/profile…). Each is a middleware between
   # Login and LedgerScope, and passes every other path down. They have no current ledger,
   # so they must not read one: a page here names its ledger by id and checks its owner.
-  # Their menu has no ledger in it. Login has already put the user in env.
+  # Their menu leads back to the ledger that the person opened last. Login has already put
+  # the user in env.
   class Page < Sinatra::Base
     set :views, App.views
 
     BUSY = 'Hay una corrida o una clasificación en curso. Espera a que termine y vuelve a intentarlo.'
     BUCKET_FAILED = 'No se pudieron borrar los PDF del bucket. Prueba otra vez.'
 
-    helpers LocalTime
+    helpers LocalTime, SettingsMenu
     helpers do
-      # Ledgers is the way back: / opens the one ledger, or lists them.
       def menu
-        path = request.path_info
-        entries = [['Ledgers', '/', ('page' if path == '/' || path.start_with?('/ledgers')), nil],
-                   ['Mi cuenta', '/profile', ('page' if %w[/profile /passkeys].include?(path)), nil]]
-        entries << ['Usuarios', '/admin', ('page' if path.start_with?('/admin')), nil] if user.admin?
-        erb :_menu, layout: false, locals: { ledger: nil, groups: [[nil, entries]], foot: [] }
+        ledger = last_ledger
+        settings_menu(ledger, ledger && "/l/#{ledger.id}")
+      end
+
+      # LedgerScope keeps the id in the session. The ledger can be gone since then, and a new
+      # session has none: then it is the first one that opens, or nil.
+      def last_ledger
+        ledgers = Ledger.owned_by(user.id).select { connected?(it) }
+        ledgers.find { it.id == session['ledger'] } || ledgers.first
       end
     end
 

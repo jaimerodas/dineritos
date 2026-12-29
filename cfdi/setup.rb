@@ -84,7 +84,7 @@ module CfdiCli
 
     def ask_token(settings, efirma)
       @ui.heading('3 de 4 · El token de Dineritos')
-      @ui.note("Créalo en #{settings.url}/tokens, para «Subir facturas».")
+      @ui.note("Créalo en #{settings.url}/tokens, en «Facturas del SAT».")
       if @in_one_password && @ui.yes?('¿Lo guardaste en 1Password?') then picker.pick(settings, Picker::TOKEN)
       else settings.token = @ui.secret('Pega el token')
       end

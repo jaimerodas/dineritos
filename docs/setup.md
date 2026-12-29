@@ -192,8 +192,8 @@ ejemplo la app de tu banco. El PDF espera en Subidas hasta que lo
 confirmas, salvo el estado de cuenta que la cuenta espera (ver
 [Sin confirmar](#sin-confirmar)).
 
-1. En la app, abre el ledger, luego "Configuración" → "Tokens de la API", y crea
-   un token que sirve para "Subir estados de cuenta". La página muestra el token una sola vez: cópialo.
+1. En la app, abre el ledger, luego "Configuración" → "Conexiones", y crea un
+   token en "Shortcuts de iOS". La página muestra el token una sola vez: cópialo.
 2. En la app Atajos, crea un atajo que recibe PDF de la hoja de compartir.
    Para cada PDF, el atajo hace este request con la acción "Obtener
    contenido de URL" (Get Contents of URL):
@@ -273,8 +273,7 @@ cuánto pagaste de intereses, cuánto vale lo que tienes. La app es un servidor
 MCP en `/api/mcp`, y Claude lo usa como un conector personalizado. Claude solo
 lee: ninguna herramienta cambia el ledger.
 
-1. En "Tokens de la API", crea un token que sirve para "Leer el ledger", y
-   cópialo.
+1. En "Configuración" → "Conexiones", crea un token en "MCP", y cópialo.
 2. En Claude, agrega un conector personalizado con la URL
    `https://<tu host>/api/mcp`. Elige entrar con una clave de API, pega el
    token y mándalo como `Authorization: Bearer`.
@@ -312,10 +311,10 @@ llegan los XML.
 
 ### Antes de empezar
 
-1. En Configuración, escribe tu RFC. El ledger solo acepta los documentos que
+1. En Configuración → General, escribe tu RFC. El ledger solo acepta los documentos que
    ese RFC emitió o recibió. Con facturas guardadas, el RFC ya no se puede
    cambiar.
-2. En "Tokens de la API", crea un token que sirve para "Subir facturas". Ese
+2. En "Configuración" → "Conexiones", crea un token en "Facturas del SAT". Ese
    token sube facturas y lee una sola cosa: la fecha de tu última factura. No
    sube estados de cuenta.
 3. Ten Ruby 3.2 o más nuevo. `bin/cfdi` no usa gemas.

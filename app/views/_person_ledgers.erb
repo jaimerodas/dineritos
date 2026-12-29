@@ -1,6 +1,7 @@
-<%# The ledgers of one person, with their remote and the link to delete each one. The owner
-    gets a link that opens each ledger. The adopted ledger has no delete: its PDFs share a
-    prefix with every other ledger. %>
+<%# The ledgers of one person, with their remote. The owner gets a link that opens each ledger, and
+    deletes it from its settings: only a ledger with no pages yet has the delete here. The admin
+    gets it for the ledgers of another person. The adopted ledger has none: its PDFs share a prefix
+    with every other ledger. %>
 <% if ledgers.empty? %>
   <p>No hay ledgers.</p>
 <% else %>
@@ -19,7 +20,7 @@
           <tr>
             <th scope="row"><% if ledger.owner_id != user.id %><%= h(ledger.name) %><% elsif connected?(ledger) %><a href="/l/<%= ledger.id %>/"><%= h(ledger.name) %></a><% else %><a href="/ledgers/<%= ledger.id %>/connect"><%= h(ledger.name) %></a><% end %></th>
             <td data-label="Remoto"><% if !connected?(ledger) %><span class="status missing">sin conectar</span><% elsif url %><code><%= h(url) %></code><% else %>sin remoto<% end %></td>
-            <td><% if ledger.own_pdfs? %><a class="button" href="/ledgers/<%= ledger.id %>/delete">Borrar…</a><% end %></td>
+            <td><% if ledger.own_pdfs? && !(ledger.owner_id == user.id && connected?(ledger)) %><a class="button" href="/ledgers/<%= ledger.id %>/delete">Borrar…</a><% end %></td>
           </tr>
         <% end %>
       </tbody>

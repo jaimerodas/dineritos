@@ -42,6 +42,7 @@ module Dineritos
       # An own repo that is not cloned yet has no pages: its connect page finishes it.
       return redirect(env, "/ledgers/#{id}/connect") unless File.directory?(ledger.repo_dir)
 
+      env['rack.session']['ledger'] = id if env['rack.session'] # for "Volver" (Page#last_ledger)
       env = env.merge('SCRIPT_NAME' => "#{env['SCRIPT_NAME']}/l/#{id}", 'PATH_INFO' => rest || '/')
       Ledger.with(ledger) { @app.call(env) }
     end

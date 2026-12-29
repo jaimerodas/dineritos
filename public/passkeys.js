@@ -1,6 +1,6 @@
 // Passkeys (WebAuthn). lib/passkeys.rb makes the options and checks each answer. This file
 // only turns base64url into bytes and back, and posts the answer in a form: form#passkey-signin
-// on the login page, form#passkey-create on /passkeys. data-options is the URL of the options.
+// on the login page, form#passkey-create on /profile. data-options is the URL of the options.
 
 const toBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const toText = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer ?? [])))

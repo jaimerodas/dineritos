@@ -3,7 +3,7 @@
 require_relative 'page'
 
 module Dineritos
-  # / and /ledgers/…: the user's ledgers, a new one, and the delete of one. A new ledger is
+  # /, /ledgers and /ledgers/…: the user's ledgers, a new one, and the delete of one. A new ledger is
   # the template in a repo of its own, or the person's own repo: a deploy key first, then a
   # clone over SSH. The ledger of a /ledgers/<id>/ path belongs to the user, or the answer
   # is a 404. Only the delete lets the admin act on the ledger of another user.
@@ -17,8 +17,11 @@ module Dineritos
       return new_ledger_page if ledgers.empty?
 
       redirect "/l/#{ledgers.first.id}/" if ledgers.one? && connected?(ledgers.first)
-      erb :ledgers, locals: { ledgers: ledgers }
+      ledgers_page(ledgers)
     end
+
+    # The list, also with one ledger, which / opens.
+    get('/ledgers') { ledgers_page(Ledger.owned_by(user.id)) }
 
     get('/ledgers/new') { new_ledger_page }
 
@@ -60,12 +63,16 @@ module Dineritos
       halt 409, delete_page(ledger, error: BUSY) if busy?(ledger)
 
       destroy_ledger(ledger)
-      redirect "#{owner_page(ledger)}?notice=ledger_deleted", 303
+      redirect "#{mine?(ledger) ? '/ledgers' : person_page(ledger)}?notice=ledger_deleted", 303
     rescue S3::Error => e
       halt 502, delete_page(ledger, error: "#{BUCKET_FAILED} (#{e.message})")
     end
 
     helpers do
+      def ledgers_page(ledgers)
+        erb :ledgers, locals: { ledgers: ledgers, notice: ('Ledger borrado.' if params['notice'] == 'ledger_deleted') }
+      end
+
       def new_ledger_page(error: nil) = erb(:ledgers_new, locals: { error: error })
 
       # The page makes the deploy key the first time that it shows it.
@@ -112,11 +119,20 @@ module Dineritos
 
     def delete_page(ledger, error: nil)
       erb :delete, locals: { title: "Borrar el ledger #{ledger.name}", ledgers: [ledger], person: nil,
-                             word: ledger.name, back: owner_page(ledger), error: error }
+                             word: ledger.name, back: delete_back(ledger), error: error }
     end
 
-    # Mi cuenta for the owner, the owner's page in Usuarios for the admin.
-    def owner_page(ledger) = ledger.owner_id == user.id ? '/profile' : "/admin/users/#{ledger.owner_id}"
+    # The page with the delete button: the settings of the ledger, or the list when it has no
+    # pages yet, or the owner's page in Usuarios for the admin.
+    def delete_back(ledger)
+      return person_page(ledger) unless mine?(ledger)
+
+      connected?(ledger) ? "/l/#{ledger.id}/ledger" : '/ledgers'
+    end
+
+    def mine?(ledger) = ledger.owner_id == user.id
+
+    def person_page(ledger) = "/admin/users/#{ledger.owner_id}"
 
     # A ledger of the user, or of anyone for the admin. The adopted ledger shares its PDF
     # prefix with every other ledger, so the app never deletes it: it gets the 404 too.
