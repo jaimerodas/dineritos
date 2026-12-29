@@ -27,7 +27,7 @@ class ProfileTest < Minitest::Test
     env 'dineritos.user', @owner
     @casa = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Casa')
     Dineritos::NewLedger.prepare(@casa.repo_dir)
-    @pdfs = Dineritos::LocalPdfs.new(File.join(dir, '..', 'bucket'))
+    @pdfs = Dineritos::LocalPdfs.new(File.join(ENV.fetch('DATA_DIR'), 'bucket'))
     Dineritos::App.s3 = @pdfs
     Dineritos::App.jobs = Dineritos::Jobs.new(log_path: File.join(dir, '..', 'jobs.jsonl'))
     Dineritos::App.inbox = Dineritos::Inbox.new(File.join(dir, '..', 'incoming'))
@@ -265,24 +265,33 @@ class ProfileTest < Minitest::Test
     assert Dineritos::Ledger.find(@casa.id)
   end
 
-  # The same answer as an unknown id, for the ledger of another user (the admin aside) and,
-  # for everyone, the adopted ledger.
-  def test_another_users_ledger_and_the_adopted_ledger_are_the_404_of_an_unknown_id
+  # The first ledger, whose files share the prefix frijolero with the other ledgers.
+  def test_the_owner_deletes_the_adopted_ledger
+    put_pdf(@casa)
+
+    get '/ledgers/test/delete'
+    assert_equal 200, last_response.status
+    post '/ledgers/test/delete', confirm: 'Prueba'
+
+    assert_equal '/ledgers', URI(last_response.location).path
+    assert_nil Dineritos::Ledger.find('test')
+    assert_equal 1, @pdfs.list("#{@casa.pdf_prefix}/accounts/AMEX/").size
+  end
+
+  # The same answer as an unknown id, for the ledger of another user (the admin aside).
+  def test_another_users_ledger_is_the_404_of_an_unknown_id
     foreign = Dineritos::Ledger.create(owner_id: user('b@example.com').id, name: 'Ajeno')
     get '/ledgers/nope0000/delete'
     unknown = [last_response.status, last_response.body]
 
-    [[user('c@example.com'), foreign.id, 'Ajeno'], [@owner, 'test', 'Prueba']].each do |actor, id, name|
-      env 'dineritos.user', actor
-      %i[get post].each do |method|
-        send(method, "/ledgers/#{id}/delete", confirm: name)
+    env 'dineritos.user', user('c@example.com')
+    %i[get post].each do |method|
+      send(method, "/ledgers/#{foreign.id}/delete", confirm: 'Ajeno')
 
-        assert_equal unknown, [last_response.status, last_response.body], "#{method} #{id}"
-      end
+      assert_equal unknown, [last_response.status, last_response.body], method
     end
     assert_equal 404, unknown.first
     assert Dineritos::Ledger.find(foreign.id)
-    assert Dineritos::Ledger.find('test')
   end
 
   # The admin deletes the ledger of another user from that user's page, and goes back there.

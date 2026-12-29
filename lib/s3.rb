@@ -30,6 +30,7 @@ module Dineritos
     ALGORITHM = 'AWS4-HMAC-SHA256'
     SERVICE = 's3'
     UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD'
+    XMLNS = 'xmlns="http://s3.amazonaws.com/doc/2006-03-01/"'
     # RFC 3986 unreserved characters stay literal; everything else is percent-encoded.
     RESERVED = /[^A-Za-z0-9\-_.~]/
 
@@ -63,8 +64,10 @@ module Dineritos
         request_and_raise(Net::HTTP::Get.new(uri, headers), uri, 'GET').body
       end
 
-      def delete(uri, headers)
-        request_and_raise(Net::HTTP::Delete.new(uri, headers), uri, 'DELETE')
+      def post(uri, body, headers)
+        request = Net::HTTP::Post.new(uri, headers)
+        request.body = body
+        request_and_raise(request, uri, 'POST').body.to_s
       end
 
       private
@@ -140,12 +143,16 @@ module Dineritos
       ListParser.parse(transport.get(URI("https://#{host}#{bucket_path}?#{query}"), headers))
     end
 
-    # DELETE each object under `prefix`. list reads one page, so this lists again until
-    # nothing is left. On a versioned bucket (a B2 bucket always is), a DELETE only hides
-    # the object: a lifecycle rule of the bucket deletes it later.
+    # Deletes each object under `prefix`. list reads one page, so this lists again until
+    # nothing is left. On a versioned bucket (a B2 bucket always is), a delete only hides
+    # the object: a lifecycle rule of the bucket deletes it later. A page that comes back
+    # whole raises, because the loop would never end.
     def delete_prefix(prefix)
-      until (objects = list(prefix)).empty?
-        objects.each { |object| delete(object[:key]) }
+      deleted = nil
+      until (keys = list(prefix).map { it[:key] }).empty?
+        raise Error, "S3 DELETE failed: #{keys.first} sigue ahí" if keys == deleted
+
+        delete(deleted = keys)
       end
     end
 
@@ -161,11 +168,23 @@ module Dineritos
 
     private
 
-    def delete(key)
-      host, uri_path = host_and_path(key)
-      headers = { 'host' => host, 'x-amz-content-sha256' => hex(''), 'x-amz-date' => amz_date }
-      headers['authorization'] = authorization('DELETE', uri_path, '', headers)
-      transport.delete(URI("https://#{host}#{uri_path}"), headers)
+    # One request for up to 1000 keys, a page of list: the ledger of the user has thousands of
+    # XML, and a request for each one outlives the time limit of the proxy. The answer is a 200
+    # also when some key failed, and names each one that did.
+    def delete(keys)
+      objects = keys.map { |key| "<Object><Key>#{CGI.escapeHTML(key)}</Key></Object>" }
+      answer = post_delete("<Delete #{XMLNS}><Quiet>true</Quiet>#{objects.join}</Delete>")
+      failed = answer[%r{<Error>.*?</Error>}m]
+      raise Error, "S3 DELETE failed: #{failed}" if failed
+    end
+
+    def post_delete(body)
+      host, bucket_path = bucket_host_and_path
+      query = 'delete='
+      headers = { 'content-md5' => Digest::MD5.base64digest(body), 'content-type' => 'application/xml',
+                  'host' => host, 'x-amz-content-sha256' => hex(body), 'x-amz-date' => amz_date }
+      headers['authorization'] = authorization('POST', bucket_path, query, headers)
+      transport.post(URI("https://#{host}#{bucket_path}?#{query}"), body, headers)
     end
 
     def transport

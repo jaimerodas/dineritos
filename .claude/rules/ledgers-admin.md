@@ -46,8 +46,8 @@ The pages outside a ledger are Sinatra middlewares between `Login` and `LedgerSc
 
 Deletes:
 
-- `Ledger.destroy` deletes what is under the prefix in the bucket, then `ledgers/<id>/`, then the rows. The bucket is the step that can fail (502), so the row stays until the rest is gone, and a second click finishes.
-- It refuses a ledger whose `pdf_prefix` is not `frijolero/ledgers/<id>`. The adopted ledger has `frijolero`, which holds the PDFs of every ledger and the backups.
+- `Ledger.destroy` deletes the folders of the ledger in the bucket (`Ledger#bucket_folders`), then `ledgers/<id>/`, then the rows. The bucket is the step that can fail (502), so the row stays until the rest is gone, and a second click finishes.
+- A new kind of file in the bucket needs its folder in `bucket_folders`. Never delete by the prefix alone: the adopted ledger has `frijolero`, which also holds every other ledger and the backups.
 - A job or a classification in progress gives 409, because a job writes to the bucket and the ledger after its model call.
 - "Borrar usuario" works only on an invited or blocked user, so nothing new starts during the delete. It runs `Ledger.destroy` on each ledger, then `Users.delete`, which the foreign key of `ledgers` refuses before that.
 

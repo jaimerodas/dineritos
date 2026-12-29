@@ -52,8 +52,8 @@ paths:
   - The archive (`lib/backup.rb`) holds a copy of the database through SQLite's online backup API, a verified git bundle of each ledger with its origin, and the job logs. It holds no PDFs, no uploads and no deploy keys.
   - `bin/backup` runs in a process of its own, so `Ledger.lock` cannot cover it. git's atomic ref updates keep each bundle whole.
   - `bin/restore <archive> <empty dir>` and `docs/restore.md` are the way back. To run the first backup by hand: `ssh root@<host> /usr/local/bin/dineritos-backup`.
-- **Bucket rules.** A B2 bucket keeps every version of a file. An S3 DELETE only hides the file, and the hidden file is still stored and billed. Two lifecycle rules, set by hand in the B2 console, do the real delete. The bucket is shared with other apps, so each rule names a prefix of Dineritos:
-  - `frijolero/ledgers/`: delete hidden files 30 days after they are hidden. This covers the PDFs of a deleted ledger and the old versions that "Sobrescribir" leaves.
+- **Bucket rules.** A B2 bucket keeps every version of a file. An S3 DELETE only hides the file, and the hidden file is still stored and billed. Lifecycle rules, set by hand in the B2 console, do the real delete. The bucket is shared with other apps, so each rule names a prefix of Dineritos:
+  - `frijolero/ledgers/`, and `frijolero/accounts/` and `frijolero/cfdi/` for the adopted ledger: delete hidden files 30 days after they are hidden. This covers the PDFs of a deleted ledger and the old versions that "Sobrescribir" leaves.
   - `frijolero/daily/`: hide each archive 30 days after its upload, and delete it 1 day later.
   - So a deleted ledger can come back by hand for 30 days (see `docs/restore.md`), and after that nothing of it is left.
 - **Failed jobs.** The PDF stays in `/data/ledgers/<id>/incoming/<token>/`, and the upload shows in the Bandeja. A successful retry removes it, and so does Descartar. Nothing removes a directory without a PDF, which a job that fails after the extraction leaves.

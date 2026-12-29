@@ -51,35 +51,32 @@ module Dineritos
     def self.new_id = SecureRandom.alphanumeric(8, chars: [*'a'..'z', *'0'..'9'])
 
     # The row and the directory. The caller makes repo/ with NewLedger.prepare or
-    # LedgerRepo.clone.
+    # LedgerRepo.clone. The prefix has the first name of the app: a rename would move every
+    # PDF and XML.
     def self.create(owner_id:, name:)
       id = new_id
       DB.execute('INSERT INTO ledgers (id, owner_id, name, main_file, pdf_prefix, created_at) ' \
-                 "VALUES (?, ?, ?, 'main.beancount', ?, ?)", id, owner_id, name, own_prefix(id),
+                 "VALUES (?, ?, ?, 'main.beancount', ?, ?)", id, owner_id, name, "frijolero/ledgers/#{id}",
                  Time.now.utc.iso8601)
       find(id).tap { |ledger| FileUtils.mkdir_p(ledger.dir) }
     end
-
-    # The first name of the app. It stays: a rename would move every PDF and XML.
-    def self.own_prefix(id) = "frijolero/ledgers/#{id}"
 
     # A name from a form, in one line: it also goes into the main file as `option "title"`,
     # where a line break would start a directive.
     def self.clean_name(text) = text.to_s.gsub(/(?:[[:space:]]|[[:cntrl:]])+/, ' ').strip
 
-    # The PDFs under its prefix belong to this ledger alone. Not so for the adopted ledger:
-    # its prefix, frijolero, holds every other ledger and the backups.
-    def own_pdfs? = pdf_prefix == Ledger.own_prefix(id)
+    # Its folders in the bucket: the PDFs (Config.pdf_key) and the tax documents (cfdi_key).
+    # Never the prefix alone: the one of the adopted ledger, frijolero, also holds every other
+    # ledger and the backups.
+    def bucket_folders = %w[accounts cfdi].map { |folder| "#{pdf_prefix}/#{folder}/" }
 
     # Its PDFs and the XML of its tax documents (an S3 or a LocalPdfs), then its directory
     # (the clone, the job log, the uploads and the deploy key), then its rows. The bucket goes first because it is the
     # step that can fail: the row stays until the rest is gone, so the delete can run again.
     # Its usage rows stay: the cap of the month counts them.
     def self.destroy(ledger, pdfs)
-      raise ArgumentError, "El ledger #{ledger.id} comparte sus PDF con otros: se borra a mano" unless ledger.own_pdfs?
-
       lock(ledger.id) do
-        pdfs.delete_prefix("#{ledger.pdf_prefix}/")
+        ledger.bucket_folders.each { |folder| pdfs.delete_prefix(folder) }
         FileUtils.rm_rf(ledger.dir)
         DB.transaction do
           DB.execute('DELETE FROM api_tokens WHERE ledger_id = ?', ledger.id)

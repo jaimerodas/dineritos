@@ -52,17 +52,10 @@ class LedgerSettingsTest < Minitest::Test
     assert_ledger_links(last_response.body)
   end
 
-  # The adopted ledger shares the prefix of its PDFs, and its delete page is a 404.
-  def test_general_leads_to_the_delete_of_a_ledger_with_its_own_pdfs
+  def test_general_leads_to_the_delete
     page
 
-    refute_includes last_response.body, '/delete"'
-    assert_includes last_response.body, 'no se puede borrar desde la app'
-
-    Dineritos::Ledger.current = Dineritos::Ledger.create(owner_id: @ledger.owner_id, name: 'Casa')
-    page
-
-    assert_includes last_response.body, %(href="/ledgers/#{Dineritos::Ledger.current.id}/delete")
+    assert_includes last_response.body, 'href="/ledgers/test/delete"'
   end
 
   def test_a_save_says_so

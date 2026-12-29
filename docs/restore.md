@@ -156,7 +156,7 @@ Para cada ledger con remoto por SSH (`bin/restore` imprime su `git@…`):
 ## Las reglas del bucket
 
 Un bucket de B2 guarda cada versión de un archivo. Cuando la app borra un PDF,
-B2 solo lo oculta, y lo sigue guardando y cobrando. Dos reglas del bucket
+B2 solo lo oculta, y lo sigue guardando y cobrando. Unas reglas del bucket
 hacen el borrado de verdad. Ponlas a mano en la página del bucket en
 Backblaze → Lifecycle Settings → Use custom lifecycle rules. El bucket es de
 varias apps, así que cada regla nombra un prefijo de Dineritos:
@@ -164,10 +164,14 @@ varias apps, así que cada regla nombra un prefijo de Dineritos:
 | Prefijo | Ocultar a los | Borrar lo oculto a los |
 |---|---|---|
 | `frijolero/ledgers/` | (vacío) | 30 días |
+| `frijolero/accounts/` | (vacío) | 30 días |
+| `frijolero/cfdi/` | (vacío) | 30 días |
 | `frijolero/daily/` | 30 días | 1 día |
 
-La primera borra los PDF de un ledger borrado, y las versiones viejas que
-deja "Sobrescribir". La segunda borra cada respaldo a los 30 días.
+Las tres primeras borran los PDF y las facturas de un ledger borrado, y las
+versiones viejas que deja "Sobrescribir". `accounts/` y `cfdi/` son del primer
+ledger, el que ya existía antes de que hubiera varios. La última borra cada
+respaldo a los 30 días.
 
 ## Recuperar un ledger borrado
 
@@ -184,7 +188,7 @@ queda nada.
    ```
 
 3. Lista las versiones de sus PDF y baja la que quieras, con las llaves del
-   paso 1:
+   paso 1. Los del primer ledger están en `frijolero/accounts/`:
 
    ```bash
    aws s3api list-object-versions --bucket <bucket> --prefix frijolero/ledgers/<id>/ \

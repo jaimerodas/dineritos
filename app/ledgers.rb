@@ -134,11 +134,10 @@ module Dineritos
 
     def person_page(ledger) = "/admin/users/#{ledger.owner_id}"
 
-    # A ledger of the user, or of anyone for the admin. The adopted ledger shares its PDF
-    # prefix with every other ledger, so the app never deletes it: it gets the 404 too.
+    # A ledger of the user, or of anyone for the admin.
     def ledger_to_delete
       ledger = Ledger.find(params[:id])
-      halt(*LedgerScope.not_found) unless ledger && (ledger.owner_id == user.id || user.admin?) && ledger.own_pdfs?
+      halt(*LedgerScope.not_found) unless ledger && (mine?(ledger) || user.admin?)
       ledger
     end
   end

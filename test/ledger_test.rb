@@ -103,6 +103,7 @@ class LedgerTest < Minitest::Test
     Dineritos::Ledger.destroy(ledger, pdfs)
 
     assert_empty pdfs.list("#{ledger.pdf_prefix}/accounts/AMEX/")
+    assert_nil pdfs.path("#{ledger.pdf_prefix}/cfdi/a.xml")
     assert_equal 1, pdfs.list('frijolero/ledgers/otro/accounts/AMEX/').size, "another ledger's PDF stays"
     refute_path_exists ledger.dir
     assert_nil Dineritos::Ledger.find(ledger.id)
@@ -111,12 +112,34 @@ class LedgerTest < Minitest::Test
                                                                  ledger.id)
   end
 
-  # The adopted ledger keeps its PDFs under dineritos, which holds every other ledger's.
-  def test_destroy_refuses_a_ledger_that_shares_its_prefix
-    assert_raises(ArgumentError) { Dineritos::Ledger.destroy(Dineritos::Ledger.find('test'), nil) }
+  # The prefix of the adopted ledger, frijolero, also holds every other ledger and the backups.
+  def test_destroy_of_the_adopted_ledger_keeps_the_other_ledgers_and_the_backups
+    casa, pdfs = ledger_with_data
+    adopted = Dineritos::Ledger.find('test')
+    file = File.join(casa.dir, 'in.pdf')
+    pdfs.put('frijolero/accounts/AMEX/AMEX 2608.pdf', file)
+    pdfs.put('frijolero/cfdi/a.xml', file)
+    pdfs.put('frijolero/daily/dineritos-1.tar.gz', file)
 
-    assert Dineritos::Ledger.find('test')
-    assert_path_exists Dineritos::Ledger.find('test').repo_dir
+    Dineritos::Ledger.destroy(adopted, pdfs)
+
+    assert_nil Dineritos::Ledger.find('test')
+    refute_path_exists adopted.dir
+    assert_nil pdfs.path('frijolero/accounts/AMEX/AMEX 2608.pdf')
+    assert_nil pdfs.path('frijolero/cfdi/a.xml')
+    ['frijolero/daily/dineritos-1.tar.gz', "#{casa.pdf_prefix}/accounts/AMEX/AMEX 2608.pdf",
+     "#{casa.pdf_prefix}/cfdi/a.xml"].each { |key| assert pdfs.path(key), key }
+    assert_path_exists casa.dir
+  end
+
+  # A key outside these folders would stay in the bucket after the delete.
+  def test_the_bucket_folders_hold_every_key_of_a_ledger
+    ledger = Dineritos::Ledger.find('test')
+    keys = Dineritos::Ledger.with(ledger) do
+      [Dineritos::Config.pdf_key('AMEX', '2608'), Dineritos::Config.cfdi_key('a')]
+    end
+
+    assert_equal(ledger.bucket_folders, keys.map { |key| ledger.bucket_folders.find { key.start_with?(it) } })
   end
 
   # The row stays, so the person can delete again.
@@ -147,6 +170,7 @@ class LedgerTest < Minitest::Test
     pdf = File.join(ledger.dir, 'in.pdf')
     File.write(pdf, 'pdf')
     pdfs.put("#{ledger.pdf_prefix}/accounts/AMEX/AMEX 2608.pdf", pdf)
+    pdfs.put("#{ledger.pdf_prefix}/cfdi/a.xml", pdf)
     pdfs.put('frijolero/ledgers/otro/accounts/AMEX/AMEX 2608.pdf', pdf)
     [ledger, pdfs]
   end

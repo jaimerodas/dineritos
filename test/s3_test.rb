@@ -22,7 +22,7 @@ class S3Test < Minitest::Test
 
   class FakeTransport
     attr_reader :uri, :body, :headers
-    attr_writer :get_response
+    attr_writer :get_response, :post_response
 
     def put(uri, body, headers)
       @uri = uri
@@ -37,12 +37,12 @@ class S3Test < Minitest::Test
       @get_response.is_a?(Array) ? @get_response.shift : @get_response
     end
 
-    def delete(uri, headers)
-      (@deleted ||= []) << [uri.to_s, headers]
-      :ok
+    def post(uri, body, headers)
+      posts << [uri.to_s, body, headers]
+      @post_response || '<DeleteResult/>'
     end
 
-    def deleted = @deleted || []
+    def posts = @posts ||= []
   end
 
   AWS_KEY_ID = 'AKIAIOSFODNN7EXAMPLE'
@@ -258,26 +258,52 @@ class S3Test < Minitest::Test
     assert_equal 999, entries[1][:size]
   end
 
-  # list reads one page of 1000 keys, so delete_prefix lists again until nothing is left.
-  def test_delete_prefix_deletes_each_listed_key_until_the_list_is_empty
-    page = lambda do |*keys|
-      contents = keys.map { "<Contents><Key>#{it}</Key><LastModified>2026-09-05T14:30:05Z</LastModified></Contents>" }
-      "<ListBucketResult>#{contents.join}</ListBucketResult>"
-    end
-    transport = FakeTransport.new
-    transport.get_response = [page.call('l/a/A 2608.pdf', 'l/a/A 2609.pdf'), page.call('l/b/B 2608.pdf'), page.call]
+  def list_page(*keys)
+    contents = keys.map { "<Contents><Key>#{it}</Key><LastModified>2026-09-05T14:30:05Z</LastModified></Contents>" }
+    "<ListBucketResult>#{contents.join}</ListBucketResult>"
+  end
+
+  # list reads one page of 1000 keys, so delete_prefix lists again until nothing is left. Each
+  # page goes in one request.
+  def test_delete_prefix_deletes_a_page_at_a_time_until_the_list_is_empty
     client = s3
-    client.transport = transport
+    client.transport = transport = FakeTransport.new
+    transport.get_response = [list_page('l/a/A 2608.pdf', 'l/a/AT&amp;T 2609.pdf'), list_page('l/b/B 2608.pdf'),
+                              list_page]
 
     client.delete_prefix('l/')
 
-    assert_equal ['https://my-bucket.s3.us-west-004.backblazeb2.com/l/a/A%202608.pdf',
-                  'https://my-bucket.s3.us-west-004.backblazeb2.com/l/a/A%202609.pdf',
-                  'https://my-bucket.s3.us-west-004.backblazeb2.com/l/b/B%202608.pdf'],
-                 transport.deleted.map(&:first)
-    headers = transport.deleted.first.last
-    assert_equal EMPTY_SHA256, headers['x-amz-content-sha256']
+    assert_equal([['l/a/A 2608.pdf', 'l/a/AT&amp;T 2609.pdf'], ['l/b/B 2608.pdf']],
+                 transport.posts.map { |_, body, _| body.scan(%r{<Key>(.*?)</Key>}).flatten })
+    uri, body, headers = transport.posts.first
+    assert_equal 'https://my-bucket.s3.us-west-004.backblazeb2.com/?delete=', uri
+    assert_equal Digest::MD5.base64digest(body), headers['content-md5']
+    assert_equal Digest::SHA256.hexdigest(body), headers['x-amz-content-sha256']
     assert_match(/\AAWS4-HMAC-SHA256 Credential=KEYID.*Signature=\h{64}\z/, headers['authorization'])
+  end
+
+  # The answer is a 200 also when a key failed. Without the error, the same page would come
+  # back forever.
+  def test_a_key_that_fails_raises
+    client = s3
+    client.transport = transport = FakeTransport.new
+    transport.get_response = list_page('l/a.pdf')
+    transport.post_response = '<DeleteResult><Error><Key>l/a.pdf</Key><Code>AccessDenied</Code></Error></DeleteResult>'
+
+    error = assert_raises(Dineritos::S3::Error) { client.delete_prefix('l/') }
+
+    assert_includes error.message, 'AccessDenied'
+    assert_equal 1, transport.posts.size
+  end
+
+  def test_a_page_that_comes_back_whole_raises
+    client = s3
+    client.transport = transport = FakeTransport.new
+    transport.get_response = [list_page('l/a.pdf'), list_page('l/a.pdf')]
+
+    assert_raises(Dineritos::S3::Error) { client.delete_prefix('l/') }
+
+    assert_equal 1, transport.posts.size
   end
 
   def test_transport_get_returns_the_body_on_success
