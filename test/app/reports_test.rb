@@ -321,13 +321,14 @@ class ReportsPageTest < Minitest::Test
   end
 
   def test_balance_defaults_to_today_and_shows_liabilities_positive
-    get '/reports/balance'
+    today = Date.new(2026, 9, 6) # on the last day of a period, the page leaves out the "al"
+    Date.stub(:today, today) { get '/reports/balance' }
     body = last_response.body
 
-    assert_equal [[:balance, Date.today, true]], @reports.calls
+    assert_equal [[:balance, today, true]], @reports.calls
     assert_includes body, '<title>Balance general</title>'
-    assert_includes body, "al #{Date.today.iso8601}"
-    assert_includes body, %(<a href="/journal?account=Liabilities%3ACard&amp;period=#{Date.today.year}">250.00</a>)
+    assert_includes body, "al #{today.iso8601}"
+    assert_includes body, %(<a href="/journal?account=Liabilities%3ACard&amp;period=#{today.year}">250.00</a>)
     assert_match %r{Utilidades-acumuladas</th>\s*<td class="amount" data-label="MXN">150.00</td>}, body
     assert_match(%r{<th scope="row">Patrimonio neto</th>\s*<td class="amount" data-label="MXN">850.00</td>}, body)
   end
