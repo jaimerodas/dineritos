@@ -33,6 +33,9 @@ for host in ${KAMAL_HOSTS//,/ }; do
 
   ssh "root@$host" "cat > /usr/local/bin/$SERVICE-backup && chmod 755 /usr/local/bin/$SERVICE-backup" < bin/backup-host
 
+  # The AWS CLI reads it through OPENSSL_CONF, in the env file below.
+  ssh "root@$host" "cat > /etc/$SERVICE-openssl.cnf && chmod 644 /etc/$SERVICE-openssl.cnf" < config/openssl.cnf
+
   # Already there when another app installed it, but this runs on a rebuilt droplet too.
   ssh "root@$host" 'bash -s' <<'SETUP'
     if ! command -v aws > /dev/null; then
@@ -53,6 +56,7 @@ AWS_SECRET_ACCESS_KEY=$S3_KEY
 AWS_ENDPOINT_URL=https://$ENDPOINT
 B2_BUCKET=$BUCKET
 SERVICE=$SERVICE
+OPENSSL_CONF=/etc/$SERVICE-openssl.cnf
 ENV
 
   # Daily at 10:15 UTC: the other apps back up at 10:00, and the host has one vCPU.

@@ -1,0 +1,14 @@
+# The key exchange of every TLS connection that the app opens, in order: post-quantum, then
+# P-384 for Backblaze, which has no post-quantum one, then X25519 for a host with nothing
+# else. NIST disallows curves smaller than 384 bits after 2027. The Dockerfile and the backup
+# of the server (.kamal/hooks/post-deploy) name this file in OPENSSL_CONF.
+openssl_conf = app
+
+[app]
+ssl_conf = ssl
+
+[ssl]
+system_default = tls
+
+[tls]
+Groups = X25519MLKEM768:P-384:X25519

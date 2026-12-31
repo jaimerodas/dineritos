@@ -36,6 +36,8 @@ El respaldo no tiene:
 
 - El script, en `/usr/local/bin/dineritos-backup` (es `bin/backup-host`).
 - Las llaves del bucket, en `/etc/dineritos-backup.env`.
+- El orden de los intercambios de llaves en TLS, en
+  `/etc/dineritos-openssl.cnf` (es `config/openssl.cnf`).
 - La entrada de cron, en `/etc/cron.d/dineritos-backup`.
 
 Cada corrida escribe una línea con el tamaño del archivo en

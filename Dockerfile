@@ -51,5 +51,8 @@ RUN groupadd --system app && useradd --system --gid app --create-home app && \
     mkdir -p /data && chown -R app:app /data /app
 USER app
 
+# The order of the key exchanges in TLS. git and ssh do not get it (LedgerRepo::CLEAN_ENV).
+ENV OPENSSL_CONF="/app/config/openssl.cnf"
+
 EXPOSE 9292
 CMD ["bundle", "exec", "puma", "-C", "config/puma.rb", "config.ru"]

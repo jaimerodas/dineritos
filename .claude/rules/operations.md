@@ -2,6 +2,7 @@
 paths:
   - "config/deploy.yml"
   - "config/puma.rb"
+  - "config/openssl.cnf"
   - ".kamal/**/*"
   - "Dockerfile"
   - ".env.example"
@@ -45,8 +46,9 @@ paths:
 - **Memory.** The cap is 256 MiB. Ruby keeps the heap of its largest request, so Puma grows to about 100 MiB after days. A report adds an `rledger` child of about 18 MB. kamal-proxy refuses a request body over 100 MB (`proxy.buffering.max_request_body`).
 - **Image.** `ruby:<version>-slim`, two stages, user `app`, `TZ=America/Mexico_City`. It installs `git` and `openssh-client` (ssh and ssh-keygen, for the deploy keys) and downloads `rledger` with a pinned checksum. `templates/` is in the image, for `NewLedger`. The base image already has `tzdata`. `Gemfile.lock` pins the Bundler that the image ships, so the build installs no other one.
 - **Ruby bump.** The version is in three places: `.ruby-version`, `ARG RUBY_VERSION` in the `Dockerfile`, and `Gemfile.lock` (`bundle update --ruby`). The Gemfile reads `.ruby-version`, and Bundler refuses any other patch release. Then run `docker run --rm --platform linux/amd64 ruby:<version>-slim bundle -v` and pin that Bundler with `bundle update --bundler=<it>`.
+- **TLS out.** `config/openssl.cnf` sets the order of the key exchanges, through `OPENSSL_CONF` in the image and in the backup's env file. Keep P-384 before X25519: Backblaze has no post-quantum one. `bin/dev` does not use the file. The browser opens a PDF or an XML straight from the bucket, so the file does not cover that.
 - **Backups.** `.kamal/hooks/post-deploy` installs a daily backup on the host, as the other apps there do:
-  - It copies `bin/backup-host` to `/usr/local/bin/dineritos-backup`, writes the B2 keys to `/etc/dineritos-backup.env` (mode 600), and adds `/etc/cron.d/dineritos-backup`, which runs at 10:15 UTC. The log is `/var/log/dineritos-backup.log`.
+  - It copies `bin/backup-host` to `/usr/local/bin/dineritos-backup`, writes the B2 keys to `/etc/dineritos-backup.env` (mode 600), copies `config/openssl.cnf` to `/etc/dineritos-openssl.cnf`, and adds `/etc/cron.d/dineritos-backup`, which runs at 10:15 UTC. The log is `/var/log/dineritos-backup.log`.
   - The hook reads the B2 keys with `kamal secrets print`, so a deploy asks 1Password once more. Never `source .kamal/secrets` in bash. Bash splits the unquoted `$SECRETS` at a space inside a value, and the failed `kamal secrets extract` then prints every secret in the deploy output.
   - The script runs `bin/backup` in the web container and uploads the archive to `frijolero/daily/` in the bucket. A lifecycle rule of the bucket deletes each archive after 30 days (see Bucket rules).
   - The archive (`lib/backup.rb`) holds a copy of the database through SQLite's online backup API, a verified git bundle of each ledger with its origin, and the job logs. It holds no PDFs, no uploads and no deploy keys.

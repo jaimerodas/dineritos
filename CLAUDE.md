@@ -53,7 +53,7 @@ db/           the SQLite schema, one <n>_*.sql per version
 templates/    ledger/, the seed that bin/new-ledger copies
 bin/          dev, test, new-ledger, demo-ledger, signin-link, backup, restore, backup-host, cfdi
 cfdi/         the code of bin/cfdi, which runs on a laptop with an e.firma: not part of the app, and not in the image
-config/       deploy.yml, puma.rb
+config/       deploy.yml, puma.rb, openssl.cnf (the TLS key exchanges)
 test/         mirrors app/ and lib/; fixtures/ holds sample statements and prompts
 ```
 
