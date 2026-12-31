@@ -31,11 +31,12 @@ module Dineritos
     class << self
       def for(ledger) = new(dir: ledger.repo_dir, key: (ledger.deploy_key if File.exist?(ledger.deploy_key)))
 
-      # An ed25519 key with mode 600, from ssh-keygen. It refuses to replace a key,
-      # which the person has given to GitHub already. Returns the public key line.
+      # A P-384 key with mode 600, from ssh-keygen: NIST disallows Ed25519 after 2027. It
+      # refuses to replace a key, which the person has given to GitHub already. Returns the
+      # public key line.
       def keygen(path)
-        _out, err, status = Open3.capture3(ENV.slice(*CLEAN_ENV), 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '',
-                                           '-C', 'dineritos', '-f', path, unsetenv_others: true)
+        _out, err, status = Open3.capture3(ENV.slice(*CLEAN_ENV), 'ssh-keygen', '-q', '-t', 'ecdsa', '-b', '384',
+                                           '-N', '', '-C', 'dineritos', '-f', path, unsetenv_others: true)
         raise Error, "ssh-keygen: #{err.strip}" unless status.success?
 
         File.read("#{path}.pub").chomp

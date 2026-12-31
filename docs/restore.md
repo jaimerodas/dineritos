@@ -142,7 +142,7 @@ Para cada ledger con remoto por SSH (`bin/restore` imprime su `git@…`):
 1. Crea la llave y muestra su parte pública:
 
    ```bash
-   kamal app exec --reuse 'ssh-keygen -q -t ed25519 -N "" -C dineritos -f /data/ledgers/<id>/deploy_key'
+   kamal app exec --reuse 'ssh-keygen -q -t ecdsa -b 384 -N "" -C dineritos -f /data/ledgers/<id>/deploy_key'
    kamal app exec --reuse 'cat /data/ledgers/<id>/deploy_key.pub'
    ```
 

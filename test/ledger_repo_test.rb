@@ -280,8 +280,15 @@ class LedgerRepoSshTest < Minitest::Test
     public_key = Dineritos::LedgerRepo.keygen(key)
 
     assert_equal 0o600, File.stat(key).mode & 0o777
-    assert_match(/\Assh-ed25519 \S+ dineritos\z/, public_key)
+    assert_match(/\Aecdsa-sha2-nistp384 \S+ dineritos\z/, public_key)
     assert_equal "#{public_key}\n", File.read("#{key}.pub")
+  end
+
+  # ssh accepts any key type in the file, so an Ed25519 or P-256 line would bring back a weak host key.
+  def test_known_hosts_has_only_rsa_keys
+    types = File.readlines(KNOWN_HOSTS).grep_v(/^#/).map { |line| line.split.first(2) }
+
+    assert_equal [%w[github.com ssh-rsa], %w[gitlab.com ssh-rsa]], types
   end
 
   # The person gave the public key to GitHub: a new key would lock the ledger out.
