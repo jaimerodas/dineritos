@@ -10,10 +10,6 @@ module Dineritos
     # balance_errors each period whose balance line fails to that error of `rledger check`.
     Row = Struct.new(:account, :statuses, :cutoff_day, :unclassified, :balance_errors, keyword_init: true)
 
-    # Both sides of a transfer between two statements post here, so the account is zero once
-    # both statements are in the ledger (docs/rules.md).
-    TRANSFERS = 'Assets:Transfers'
-
     # jobs maps "<account> <period>" to the newest job with that label, and errors are
     # App.ledger_errors. uploads are the rows of the Bandeja that wait (Inbox#rows).
     def initialize(today: Date.today, jobs: {}, errors: [], uploads: [])

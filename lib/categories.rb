@@ -22,6 +22,12 @@ module Dineritos
       false
     end
 
+    # What a movement can be, without the accounts that the app writes to on its own.
+    def all
+      LedgerAccounts.active.grep(/\A(Expenses|Income|Equity):/) -
+        [BeancountDetailer::FIXME, OpeningBalance::EQUITY, CardPayments::AWAY]
+    end
+
     # "Luz, agua y gas" → "Expenses:Luz-agua-y-gas".
     def account(kind, name)
       words = name.scrub.unicode_normalize(:nfc).scan(/[\p{L}\p{Nd}]+/).join('-')

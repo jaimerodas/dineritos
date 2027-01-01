@@ -36,7 +36,7 @@ Uso del modelo y Ledgers.
 **Dashboard** empieza con lo que está pendiente, y cada cosa lleva a donde se
 resuelve: un estado de cuenta que falta, que hay que revisar o cuyo saldo no
 cuadra, una corrida que falló, un PDF por confirmar, una transferencia sin
-pareja o los errores del ledger. Abajo dice tu patrimonio neto de hoy, cuánto
+pareja, una tarjeta que pagaste y que no has subido o los errores del ledger. Abajo dice tu patrimonio neto de hoy, cuánto
 cambió desde que cerró el año pasado y por qué: lo que ganaste, lo que gastaste,
 lo que suman los movimientos sin clasificar, las contribuciones a capital y los
 retiros, que son lo que pasa por `Equity` (una donación, un saldo inicial), y el resto, que son cambios de precio, el

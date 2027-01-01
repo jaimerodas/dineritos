@@ -41,6 +41,7 @@
         <% end %>
         <%= amount_link("/journal?account=Income&period=#{year}", figures.earned) %> y gastaste <%= amount_link("/journal?account=Expenses&period=#{year}", figures.spent) %>.
         <% unless figures.unclassified.zero? %>Los movimientos sin clasificar <%= figures.unclassified.negative? ? 'restaron' : 'sumaron' %> <%= amount_link("/journal?account=#{Dineritos::BeancountDetailer::FIXME}&period=#{year}", figures.unclassified.abs) %>.<% end %>
+        <% unless figures.paid_cards.zero? %>También pagaste <%= amount_link("/journal?account=#{Dineritos::CardPayments::AWAY}&period=#{year}", figures.paid_cards) %> de tarjetas que no están aquí.<% end %>
         <% if figures.compared? %>
         <% unless figures.entered.zero? %>Además, <%= figures.entered.negative? ? 'salieron' : 'entraron' %> <%= amount_link("/journal?account=Equity&period=#{year}", figures.entered.abs) %> que fueron <%= figures.entered.negative? ? 'retiros de' : 'contribuciones a' %> capital.<% end %>
         <% unless figures.rest.zero? %>El resto son cambios de precio, el dólar y otros ajustes, que <%= figures.rest.negative? ? 'restaron' : 'sumaron' %> <b><%= datum(figures.rest.abs) %></b>.<% end %>

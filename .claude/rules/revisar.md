@@ -54,7 +54,7 @@ Revisar is one form with every unclassified row, and one save is one check, one 
 Each Cuenta starts with the model's first guess, and the other two are buttons. A guess is only a value in the field.
 
 - Each row goes to the model with the five closest classified rows of the ledger, eight rows per call (`ROWS_PER_CALL`, a balance of cost and accuracy).
-- The answer is an enum of the open Expenses, Income and Equity accounts. A transfer to a bank is no guess and no example.
+- The answer is an enum of `Categories.all` and the sentences of `CardPayments` (see Transfers). Another transfer is no guess and no example.
 - A rule that matches a row and gives no account opts the row out, unless the row has a tax document.
 - The guesses run after each good job, outside the lock. A failure is a line of the job log, never a failed job.
 - "Sugerir cuentas" queues a corrida, never a call in the request: kamal-proxy waits only 30 s.

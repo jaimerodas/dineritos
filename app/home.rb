@@ -21,9 +21,9 @@ module Dineritos
 
     helpers do
       # Each thing that waits: [glyph, words, note, path].
-      def home_lines(transfers)
+      def home_lines(transfers, cards = 0)
         uploads = dashboard.uploads.map { |upload| upload_line(upload) }
-        categories_lines + statement_lines + uploads + transfers_lines(transfers) + errors_lines
+        categories_lines + statement_lines + uploads + cards_lines(cards) + transfers_lines(transfers) + errors_lines
       end
 
       def statement_lines
@@ -47,7 +47,7 @@ module Dineritos
 
         amounts = transfers.map { |currency, amount| "#{datum(amount)} #{currency}" }
         [['missing', "Transferencias sin pareja: #{amounts.join(', ')}", nil,
-          "/journal?account=#{Rack::Utils.escape(Dashboard::TRANSFERS)}&period=all"]]
+          "/journal?account=#{Rack::Utils.escape(CardPayments::TRANSFERS)}&period=all"]]
       end
     end
 
@@ -134,7 +134,7 @@ module Dineritos
     # Without rledger, or with a ledger that it refuses, the page still says what waits.
     get '/' do
       figures = self.class.home_figures(Date.today)
-      erb :dashboard, locals: { lines: home_lines(figures.transfers), figures: figures, error: nil }
+      erb :dashboard, locals: { lines: home_lines(figures.transfers, figures.cards), figures: figures, error: nil }
     rescue Reports::Error => e
       erb :dashboard, locals: { lines: home_lines({}), figures: nil, error: e.message }
     end

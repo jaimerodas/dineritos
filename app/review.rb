@@ -51,7 +51,8 @@ module Dineritos
 
         invoices = CfdiMatch.of(rows)
         { review: { error: nil, errors: {}, open: {}, opening: {}, values: {} }.merge(review),
-          accounts: LedgerAccounts.active - [StatementReview::FIXME], payees: LedgerAccounts.payees, invoices: invoices,
+          accounts: CardPayments.choices(account) + (LedgerAccounts.active - [StatementReview::FIXME, CardPayments::AWAY]),
+          payees: LedgerAccounts.payees, invoices: invoices,
           currencies: LedgerAccounts.currencies,
           **suggest_locals(account, period, rows.select { |row| invoices[row[:line]] }) }
       end
@@ -73,14 +74,15 @@ module Dineritos
     helpers do
       # The form on the statement, with the accounts of "Abrir la cuenta y guardar".
       def reviewed(path)
-        StatementReview.new(path, rules: rules_content, accounts: LedgerAccounts.active,
-                                  closed: LedgerAccounts.closed, open: asked_to_open).apply(linked_values(path))
+        accounts = LedgerAccounts.active | [CardPayments::AWAY]
+        StatementReview.new(path, rules: rules_content, accounts: accounts, closed: LedgerAccounts.closed,
+                                  open: asked_to_open).apply(review_form(path))
       end
 
       # The form, where 'cfdi' is a ticked box, with the UUID that the server matches to that
       # row in its place: a value of the form never becomes a link.
-      def linked_values(path)
-        invoices = CfdiMatch.of(review_rows(StatementRows.read(path, Config.accounts[params[:account]])))
+      def linked_values(rows)
+        invoices = CfdiMatch.of(rows)
         review_values.to_h do |line, fields|
           next [line, fields] unless fields.is_a?(Hash)
 
@@ -90,7 +92,7 @@ module Dineritos
 
       # The rules file is written after the check passes, so a refused save leaves every file as it was.
       def write_review(path, text, review)
-        opening(review.opened) do
+        opening(review_opening(review)) do
           LedgerEdit.new(file: ledger_relative(path), line: nil, checker: self.class.reports)
                     .save(original: text, edited: review.text)
         end

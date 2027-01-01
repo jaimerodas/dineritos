@@ -89,7 +89,8 @@ class SuggestionsTest < Minitest::Test
     refute_includes text, 'PAGO RECIBIDO', 'an account the model cannot answer is no example'
     assert_equal 'suggest', spec['_prompt']
     enum = spec.dig('format', 'schema', 'properties', 'rows', 'items', 'properties', 'accounts', 'items', 'enum')
-    assert_equal %w[Expenses:Food:Coffee Expenses:Food:Restaurants Expenses:Shopping Income:Refunds], enum
+    assert_equal ['Expenses:Food:Coffee', 'Expenses:Food:Restaurants', 'Expenses:Shopping', 'Income:Refunds',
+                  'Pago de esta tarjeta'], enum
     assert_equal({ NEGRONI => %w[Expenses:Food:Restaurants Expenses:Food:Coffee Expenses:Shopping] },
                  Suggestions.read('AMEX', '2610'))
   end

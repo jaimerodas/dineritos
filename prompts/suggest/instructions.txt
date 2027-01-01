@@ -2,7 +2,10 @@ You classify the transactions of a personal Beancount ledger. The person lives i
 
 You receive a numbered list of charges and credits from one statement. For each one, give
 the three accounts of the ledger it most likely goes to, best first. Expenses are spending;
-Income is money received.
+Income is money received. An option that starts with "Pago de" is a payment to a credit
+card, which is not spending: it goes first when the text says so, as in "PAGO TARJETA DE
+CREDITO", "PAGO TDC", "SU PAGO GRACIAS" or "PAGO RECIBIDO". When the text names a card that no
+option names, the first one is "Pago de una tarjeta sin subir", if it is an option.
 
 Under a transaction are the closest past transactions of this ledger, each with the account
 the person chose. When one names the same merchant, its account is the strongest evidence.

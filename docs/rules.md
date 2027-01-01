@@ -139,6 +139,28 @@ saldo después de cada movimiento muestra cuál es.
 - Un ledger nuevo ya abre `Assets:Transfers`. En un ledger anterior, agrega
   `2000-01-01 open Assets:Transfers` junto a tus otros `open`.
 
+### El pago de una tarjeta, en Revisar
+
+Un pago a tu tarjeta de crédito no es un gasto: los gastos son las compras, y
+esas están en el estado de cuenta de la tarjeta. Si ninguna regla lo clasifica,
+elige en Cuenta una de estas frases:
+
+| Estado de cuenta | Frase |
+|---|---|
+| Del banco, y la tarjeta está en la app | "Pago de" y el nombre de la tarjeta |
+| Del banco, y la tarjeta no está en la app | "Pago de una tarjeta sin subir" |
+| De la tarjeta | "Pago de esta tarjeta" |
+
+La app escoge la cuenta. Usa `Assets:Transfers` si un estado de cuenta de la
+tarjeta tiene o va a tener el pago. Si no, usa `Equity:Tarjetas-sin-subir`, que
+la app abre sola. Lo que está ahí no cuenta como gasto ni en tu patrimonio, y el
+Dashboard te pide el estado de cuenta de la tarjeta durante 60 días. Cuando lo
+subes y eliges "Pago de esta tarjeta", las dos mitades se cancelan, si son del
+mismo monto y tienen 7 días o menos entre ellas.
+
+Un pago en `Equity:Tarjetas-sin-subir` no puede ser regla, porque el siguiente
+ya puede tener el estado de cuenta de su tarjeta.
+
 ## Cuándo corren las reglas
 
 La corrida aplica las reglas una vez, después de la extracción y antes de

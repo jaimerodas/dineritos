@@ -516,6 +516,37 @@ class UploadsTest < Minitest::Test
     assert_equal '/journal?account=Assets%3ATransfers&amp;period=all', path
   end
 
+  # A card that is not in the ledger: out of the net worth, and no withdrawal of capital.
+  def test_dashboard_asks_for_the_statement_of_a_card_that_got_a_payment
+    day = Date.today - 10
+    paid = lambda do |date|
+      <<~BEANCOUNT
+        #{date} * "Pago"
+          Assets:BBVA                 -3920.00 MXN
+          Equity:Tarjetas-sin-subir    3920.00 MXN
+      BEANCOUNT
+    end
+    opens = "2000-01-01 open Equity:Tarjetas-sin-subir\n"
+    transfers_ledger(opens + paid.call(day))
+    get '/'
+    assert_equal ['Falta el estado de cuenta de una tarjeta: le pagaste 3,920.00', nil, '/upload'],
+                 home_line('de una tarjeta')
+    words = home_words(Date.today)
+    assert_includes words, 'También pagaste 3,920.00 de tarjetas que no están aquí.'
+    assert_includes words, 'gastaste 3,920.00 más de lo que ganaste'
+    refute_includes words, 'capital'
+
+    transfers_ledger(opens + paid.call(day) + <<~BEANCOUNT)
+      #{day + 1} * "Su pago"
+        Liabilities:Amex             3920.00 MXN
+        Equity:Tarjetas-sin-subir   -3920.00 MXN
+    BEANCOUNT
+    refute_includes home_words(Date.today), 'de tarjetas que no están aquí'
+    transfers_ledger(opens + paid.call(day - 80))
+    get '/'
+    refute_includes last_response.body, 'Falta el estado de cuenta de una tarjeta'
+  end
+
   def test_dashboard_says_nothing_once_each_transfer_has_both_sides
     transfers_ledger(<<~BEANCOUNT)
       2026-01-14 * "Pago TDC Amex"

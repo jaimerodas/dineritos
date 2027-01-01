@@ -20,11 +20,10 @@ module Dineritos
     EXAMPLES = 5
     ROWS_PER_CALL = 8
     FIXME = BeancountDetailer::FIXME
-    KINDS = %w[Expenses: Income: Equity:].freeze
 
     def self.path(account, period) = File.join(Ledger.current.dir, 'suggestions', "#{account} #{period}.json")
 
-    # { key => [accounts, best first] }; empty before a guess.
+    # { key => [accounts, best first] }; empty before a guess. A card payment is a choice of CardPayments.
     def self.read(account, period)
       path = path(account, period)
       File.exist?(path) ? JSON.parse(File.read(path)) : {}
@@ -49,9 +48,10 @@ module Dineritos
     # Guesses the rows to guess and writes them: the number of rows guessed.
     def write(account, period)
       rows = open_rows(account, period)
-      options = LedgerAccounts.active.select { |name| name.start_with?(*KINDS) } - [FIXME, OpeningBalance::EQUITY]
+      options = Categories.all
       return 0 if rows.empty? || options.empty?
 
+      options += CardPayments.choices(account)
       past = past(options)
       guesses = rows.each_slice(ROWS_PER_CALL).map { |chunk| guess(chunk, past, options) }
       save(self.class.path(account, period), guesses.reduce({}, :merge))

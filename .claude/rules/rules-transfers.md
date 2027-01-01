@@ -6,6 +6,8 @@ paths:
   - "lib/rules_text.rb"
   - "app/editors.rb"
   - "docs/rules.md"
+  - "lib/card_payments.rb"
+  - "app/card_payments.rb"
   - "test/detailer_test.rb"
   - "test/detailer/**/*"
   - "test/beancount_detailer_test.rb"
@@ -35,5 +37,6 @@ The rules editor:
 A transfer between two accounts with statements is on both statements, and the rules of both sides point at `Assets:Transfers`. The account is zero when both statements are in the ledger, so the balance is the check. rledger runs no Python plugin, so nothing matches the two sides. Each statement keeps all its rows, so it matches its PDF.
 
 - A payment to an account with no statements (a loan) points at that account. Both sides must be in one currency.
+- In Revisar, a card payment is a sentence and not an account ("Pago de <Key>", `CardPayments`). The server turns it into `Assets:Transfers`, or into `Equity:Tarjetas-sin-subir` (`AWAY`) when no statement of the card covers the payment, so it is neither spending nor net worth. The second half goes to the account where the first one waits, so the two add up to zero and no older file changes. `AWAY` never goes into a rule, and it is not offered as an account. A payment that a rule classifies does not pass here.
 - Inside a `Multi` statement, a rule points at the other account, and `Multi#convert` drops the mirror row.
 - In the user's ledger, a transfer before the November 2026 statements has one side deleted by hand. That is not an error.
