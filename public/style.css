@@ -954,7 +954,7 @@ pre {
 }
 :is(.code, .fields) .errors { margin-block: 0.75rem 0; padding-left: 2.5rem; font-family: var(--mono); font-size: 0.875rem; }
 :is(.code, .fields) .errors li { overflow-wrap: anywhere; }
-/* "Abrir la cuenta y guardar", under the error that names the account. */
+/* "Crear … y guardar", under the error that names the account. */
 .fields .errors button { display: flex; margin-top: 0.375rem; font-family: var(--sans); }
 :is(.code, .fields) .actions { margin-block: 0.75rem 0; }
 .code-head { display: flex; align-items: baseline; gap: 1rem; margin: 2.5rem 0 0.75rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
@@ -1085,19 +1085,20 @@ summary { cursor: pointer; font-weight: 600; }
 .ledger .head .status.failed { display: block; grid-column: 1 / -1; margin-top: 0.25rem; white-space: normal; overflow-wrap: anywhere; }
 .ledger .why { margin: 0.25rem 0 0; padding-left: 1.1rem; }
 
-/* Revisar: under each unclassified row, its account, payee and narration, then Regla, whose
+/* Revisar: under each unclassified row, its account, payee and narration, then Siempre, whose
    pattern shows only while it is ticked. A refused row says why under its fields, the ■ red and
    the words ink. Guardar stays in view at the bottom of the window. */
 .review .fields { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
 .review .fields input:not([type="checkbox"]) { flex: 1 1 8rem; min-width: 0; padding-block: 0.375rem; }
-.review .fields :is(.account, .pattern) { font-family: var(--mono); font-size: 0.9375rem; }
+.review .fields :is(.account, .pattern input) { font-family: var(--mono); font-size: 0.9375rem; }
 .review .fields input.account { flex: 2 1 12rem; }
-.review .fields input.pattern { flex-basis: 100%; }
 .review .fields input.foreign { flex-basis: 9rem; }
 .review .fields label { flex: none; margin: 0; }
+.review .fields .pattern { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.review .fields .pattern input { flex-basis: 14rem; }
 .review li:not(:has(.remember:checked)) .pattern { display: none; }
 /* Dividir: each part is a line under the fields, an account and an amount. A rule cannot hold a
-   split, nor an amount in another currency, so a row with one of them has no Regla. */
+   split, nor an amount in another currency, so a row with one of them has no Siempre. */
 .review .fields button { min-height: 2.25rem; padding-inline: 0.75rem; font-size: 0.875rem; }
 .review .fields .amount { flex: 0 1 8rem; font-family: var(--mono); font-size: 0.9375rem; text-align: right; }
 .review li:has(.part, .foreign:not([hidden])) :is(.fields label, .pattern) { display: none; }
@@ -1112,7 +1113,7 @@ summary { cursor: pointer; font-weight: 600; }
 /* Compact for a mouse, 44 px for a finger. Under 16 px, iOS Safari zooms the page into a field. */
 @media (pointer: coarse) {
   .review .fields :is(input:not([type="checkbox"]), label, button), .review .guess, dialog .posting button { min-height: 2.75rem; box-sizing: border-box; }
-  .review .fields :is(.account, .pattern, .amount), dialog .fields input.account, dialog .fields .posting input.amount { font-size: 1rem; }
+  .review .fields :is(.account, .pattern input, .amount), dialog .fields input.account, dialog .fields .posting input.amount { font-size: 1rem; }
   dialog .fields input:not([type="hidden"]) { min-height: 2.75rem; }
   .review .remember { width: 1.25rem; height: 1.25rem; }
 }

@@ -14,10 +14,10 @@
     <%# The row that the person clicked, as the statement shows it. %>
     <ol class="ledger"><li><time></time><div class="entry"></div></li></ol>
     <div class="grid">
-      <label for="edit-payee">Payee</label>
+      <label for="edit-payee">Comercio o persona</label>
       <input id="edit-payee" name="payee" list="edit-payees" autocomplete="off">
       <datalist id="edit-payees"><% Dineritos::LedgerAccounts.payees.each do |name| %><option value="<%= h(name) %>"><% end %></datalist>
-      <label for="edit-narration">Narración</label>
+      <label for="edit-narration">Nota</label>
       <div>
         <input id="edit-narration" name="narration" autocomplete="off">
         <p class="hint note" hidden>La descripción original queda en source_desc.</p>

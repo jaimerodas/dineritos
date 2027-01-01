@@ -413,7 +413,7 @@ function fieldsForm(form) {
     const named = e.account && [...postings.querySelectorAll('input')].some((input) => input.value.trim() === e.account);
     if (!named) return element('li', { textContent: `${e.code} ${e.message}` });
     const item = element('li', { textContent: `${e.message} ` });
-    const button = element('button', { type: 'button', textContent: 'Abrir la cuenta y guardar' });
+    const button = element('button', { type: 'button', textContent: `Crear ${e.account} y guardar` });
     button.addEventListener('click', () => {
       form.append(element('input', { type: 'hidden', name: 'open[]', value: e.account }));
       form.requestSubmit();

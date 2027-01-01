@@ -304,7 +304,7 @@ class ReviewTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'name="choice[1][account]" value="Expenses:Telefono"'
-    assert_includes last_response.body, '<span class="status failed">No existe la cuenta Expenses:Telefono</span>'
+    assert_includes last_response.body, '<span class="status failed">No existe la categoría Expenses:Telefono</span>'
     assert_equal STATEMENT, File.read(@path)
     assert_empty @repo.messages
   end
@@ -316,9 +316,37 @@ class ReviewTest < Minitest::Test
   def test_a_missing_account_offers_to_open_it_on_its_row_only
     save('1' => { account: 'Expenses:Telefono' }, '5' => { account: 'Expenses:Home:Supplies' })
 
-    assert_equal 1, last_response.body.scan('Abrir la cuenta y guardar').size
+    assert_equal 1, last_response.body.scan('y guardar</button>').size
     assert_includes last_response.body,
-                    '<button type="submit" name="open[]" value="Expenses:Telefono" data-busy="Abriendo…">'
+                    '<button type="submit" name="open[]" value="Expenses:Telefono" data-busy="Creando…">'
+  end
+
+  def chosen(line) = last_response.body[/name="choice\[#{line}\]\[account\]" value="([^"]*)"/, 1]
+
+  # The names of a category that a person types. The page that comes back has the full ones.
+  def test_a_category_needs_no_full_name
+    save('1' => { account: 'phone' }, '5' => { account: 'home supplies' },
+         '15' => { account: 'amex', parts: [{ account: 'flights', amount: '50' }] })
+
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, '«amex» puede ser Liabilities:Amex.'
+    assert_equal(%w[Expenses:Utilities:Phone Expenses:Home:Supplies amex], [1, 5, 15].map { |line| chosen(line) })
+    assert_equal STATEMENT, File.read(@path)
+
+    save('1' => { account: 'phone' }, '15' => { account: 'delivery', parts: [{ account: 'flights', amount: '50' }] })
+
+    assert_equal 303, last_response.status
+    saved = File.read(@path)
+    %w[Utilities:Phone Food:Delivery Travel:Flights].each { |name| assert_includes saved, "  Expenses:#{name}" }
+  end
+
+  def test_a_new_word_offers_to_create_its_category
+    save('1' => { account: 'veterinario' })
+
+    assert_equal 422, last_response.status
+    assert_equal 'Expenses:Veterinario', chosen(1)
+    assert_includes last_response.body, 'No existe la categoría Expenses:Veterinario'
+    assert_includes last_response.body, '>Crear Expenses:Veterinario y guardar</button>'
   end
 
   # Through rledger: a category that a newer statement opened takes a movement of an older one.
@@ -392,8 +420,8 @@ class ReviewTest < Minitest::Test
     body = last_response.body
     assert_equal ['Expenses:Otra'], body.scan(/<button type="submit" name="open\[\]" value="([^"]+)"/).flatten
     assert_includes body, '<input type="hidden" name="open[]" value="Expenses:Telefono">'
-    assert_includes body, '<span class="status pending">Expenses:Telefono se abre al guardar</span>'
-    assert_equal 1, body.scan('se abre al guardar').size
+    assert_includes body, '<span class="status pending">Expenses:Telefono se crea al guardar</span>'
+    assert_equal 1, body.scan('se crea al guardar').size
     assert_equal before, main
 
     post '/accounts/AMEX/2610/review', digest: Digest::SHA256.hexdigest(STATEMENT),
@@ -421,7 +449,7 @@ class ReviewTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_includes last_response.body, 'No existe la cuenta expenses:casa'
-    refute_includes last_response.body, 'Abrir la cuenta y guardar'
+    refute_includes last_response.body, 'y guardar</button>'
     assert_equal before, main
   end
 
@@ -432,8 +460,8 @@ class ReviewTest < Minitest::Test
                                        choice: { '1' => { account: 'Expenses:Vieja' } }
 
     assert_equal 422, last_response.status
-    assert_includes last_response.body, 'La cuenta Expenses:Vieja se cerró el 2026-06-30'
-    refute_includes last_response.body, 'Abrir la cuenta y guardar'
+    assert_includes last_response.body, 'La categoría Expenses:Vieja se cerró el 2026-06-30'
+    refute_includes last_response.body, 'y guardar</button>'
     assert_equal before, main
   end
 
@@ -549,7 +577,7 @@ class ReviewTest < Minitest::Test
     assert_includes File.read(@path), "  Liabilities:Amex  -499.00 MXN\n  Expenses:Utilities:Phone\n"
   end
 
-  # A rule cannot hold a split, so the Regla box of a divided row counts for nothing.
+  # A rule cannot hold a split, so the Siempre box of a divided row counts for nothing.
   def test_a_divided_row_makes_no_rule
     save('15' => { account: 'Expenses:Travel:Flights', rule: '1', pattern: 'UNITED AIRLINES HOUSTON',
                    parts: [{ account: 'Expenses:Home:Supplies', amount: '150' }] })
@@ -565,7 +593,7 @@ class ReviewTest < Minitest::Test
          '5' => { account: 'Expenses:Home:Supplies', rule: '1', pattern: 'AMAZON' })
 
     assert_equal 422, last_response.status
-    assert_includes last_response.body, 'El patrón no es el principio de la descripción'
+    assert_includes last_response.body, 'El movimiento no empieza con'
     assert_includes last_response.body, 'Ya hay una regla «AMAZON»'
     assert_equal STATEMENT, File.read(@path)
     assert_equal RULES, File.read(@rules)

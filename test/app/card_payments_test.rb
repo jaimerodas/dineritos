@@ -71,7 +71,7 @@ class CardPaymentsPageTest < Minitest::Test
     save 'Banco', account: 'Pago de una tarjeta sin subir', rule: '1', pattern: 'PAGO'
 
     assert_equal 422, last_response.status
-    assert_includes last_response.body, 'Este pago no puede ser regla'
+    assert_includes last_response.body, '«Siempre» no sirve en este pago'
     refute_includes File.read(File.join(@dir, 'main.beancount')), 'Equity:Tarjetas-sin-subir'
   end
 

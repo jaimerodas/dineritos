@@ -2,11 +2,13 @@
 paths:
   - "app/statements.rb"
   - "app/review.rb"
+  - "app/review_form.rb"
   - "app/suggest.rb"
   - "app/rows.rb"
   - "lib/statement_rows.rb"
   - "lib/statement_review.rb"
   - "lib/review_row.rb"
+  - "lib/category_names.rb"
   - "lib/suggestions.rb"
   - "prompts/suggest/**/*"
   - "public/reports.js"
@@ -42,9 +44,10 @@ Revisar is one form with every unclassified row, and one save is one check, one 
 - One row that cannot be saved refuses the whole save with 422, with the message on each such row and every value kept.
 - The form sends the SHA-256 of the file. When the file changed, the answer is 409 with the current rows, because the lines moved.
 - The rules file is written only after the statement passes the check.
-- Regla adds a `start_with` entry (`RulesText.with_rule`). The pattern stops before what changes with each charge (`StatementReview.pattern`), and it must be new and the start of the description. A date code in the narration stays in the rule, and the row gets its own date.
-- A divided row, or one in another currency, has no Regla (see `editors.md`).
+- "Siempre" adds a `start_with` entry (`RulesText.with_rule`). The pattern stops before what changes with each charge (`StatementReview.pattern`), and it must be new and the start of the description. A date code in the narration stays in the rule, and the row gets its own date.
+- A divided row, or one in another currency, has no "Siempre" (see `editors.md`).
 - A row can have a "Factura" box, ticked, for the tax document that `CfdiMatch` proposes (see `cfdi.md`).
+- Cuenta takes the name of a category without its root, its accents or its last words (`CategoryNames`), and the full name is what every page shows. A word that several names have, or a bank, is refused with the names. A word that none has is a new category: an expense or an income by the sign of the row. A refused save comes back with the full names, because the field of another currency needs them.
 - Enter in a field does nothing, because the first submit button is hidden and disabled. ⌘↩ saves.
 - On a touch screen, a field has text of 16 px or more. Under that, iOS Safari zooms the page.
 - The account field is an `<input>` with a native `<datalist>`. The editors need a script, because a textarea cannot use one.

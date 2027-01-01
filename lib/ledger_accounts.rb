@@ -30,8 +30,9 @@ module Dineritos
     end
 
     # The two messages of an account that cannot take a posting: Revisar's and the ledger check's.
-    def self.missing(account) = "No existe la cuenta #{account}"
-    def self.closed_on(account, date) = "La cuenta #{account} se cerró el #{date}"
+    def self.missing(account) = "No existe #{noun(account)} #{account}"
+    def self.closed_on(account, date) = "#{noun(account).capitalize} #{account} se cerró el #{date}"
+    def self.noun(account) = account.start_with?('Expenses:', 'Income:') ? 'la categoría' : 'la cuenta'
 
     # Each payee once, the most used first: a <datalist> shows them in this order.
     def self.payees

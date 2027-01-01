@@ -140,21 +140,22 @@ module Dineritos
       account_problem(row) || row.amount_problem || (pattern_problem(row) unless row.pattern.empty?)
     end
 
-    def account_problem(row)
-      row.accounts.each do |account|
-        return LedgerAccounts.closed_on(account, @closed[account]) if @closed.key?(account)
-        return LedgerAccounts.missing(account) unless account.empty? || @accounts.include?(account)
-      end
-      nil
+    def account_problem(row) = row.accounts.reject(&:empty?).filter_map { |account| wrong(account) }.first
+
+    def wrong(account)
+      return CategoryNames.new(@accounts).unclear(account) unless account.include?(':')
+      return LedgerAccounts.closed_on(account, @closed[account]) if @closed.key?(account)
+
+      LedgerAccounts.missing(account) unless @accounts.include?(account)
     end
 
     def pattern_problem(row)
       unless self.class.collapse(row.transaction.description).start_with?(row.pattern)
-        return 'El patrón no es el principio de la descripción'
+        return 'El movimiento no empieza con el texto de «Cuando empiece con»'
       end
       return "Ya hay una regla «#{row.pattern}»" if @known.key?(row.pattern)
 
-      'La regla necesita una cuenta, un payee o una narración' if row.choice.values_at(*RULE_FIELDS).all?(&:empty?)
+      '«Siempre» necesita una cuenta, un comercio o una nota' if row.choice.values_at(*RULE_FIELDS).all?(&:empty?)
     end
 
     # The account's rules, with the new ones, on the rows left. Never on a row that the person

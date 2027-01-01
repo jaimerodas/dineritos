@@ -57,7 +57,7 @@ The autocomplete lists `LedgerAccounts.active`, only where an account goes (`BEA
 
 - `divisible` gives the amount of a posting that states none (`Expenses:FIXME` alone). A posting with a cost, a price or a comment cannot be divided.
 - The posting on the statement's own account cannot be divided (`whole_source`): it is the row of the PDF, and the balance needs it.
-- A rule cannot hold a split, so the server ignores the Regla box of a divided row.
+- A rule cannot hold a split, so the server ignores the Siempre box of a divided row.
 - Nothing undoes a saved split but the Beancount tab, and Sobrescribir loses it.
 - The amounts that the page shows while the person types are only for the person. The server subtracts with `BigDecimal`.
 
@@ -68,11 +68,11 @@ When the `open` of an account takes one other currency (`LedgerAccounts.currenci
 - An account with a booking method (`"FIFO"`) is bought at a cost, so it stays a hand edit.
 - The server decides again if the account needs the amount, because the form sends the hidden field too. Without the amount, the save is refused. The app never guesses it.
 - `366,15` is refused: without its comma, it would be 36,615.
-- With "Dividir", this account gets the rest. A part cannot be in another currency. The Regla box is ignored.
+- With "Dividir", this account gets the rest. A part cannot be in another currency. The Siempre box is ignored.
 
 ## A missing account
 
-"Abrir la cuenta y guardar" sends the form again with `open[]`, the name.
+"Crear … y guardar" sends the form again with `open[]`, the name.
 
 - `LedgerAccounts.openable?` is the trust boundary, because the name goes into an `open` line: it must match `NewAccount::BEANCOUNT_ACCOUNT`, and no file ever opened it. The account must also be in use in the form.
 - One click approves one account. The form keeps the approved ones, so a save with two new accounts takes two clicks.

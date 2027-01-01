@@ -1306,7 +1306,7 @@ class ReportsPageTest < Minitest::Test
     end
   end
 
-  # Campos's "Abrir la cuenta y guardar": the save again with `open`, which the ledger then opens
+  # Campos's "Crear … y guardar": the save again with `open`, which the ledger then opens
   # on the first day of the month of the transaction, in the same commit.
   def post_fields_opening(account, fields = { '2' => account })
     post '/edit', file: 'accounts/AMEX/AMEX 2607.beancount', line: 2, original: STATEMENT.lines[0..2].join,

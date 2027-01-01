@@ -548,7 +548,7 @@ class ReportsTest < Minitest::Test
                                                    '(closed on 2026-02-01)' }])
       errors = Reports.stub(:capture, ->(*) { [out, '', 1] }) { Reports.check }
 
-      assert_equal [{ code: 'E1003', message: 'La cuenta Expenses:Food se cerró el 2026-02-01',
+      assert_equal [{ code: 'E1003', message: 'La categoría Expenses:Food se cerró el 2026-02-01',
                       file: 'main.beancount', line: 8, end_line: 11 }], errors
     end
   end
@@ -558,7 +558,7 @@ class ReportsTest < Minitest::Test
       out = File.read(fixture_path('report/check_errors.json')).gsub('/data/ledger', real)
       errors = Reports.stub(:capture, ->(*) { [out, '', 1] }) { Reports.check }
 
-      assert_equal [{ code: 'E1001', message: 'No existe la cuenta Expenses:Transportation:Tollz',
+      assert_equal [{ code: 'E1001', message: 'No existe la categoría Expenses:Transportation:Tollz',
                       file: 'accounts/AMEX/AMEX 2607.beancount', line: 325, end_line: 328,
                       account: 'Expenses:Transportation:Tollz' },
                     { code: 'P0012', message: 'parse error: unexpected input',

@@ -17,7 +17,7 @@ module Dineritos
     AWAY = 'Equity:Tarjetas-sin-subir'
     # Its `open` goes on the first of this month (NewAccount.open_date), before any older statement.
     FIRST_USE = Date.new(2000, 1, 2)
-    NO_RULE = 'Este pago no puede ser regla, porque la tarjeta no estaba aquí cuando lo hiciste'
+    NO_RULE = '«Siempre» no sirve en este pago, porque la tarjeta no estaba aquí cuando lo hiciste'
     OTHER = 'Pago de una tarjeta sin subir'
     THIS = 'Pago de esta tarjeta'
     # A bank and a card can date one payment some days apart.

@@ -5,13 +5,6 @@ module Dineritos
   # need, and what the first page says. Reopens App.
   class App
     helpers do
-      # Revisar's form with what only the server knows: the tax document of each row, and the account of
-      # each card payment.
-      def review_form(path)
-        rows = review_rows(StatementRows.read(path, Config.accounts[params[:account]]))
-        CardPayments.new(params[:account]).fill(linked_values(rows), rows)
-      end
-
       # [[account, date]] for `opening`: what the person asked to open, and the account of the card
       # payments, which has no name that they know.
       def review_opening(review)

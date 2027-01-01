@@ -197,11 +197,12 @@ solo formulario. Es la forma rápida de clasificar muchos movimientos.
 2. Revisa la cuenta de cada movimiento. La app ya llenó la que adivinó (ver
    [Cuentas sugeridas](#cuentas-sugeridas)). Si no es la correcta, presiona
    otra de las sugeridas o escribe la cuenta. Al escribir, la app sugiere las
-   cuentas abiertas del ledger.
-3. Si quieres, cambia el payee y la narración.
-4. Si el comercio se repite, marca "Regla". Abajo aparece el patrón: la
-   descripción sin el RFC, la referencia ni el monto en dólares. Si es
-   necesario, acórtalo. Con "Regla", la narración puede llevar un código de
+   cuentas abiertas del ledger. No necesitas el nombre completo (ver
+   [Escribir una categoría](#escribir-una-categoría)).
+3. Si quieres, llena "Comercio o persona" (el payee) y "Nota" (la narración).
+4. Si el comercio se repite, marca "Siempre". Abajo aparece "Cuando empiece
+   con", el patrón de la regla: la descripción sin el RFC, la referencia ni el
+   monto en dólares. Si es necesario, acórtalo. Con "Siempre", la narración puede llevar un código de
    fecha (ver [La fecha en la narración](#la-fecha-en-la-narración)): la regla
    guarda el código y el movimiento recibe su fecha.
 5. Presiona "Guardar" o ⌘↩.
@@ -244,7 +245,7 @@ La app escribe una partida por cada parte, con su monto:
 ```
 
 - Si dejas Cuenta vacía, la parte se guarda y el resto queda sin clasificar.
-- Un movimiento dividido no puede hacer una regla, así que "Regla" no aparece
+- Un movimiento dividido no puede hacer una regla, así que "Siempre" no aparece
   en su fila.
 - En "Ver", un movimiento dividido muestra cada cuenta con su monto.
 - El formulario de una transacción (la pestaña Campos) también tiene "Dividir",
@@ -269,16 +270,34 @@ cuántos dólares fueron. La app pone los pesos del movimiento:
 
 - Sin ese monto, la app no guarda, y la fila dice qué falta.
 - Los decimales van con punto: `366.15`, no `366,15`.
-- El monto cambia cada vez, así que "Regla" no aparece en esa fila.
+- El monto cambia cada vez, así que "Siempre" no aparece en esa fila.
 - La pestaña Campos de una transacción también tiene el campo.
 - No aparece en las cuentas de inversión que llevan lotes (su `open` termina en
   `"FIFO"`). Esas se escriben en el texto, con su costo.
 
+### Escribir una categoría
+
+Cuenta acepta el nombre completo o una parte, con o sin acentos:
+
+| Escribes | La app usa |
+|---|---|
+| `super` | `Expenses:Súper` |
+| `luz` | `Expenses:Luz-agua-y-gas` |
+| `coffee` | `Expenses:Food:Coffee` |
+| `veterinario`, y no existe | El botón "Crear Expenses:Veterinario y guardar" |
+
+- Escribe palabras completas, desde la primera: `vet` no encuentra
+  `Veterinario`, y `gas` no encuentra `Luz-agua-y-gas`.
+- Si varias cuentas coinciden, la fila dice cuáles y no se guarda nada.
+- Una cuenta de banco, una tarjeta o una de `Equity` siempre lleva su nombre
+  completo.
+- Una categoría nueva es un gasto si el dinero sale y un ingreso si entra. Para
+  otra cosa, como un reembolso, escribe el nombre completo.
+
 ### Una cuenta que no existe
 
-Si escribes una cuenta que el ledger no tiene, la fila dice "No existe la
-cuenta" y muestra el botón "Abrir la cuenta y guardar". El botón abre esa
-cuenta y guarda todo el formulario, en un solo commit.
+Si escribes una cuenta que el ledger no tiene, la fila dice que no
+existe y muestra el botón "Crear" con su nombre. El botón abre esa cuenta y guarda todo el formulario, en un solo commit.
 
 - Una categoría (`Expenses` o `Income`) se abre el `2000-01-01`, para que también
   la uses en un estado de cuenta más viejo.
@@ -289,7 +308,7 @@ cuenta y guarda todo el formulario, en un solo commit.
   en el archivo principal.
 - Cada botón abre una sola cuenta, la que nombra su fila. Con dos cuentas
   nuevas, presiona el botón de cada una: después del primero, su fila dice
-  "se abre al guardar" y nada se guarda todavía. El segundo abre las dos y
+  "se crea al guardar" y nada se guarda todavía. El segundo abre las dos y
   guarda.
 - Una cuenta cerrada, o un nombre que Beancount no acepta (como
   `expenses:comida`), no tiene botón. Corrige la cuenta.

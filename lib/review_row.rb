@@ -3,7 +3,7 @@
 module Dineritos
   # One row of Revisar's form: its line, its transaction, its fields, each on one line as a Beancount
   # string must be, and the parts that "Dividir" takes out of it, [[account, amount]]. The pattern
-  # counts only with its Regla box, and when a rule can hold the row (`simple?`). `link` is the UUID
+  # counts only with its Siempre box, and when a rule can hold the row (`simple?`). `link` is the UUID
   # of the tax document that the person accepted for the row (CfdiLinks), or nil. `currency` is the
   # only one that the account takes, or nil: choice['foreign'] is the amount in it, when the row is
   # in another.
@@ -41,7 +41,7 @@ module Dineritos
 
     private
 
-    # With Regla, the row gets the narration that its rule gives: a date code becomes the row's date.
+    # With Siempre, the row gets the narration that its rule gives: a date code becomes the row's date.
     def dated(fields)
       return fields if pattern.empty? || !fields[:narration]
 

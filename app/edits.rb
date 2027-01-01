@@ -23,7 +23,7 @@ module Dineritos
     end
 
     helpers do
-      # "Abrir la cuenta y guardar": each of `opens`, [account, the date of its first posting], gets
+      # "Crear … y guardar": each of `opens`, [account, the date of its first posting], gets
       # its `open` line while the block saves, and a save that raises leaves that file as it was.
       # Under the ledger's lock.
       def opening(opens)

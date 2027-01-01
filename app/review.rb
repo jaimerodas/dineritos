@@ -33,8 +33,9 @@ module Dineritos
       # The rows that Revisar offers: one Expenses:FIXME posting, which the chosen account replaces.
       def review_rows(rows) = rows.select { |row| row[:accounts].count(StatementReview::FIXME) == 1 }
 
-      # The form as sent: { line => { 'account', 'payee', 'narration', 'rule', 'pattern' } }.
-      def review_values = params['choice'].is_a?(Hash) ? params['choice'] : {}
+      # The form as sent: { line => { 'account', 'payee', 'narration', 'rule', 'pattern' } }, with the
+      # full name of each category once `review_form` read it.
+      def review_values = @review_values || (params['choice'].is_a?(Hash) ? params['choice'] : {})
 
       # A refused save: the page again, with the values that the person typed unless they are stale.
       def show_review(account, period, status, **review)
@@ -51,8 +52,7 @@ module Dineritos
 
         invoices = CfdiMatch.of(rows)
         { review: { error: nil, errors: {}, open: {}, opening: {}, values: {} }.merge(review),
-          accounts: CardPayments.choices(account) + (LedgerAccounts.active - [StatementReview::FIXME, CardPayments::AWAY]),
-          payees: LedgerAccounts.payees, invoices: invoices,
+          accounts: review_accounts(account), payees: LedgerAccounts.payees, invoices: invoices,
           currencies: LedgerAccounts.currencies,
           **suggest_locals(account, period, rows.select { |row| invoices[row[:line]] }) }
       end
@@ -72,22 +72,11 @@ module Dineritos
     end
 
     helpers do
-      # The form on the statement, with the accounts of "Abrir la cuenta y guardar".
+      # The form on the statement, with the accounts of "Crear … y guardar".
       def reviewed(path)
         accounts = LedgerAccounts.active | [CardPayments::AWAY]
         StatementReview.new(path, rules: rules_content, accounts: accounts, closed: LedgerAccounts.closed,
                                   open: asked_to_open).apply(review_form(path))
-      end
-
-      # The form, where 'cfdi' is a ticked box, with the UUID that the server matches to that
-      # row in its place: a value of the form never becomes a link.
-      def linked_values(rows)
-        invoices = CfdiMatch.of(rows)
-        review_values.to_h do |line, fields|
-          next [line, fields] unless fields.is_a?(Hash)
-
-          [line, fields.merge('cfdi' => (invoices[line.to_i]&.uuid if fields['cfdi']))]
-        end
       end
 
       # The rules file is written after the check passes, so a refused save leaves every file as it was.

@@ -126,12 +126,12 @@
                     <input name="choice[<%= line %>][account]" value="<%= h(chosen) %>" class="account" list="review-accounts" placeholder="Cuenta" aria-label="Cuenta de <%= h(merchant) %>" autocomplete="off" spellcheck="false">
                     <%# For an account that takes only another currency: reports.js shows it and names the currency. %>
                     <input name="choice[<%= line %>][foreign]" value="<%= h(given['foreign']) %>" class="amount foreign" inputmode="decimal" data-from="<%= h(tx[:currency]) %>" data-of="<%= h(merchant) %>" autocomplete="off" hidden>
-                    <input name="choice[<%= line %>][payee]" value="<%= h(given.fetch('payee', tx[:payee])) %>" list="review-payees" placeholder="Payee" aria-label="Payee de <%= h(merchant) %>">
-                    <input name="choice[<%= line %>][narration]" value="<%= h(given.fetch('narration', invoice && tx[:narration].to_s.empty? ? invoice.narration : tx[:narration])) %>" placeholder="Narración" aria-label="Narración de <%= h(merchant) %>">
-                    <label><input type="checkbox" name="choice[<%= line %>][rule]" value="1" class="remember"<% if given['rule'] %> checked<% end %>> Regla</label>
+                    <input name="choice[<%= line %>][payee]" value="<%= h(given.fetch('payee', tx[:payee])) %>" list="review-payees" placeholder="Comercio o persona" aria-label="Comercio o persona de <%= h(merchant) %>">
+                    <input name="choice[<%= line %>][narration]" value="<%= h(given.fetch('narration', invoice && tx[:narration].to_s.empty? ? invoice.narration : tx[:narration])) %>" placeholder="Nota" aria-label="Nota de <%= h(merchant) %>">
+                    <label><input type="checkbox" name="choice[<%= line %>][rule]" value="1" class="remember"<% if given['rule'] %> checked<% end %>> Siempre</label>
                     <button type="button" class="divide">Dividir</button>
-                    <%# Shown only while Regla is ticked: the rule applies to every description that starts with it. %>
-                    <input name="choice[<%= line %>][pattern]" value="<%= h(given['pattern'] || Dineritos::StatementReview.pattern(tx[:description])) %>" class="pattern" aria-label="La regla aplica a lo que empieza con" spellcheck="false">
+                    <%# Shown only while Siempre is ticked: the rule applies to every description that starts with it. %>
+                    <label class="pattern">Cuando empiece con <input name="choice[<%= line %>][pattern]" value="<%= h(given['pattern'] || Dineritos::StatementReview.pattern(tx[:description])) %>" spellcheck="false"></label>
                   </div>
                   <%# What "Dividir" takes out of the row: each part is an account and an amount, and Cuenta keeps the rest. %>
                   <div class="parts"><% Dineritos::TransactionFields.parts(given['parts']).each do |part_account, part_amount| %><%= erb :_review_part, layout: false, locals: { line: line, merchant: merchant, account: part_account, amount: part_amount } %><% end %></div>
@@ -143,15 +143,15 @@
                   <% if others.any? %><p class="guesses"><%= others.size < guessed.size ? 'Otras:' : 'Sugeridas:' %> <% others.each do |name| %><button type="button" class="guess" data-account="<%= h(name) %>"><%= h(name) %></button><% end %></p><% end %>
                   <% if error %><span class="status failed"><%= h(error) %></span><% end %>
                   <%# An account that the person already asked to open: it waits for a save that passes. %>
-                  <% review[:opening][line]&.each do |name| %><span class="status pending"><%= h(name) %> se abre al guardar</span><% end %>
+                  <% review[:opening][line]&.each do |name| %><span class="status pending"><%= h(name) %> se crea al guardar</span><% end %>
                   <%# A second save, which also opens the account that the row names. %>
-                  <% if (missing = review[:open][line]) %><button type="submit" name="open[]" value="<%= h(missing) %>" data-busy="Abriendo…">Abrir la cuenta y guardar</button><% end %>
+                  <% if (missing = review[:open][line]) %><button type="submit" name="open[]" value="<%= h(missing) %>" data-busy="Creando…">Crear <%= h(missing) %> y guardar</button><% end %>
                 </div>
                 <data class="<%= tx[:amount]&.negative? ? 'debit' : 'credit' %>" value="<%= h(tx[:amount]&.to_s('F')) %>"><%= datum(tx[:amount]) %> <%= h(tx[:currency]) %></data>
               </li>
             <% end %>
           </ol>
-          <p class="actions"><button type="submit" class="primary" data-busy="Guardando…">Guardar</button><span class="note"><span class="keys">⌘↩ guarda. </span>Lo que dejes vacío queda sin clasificar, y las reglas de la cuenta se aplican a eso.</span></p>
+          <p class="actions"><button type="submit" class="primary" data-busy="Guardando…">Guardar</button><span class="note"><span class="keys">⌘↩ guarda. </span>Puedes dejar vacío lo que no sepas.</span></p>
         </form>
       <% end %>
     <% else %>
