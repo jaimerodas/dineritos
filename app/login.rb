@@ -54,14 +54,30 @@ module Dineritos
         redirect '/login'
       end
 
-      def login_page(error: nil, link: false, sent: nil) = erb(:login, locals: { error:, link:, sent: })
+      # `guest` is the invited user of the link, whom the page greets.
+      def login_page(error: nil, link: false, sent: nil, guest: nil)
+        erb :login, locals: { error:, link:, sent:, guest: }
+      end
+
+      # A link that was used or expired. People go back to an app through its email, so a person with a
+      # session just goes in.
+      def stale_link
+        redirect '/' if session_user
+        login_page(error: 'Este enlace ya se usó o venció. Escribe tu correo y te mandamos otro.')
+      end
+
+      # The ledger of a person who has none yet, so the first page is the upload. The admin of a new
+      # server chooses in Ledgers.
+      def starter_ledger(user)
+        NewLedger.create(owner_id: user.id, name: NewLedger::STARTER) if !user.admin? && Ledger.owned_by(user.id).empty?
+      end
 
       # The old session can hold anything, so it goes first.
-      def start_session(user)
+      def start_session(user, page = '/')
         session.clear
         session[:user_id] = user.id
         session[:session_version] = user.session_version
-        redirect '/'
+        redirect page
       end
     end
 
@@ -99,17 +115,23 @@ module Dineritos
     end
 
     # Mail scanners open the links in an email, so the GET only shows a button. The page
-    # loads Google Fonts, and its URL holds the token: no Referer goes out with it.
+    # loads Google Fonts, and its URL holds the token: a Referer has only the origin. Never
+    # no-referrer: the browser then posts the form with `Origin: null`, and the protection of
+    # Sinatra drops the session.
     get '/login/:token' do
-      headers 'Referrer-Policy' => 'no-referrer'
-      login_page(link: true)
+      headers 'Referrer-Policy' => 'strict-origin'
+      user = Signin.peek(params['token'])
+      halt stale_link unless user
+
+      login_page(link: true, guest: (user if user.status == 'invited'))
     end
 
     post '/login/:token' do
       user = Signin.redeem(params['token'])
-      halt login_page(error: 'Este enlace ya no sirve: ya se usó o venció. Pide otro.') unless user
+      halt stale_link unless user
 
-      start_session(user)
+      ledger = starter_ledger(user)
+      start_session(user, ledger ? "/l/#{ledger.id}/upload" : '/')
     rescue Signin::EmailTaken
       login_page(error: 'Ese correo ya es de otra cuenta, así que tu correo no cambió.')
     end

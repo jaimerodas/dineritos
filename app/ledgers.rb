@@ -26,9 +26,7 @@ module Dineritos
     get('/ledgers/new') { new_ledger_page }
 
     post '/ledgers' do
-      ledger = Ledger.create(owner_id: user.id, name: ledger_name)
-      # A new directory: always main.beancount.
-      Ledger.lock(ledger.id) { NewLedger.prepare(ledger.repo_dir, title: ledger.name) }
+      ledger = NewLedger.create(owner_id: user.id, name: ledger_name)
       redirect "/l/#{ledger.id}/upload", 303
     end
 
@@ -46,6 +44,7 @@ module Dineritos
         halt(*LedgerScope.not_found) if connected?(ledger) # a second click, after the first one connected it
         connect(ledger, url)
       end
+      drop_starter
       redirect "/l/#{ledger.id}/", 303
     rescue LedgerRepo::Error => e
       status 422
@@ -115,6 +114,16 @@ module Dineritos
     rescue LedgerRepo::Error
       FileUtils.rm_rf(ledger.repo_dir)
       raise
+    end
+
+    # The person brought their own ledger, so the one from the first sign-in goes, if nobody used it.
+    # The connect is done: a bucket that fails only leaves it there, to delete by hand.
+    def drop_starter
+      Ledger.owned_by(user.id).each do |ledger|
+        Ledger.lock(ledger.id) { destroy_ledger(ledger) if NewLedger.untouched?(ledger) }
+      end
+    rescue S3::Error => e
+      Log.puts "✗ No se pudo borrar el ledger vacío: #{e.message}"
     end
 
     def delete_page(ledger, error: nil)

@@ -807,10 +807,12 @@ body.login main { width: 100%; max-width: 39rem; box-sizing: border-box; contain
 }
 /* Entrar, the one button of a sign-in link, is as wide as the block too. */
 body.login form > button { width: 100%; justify-content: center; }
-/* After "Mandar enlace": what happens next, in place of the form. */
-.sent h2 { margin: 0 0 0.5rem; padding: 0; border: 0; font-size: 1.5rem; }
-.sent p { margin: 0 0 0.75rem; font-size: 1.125rem; }
+/* After "Mandar enlace": what happens next, in place of the form. On the link of an invitation: who
+   invites, over the button. */
+.sent h2, .guest h2 { margin: 0 0 0.5rem; padding: 0; border: 0; font-size: 1.5rem; }
+.sent p, .guest p { margin: 0 0 0.75rem; font-size: 1.125rem; }
 .sent strong { font-weight: 600; overflow-wrap: anywhere; }
+.guest p { margin-bottom: 1.5rem; }
 .sent a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .passkey { margin: 0.5rem 0 0; color: var(--muted); }
 p.passkey button { display: inline-flex; align-items: center; min-height: 2.75rem; } /* p: after all: unset above */

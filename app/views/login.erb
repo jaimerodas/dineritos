@@ -11,6 +11,12 @@
       <p class="error" role="alert"><%= error %></p>
     <% end %>
     <% if link %>
+      <% if guest %>
+      <section class="guest">
+        <h2>Hola<%= ", #{Rack::Utils.escape_html(guest.name)}" if guest.name %></h2>
+        <p><%= Rack::Utils.escape_html(Dineritos::Signin.invitation) %>.</p>
+      </section>
+      <% end %>
       <%# No action: the form posts to the URL of the link, so the token is never echoed. %>
       <form method="post">
         <button type="submit" class="primary" autofocus>Entrar</button>

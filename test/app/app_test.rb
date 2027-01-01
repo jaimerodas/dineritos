@@ -209,7 +209,7 @@ class AppTest < Minitest::Test
     assert_equal 200, last_response.status
     assert_includes last_response.body, '<button type="submit" class="primary"'
     refute_includes last_response.body, 'name="email"'
-    assert_equal 'no-referrer', last_response.headers['referrer-policy'], 'the token never leaves in a Referer'
+    assert_equal 'strict-origin', last_response.headers['referrer-policy'], 'the token never leaves in a Referer'
 
     post "/login/#{token}"
 
@@ -238,11 +238,57 @@ class AppTest < Minitest::Test
 
     post "/login/#{token}"
 
-    assert_includes last_response.body, 'Este enlace ya no sirve'
+    assert_includes last_response.body, 'Este enlace ya se usó o venció'
 
     get '/'
 
     assert_equal '/login', URI(last_response.location).path
+  end
+
+  # People go back to an app through the email of its invitation.
+  def test_a_used_link_opens_the_app_for_a_person_with_a_session
+    token = link_token
+    post "/login/#{token}"
+
+    get "/login/#{token}"
+    assert_equal '/', URI(last_response.location).path
+    post "/login/#{token}"
+    assert_equal '/', URI(last_response.location).path
+    get '/'
+    assert_equal '/l/test/', URI(last_response.location).path
+  end
+
+  def test_an_expired_link_says_so_before_the_button
+    get '/login/nope'
+
+    assert_includes last_response.body, 'Este enlace ya se usó o venció'
+    assert_includes last_response.body, 'name="email"'
+  end
+
+  def test_an_invited_person_is_greeted_and_starts_at_the_upload_of_a_ledger_of_their_own
+    Dineritos::Users.rename(admin.id, 'Pablo')
+    guest = Dineritos::Users.invite(email: 'eva@example.com', name: 'Eva <3')
+    Dineritos::Signin.invite(guest)
+    path = @mailer.sent.last[:text][%r{/login/\S+}]
+
+    get path
+    assert_includes last_response.body, '<h2>Hola, Eva &lt;3</h2>'
+    assert_includes last_response.body, 'Pablo te invitó a Dineritos.'
+    assert_empty Dineritos::Ledger.owned_by(guest.id)
+
+    post path
+    ledger = Dineritos::Ledger.owned_by(guest.id).first
+    assert_equal 'Mis finanzas', ledger.name
+    assert_equal "/l/#{ledger.id}/upload", URI(last_response.location).path
+    follow_redirect!
+    assert_equal 200, last_response.status
+    assert_includes last_response.body, '<h1>Hola, Eva &lt;3. Vamos a ver en qué se va tu dinero.</h1>'
+    assert_includes last_response.body, 'lo manda a OpenAI.'
+    assert_includes last_response.body, '<a href="/ledgers/new#repo">Conecta tu repo</a>'
+
+    post "/login/#{Dineritos::Signin.issue(guest, ttl: 60)}"
+    assert_equal '/', URI(last_response.location).path
+    assert_equal 1, Dineritos::Ledger.owned_by(guest.id).size
   end
 
   def test_a_link_that_changes_the_email_signs_in_with_the_new_one
@@ -270,7 +316,7 @@ class AppTest < Minitest::Test
   def test_an_unknown_link_shows_the_expired_page
     post '/login/nope'
 
-    assert_includes last_response.body, 'Este enlace ya no sirve'
+    assert_includes last_response.body, 'Este enlace ya se usó o venció'
     assert_includes last_response.body, 'name="email"', 'the page offers a new link'
   end
 

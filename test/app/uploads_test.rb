@@ -688,6 +688,8 @@ class UploadsTest < Minitest::Test
 
     assert_includes last_response.body, '<title>Subir estado de cuenta</title>'
     assert_includes last_response.body, 'El siguiente estado de cuenta de cada cuenta se procesa solo'
+    refute_includes last_response.body, 'Vamos a ver'
+    refute_includes last_response.body, 'Conecta tu repo'
   end
 
   def test_at_the_cap_the_upload_page_says_so

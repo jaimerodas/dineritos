@@ -7,23 +7,41 @@
 <body>
   <%= menu %>
   <main>
+    <%# The first page of a new person: a welcome, until the ledger has an account. %>
+    <% welcome = Dineritos::Config.accounts.empty? %>
+    <% if welcome %>
+    <% name = request.env['dineritos.user']&.name %>
+    <div class="account-head"><h1><%= "Hola, #{h(name)}. " if name %>Vamos a ver en qué se va tu dinero.</h1></div>
+    <p>Sube los estados de cuenta de tu banco y de tus tarjetas. Dineritos los lee y los ordena. Tú solo revisas.</p>
+    <% else %>
     <div class="account-nav"><a href="<%= ledger_path('/inbox') %>">‹ Subidas</a></div>
     <div class="account-head"><h1>Subir estado de cuenta</h1></div>
+    <% end %>
     <% if error %><p class="error" role="alert"><%= h(error) %></p><% end %>
     <% unless model_ready? %>
       <p class="error" role="alert"><%= self.class.client ? h(cap_note) : %(Falta <code>#{Dineritos::LLM.key_var}</code>: sin ella) %>, la app no clasifica ni extrae. Un PDF llamado <code>Clave YYMM.pdf</code> llega a Subidas con su cuenta y su periodo, y se puede guardar sin procesarlo.</p>
     <% end %>
     <form method="post" action="<%= ledger_path('/upload') %>" enctype="multipart/form-data">
-      <label for="pdf">Uno o más PDF</label>
+      <label for="pdf"><%= welcome ? 'Estados de cuenta en PDF' : 'Uno o más PDF' %></label>
       <input type="file" id="pdf" name="pdf[]" accept="application/pdf" multiple required>
-      <% if Dineritos::Config.accounts.empty? %>
-      <p class="note">Los de tu banco y los de tus tarjetas. Puedes empezar con uno: la app reconoce de qué cuenta es, y tú lo confirmas.</p>
+      <% if welcome %>
+      <p class="note">Puedes empezar con uno, el más reciente.</p>
       <% else %>
       <p class="note">Cada PDF se clasifica al llegar. El siguiente estado de cuenta de cada cuenta se procesa solo, y los demás esperan en Subidas a que confirmes su cuenta y su periodo.</p>
       <% end %>
 
       <p class="actions"><button type="submit" class="primary" data-busy="Subiendo…">Subir</button></p>
     </form>
+    <% if welcome %>
+    <details>
+      <summary>¿Dónde encuentro el PDF?</summary>
+      <p>En la app o en la página de tu banco, busca «Estados de cuenta». Descarga el más reciente y guárdalo en tu teléfono o en tu computadora.</p>
+    </details>
+    <p class="note">Dineritos guarda tus PDF y tus movimientos. Para leer un PDF, lo manda a <%= h(Dineritos::LLM.provider.name) %>.</p>
+    <% if Dineritos::NewLedger.untouched?(Dineritos::Ledger.current) %>
+    <p>¿Ya llevas tus cuentas en Beancount? <a href="/ledgers/new#repo">Conecta tu repo</a></p>
+    <% end %>
+    <% end %>
   </main>
 </body>
 </html>

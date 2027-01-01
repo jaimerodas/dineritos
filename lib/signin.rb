@@ -3,6 +3,7 @@
 require 'digest'
 require 'securerandom'
 require 'time'
+require 'uri'
 
 module Dineritos
   # Sign-in by email link. The link carries 32 random bytes, and the database keeps only
@@ -39,15 +40,12 @@ module Dineritos
         end
         return unless raw
 
-        mailer.deliver(to: new_email, subject: 'Confirma tu correo nuevo de Dineritos', text: <<~TEXT)
-          Para usar este correo en Dineritos, entra con este enlace:
-
-          #{link(raw)}
-
-          Funciona una sola vez, durante 15 minutos. Hasta que entres, tu cuenta usa el correo de antes.
-
-          Si no lo pediste, ignora este correo.
-        TEXT
+        mailer.deliver(to: new_email, subject: 'Confirma tu correo nuevo de Dineritos', **Email.body(
+          'Para usar este correo en Dineritos, entra con este enlace.',
+          ['Entrar a Dineritos', link(raw)],
+          'Funciona una sola vez, durante 15 minutos. Hasta que entres, tu cuenta usa el correo de antes.',
+          'Si no lo pediste, ignora este correo.'
+        ))
       end
 
       # Mails a login link to an invited or active user. An unknown or blocked email, or
@@ -58,7 +56,13 @@ module Dineritos
 
         # The count and the insert in one transaction, so two requests at once send one link.
         raw = DB.transaction { issue(user, ttl: LOGIN_TTL, now: now) unless limited?(user, now) }
-        mailer.deliver(to: user.email, subject: 'Tu enlace para entrar a Dineritos', text: message(link(raw))) if raw
+        return unless raw
+
+        mailer.deliver(to: user.email, subject: 'Tu enlace para entrar a Dineritos', **Email.body(
+          ['Entrar a Dineritos', link(raw)],
+          'Funciona una sola vez, durante 15 minutos.',
+          'Si no lo pediste, ignora este correo.'
+        ))
       end
 
       # Mails an invitation that lives INVITE_TTL. Only to an invited user: every other
@@ -67,15 +71,28 @@ module Dineritos
         return unless user.status == 'invited'
 
         raw = issue(user, ttl: INVITE_TTL, now: now)
-        mailer.deliver(to: user.email, subject: 'Te invitaron a Dineritos', text: <<~TEXT)
-          Te invitaron a Dineritos, la app que convierte tus estados de cuenta en un ledger de Beancount.
+        mailer.deliver(to: user.email, subject: invitation, **Email.body(
+          *("Hola, #{user.name}:" if user.name),
+          "#{invitation}. Subes los estados de cuenta de tu banco y de tus tarjetas, y te dice en qué se va tu dinero.",
+          ['Entrar a Dineritos', link(raw)],
+          'Ten a la mano el PDF de tu último estado de cuenta.',
+          "El botón sirve una vez, durante 7 días. Después, entra a #{URI(ENV.fetch('APP_URL')).host} " \
+          'con este correo y te mandamos otro enlace.'
+        ))
+      end
 
-          Entra con este enlace:
+      # Who invites: the admin, by the name in Mi cuenta. The subject of the email, and the page of its link.
+      def invitation
+        name = Users.all.find(&:admin?)&.name
+        name ? "#{name} te invitó a Dineritos" : 'Te invitaron a Dineritos'
+      end
 
-          #{link(raw)}
-
-          Funciona una sola vez, durante 7 días. Después, pide un enlace nuevo con tu correo.
-        TEXT
+      # The user of a link that `redeem` would take, which stays unused.
+      def peek(raw, now: Time.now)
+        row = DB.first('SELECT user_id FROM signin_tokens WHERE token_sha256 = ? AND used_at IS NULL ' \
+                       'AND expires_at > ?', digest(raw), iso(now))
+        user = Users.find(row['user_id']) if row
+        user unless user&.status == 'blocked'
       end
 
       # The user of an unused token that has not expired, or nil. One UPDATE marks it used,
@@ -118,18 +135,6 @@ module Dineritos
           DB.first('SELECT COUNT(*) AS n FROM signin_tokens WHERE user_id = ? AND created_at > ? ' \
                    "AND new_email IS #{'NOT ' if change}NULL", user.id, iso(now - seconds))['n'] >= most
         end
-      end
-
-      def message(link)
-        <<~TEXT
-          Entra a Dineritos con este enlace:
-
-          #{link}
-
-          Funciona una sola vez, durante 15 minutos.
-
-          Si no lo pediste, ignora este correo.
-        TEXT
       end
 
       def digest(raw) = Digest::SHA256.hexdigest(raw.to_s)

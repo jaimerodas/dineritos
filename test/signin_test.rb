@@ -207,6 +207,34 @@ class SigninTest < Minitest::Test
     assert_nil Dineritos::Signin.redeem(last_token)
   end
 
+  def test_an_invitation_says_who_invites_and_has_a_button
+    Dineritos::Users.rename(Dineritos::DB.insert('INSERT INTO users (email, role, status, created_at) VALUES ' \
+                                                 "('admin@example.com', 'admin', 'active', ?)", T.iso8601), 'Pablo')
+    Dineritos::Signin.invite(Dineritos::Users.invite(email: 'eva@example.com', name: 'Eva <b>'))
+
+    message = @mailer.sent.last
+    assert_equal 'Pablo te invitó a Dineritos', message[:subject]
+    assert_includes message[:text], "Hola, Eva <b>:\n\nPablo te invitó a Dineritos. Subes"
+    assert_includes message[:text], 'entra a dineritos.test con este correo'
+    assert_includes message[:html], '<p>Hola, Eva &lt;b&gt;:</p>'
+    assert_includes message[:html], %(<a href="https://dineritos.test/login/#{last_token}")
+    refute_includes message.values_at(:text, :html).join, 'Beancount'
+  end
+
+  def test_peek_leaves_the_link_unused
+    user = add_user(status: 'invited')
+    raw = Dineritos::Signin.issue(user, ttl: 60, now: T)
+
+    assert_equal user.id, Dineritos::Signin.peek(raw, now: T).id
+    assert_equal 'invited', Dineritos::Users.find(user.id).status
+    assert_nil Dineritos::Signin.peek(raw, now: T + 60)
+    assert Dineritos::Signin.redeem(raw, now: T)
+    assert_nil Dineritos::Signin.peek(raw, now: T)
+
+    blocked = add_user('blocked@example.com', status: 'blocked')
+    assert_nil Dineritos::Signin.peek(Dineritos::Signin.issue(blocked, ttl: 60, now: T), now: T)
+  end
+
   def test_the_link_of_an_invitation_lasts_7_days
     user = add_user(status: 'invited')
     Dineritos::Signin.invite(user, now: T)

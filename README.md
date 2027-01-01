@@ -60,6 +60,11 @@ procesando. Anteriores son los estados de cuenta que ya pasaron por aquí, con l
 que sigue en cada uno. La hora en que terminó una corrida lleva a su salida, y
 una corrida fallida puede tener el botón "Reintentar".
 
+El admin invita a cada persona en Usuarios. Le llega un correo con el nombre que
+el admin tiene en Mi cuenta. Al entrar la primera vez, la app le crea el ledger
+"Mis finanzas" y abre la página para subir sus PDF. Ahí también puede conectar su
+propio repo de Beancount, que toma el lugar de "Mis finanzas" si sigue vacío.
+
 Si el ledger no tiene la cuenta de un PDF, la app dice qué banco, qué tipo de
 cuenta y qué periodo encontró. Al confirmarla, la da de alta y procesa todos sus
 PDF. Así empieza un ledger nuevo, y de ahí sigue la página de tus categorías

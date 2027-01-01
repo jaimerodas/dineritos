@@ -10,7 +10,27 @@ module Dineritos
     TEMPLATE = File.expand_path('../templates/ledger', __dir__)
     TITLE = /^[ \t]*option[ \t]+"title"[ \t].*\n?/
 
+    # The ledger that a new person gets at their first sign-in (app/login.rb).
+    STARTER = 'Mis finanzas'
+
     class << self
+      # A ledger with its row, from the template: always main.beancount, in a new directory.
+      def create(owner_id:, name:)
+        Ledger.create(owner_id: owner_id, name: name).tap do |ledger|
+          Ledger.lock(ledger.id) { prepare(ledger.repo_dir, title: name) }
+        end
+      end
+
+      # The starter ledger as the app made it: one commit, and nothing that a person brought. The
+      # person's own repo takes its place (app/ledgers.rb), so any doubt is a no.
+      def untouched?(ledger)
+        ledger.name == STARTER && ledger.rfc.nil? && File.directory?(ledger.repo_dir) &&
+          one_commit?(LedgerRepo.for(ledger)) && Dir.glob('{incoming,pdfs}/**/*', base: ledger.dir).empty? &&
+          DB.first('SELECT 1 FROM api_tokens WHERE ledger_id = ?', ledger.id).nil?
+      rescue LedgerRepo::Error
+        false
+      end
+
       # Adds main.beancount only when `dir` has no *.beancount: an existing ledger keeps
       # its own main file, whatever its name. With `title`, the main file gets it as its
       # `option "title"`. Then git init if needed, and one commit of the paths of the
@@ -38,6 +58,11 @@ module Dineritos
       end
 
       private
+
+      def one_commit?(repo)
+        repo.origin.nil? && repo.git('status', '--porcelain').empty? &&
+          repo.git('rev-list', '--count', 'HEAD').to_i == 1
+      end
 
       def template_files(main)
         files = Dir.glob('**/*', File::FNM_DOTMATCH, base: TEMPLATE).select { |f| File.file?(File.join(TEMPLATE, f)) }

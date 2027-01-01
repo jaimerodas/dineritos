@@ -157,6 +157,42 @@ class LedgersTest < Minitest::Test
     assert_equal({ 'main_file' => 'main.beancount', 'remote_url' => 'git@github.com:vacio.git' }, row(ledger))
   end
 
+  # The ledger of the first sign-in goes when the person brings their own, if nobody used it.
+  def test_connect_takes_the_place_of_the_starter_ledger
+    seed_repo('ledger.git', 'ledger.beancount' => "2020-01-01 open Assets:Banco\n")
+    starter = Dineritos::NewLedger.create(owner_id: @owner.id, name: Dineritos::NewLedger::STARTER)
+    mine = Dineritos::Ledger.create(owner_id: @owner.id, name: 'Mío')
+
+    with_fake_ssh { post "/ledgers/#{mine.id}/connect", url: 'git@github.com:nada.git' }
+    assert_equal 422, last_response.status
+    assert Dineritos::Ledger.find(starter.id), 'a connect that fails leaves it'
+
+    with_fake_ssh { post "/ledgers/#{mine.id}/connect", url: 'git@github.com:ledger.git' }
+    assert_equal 303, last_response.status
+    assert_equal ['test', mine.id].sort, Dineritos::Ledger.owned_by(@owner.id).map(&:id).sort
+    refute_path_exists starter.dir
+  end
+
+  def test_a_starter_ledger_that_somebody_used_is_not_untouched
+    uses = {
+      'nothing' => ->(_) {},
+      'an upload' => ->(ledger) { FileUtils.mkdir_p(File.join(ledger.dir, 'incoming', 'abc')) },
+      'a change of a file' => ->(ledger) { File.write(File.join(ledger.repo_dir, 'main.beancount'), '; x', mode: 'a') },
+      'a commit' => ->(ledger) { run_git(ledger.repo_dir, 'commit', '-q', '--allow-empty', '-m', 'x') },
+      'a remote' => ->(ledger) { run_git(ledger.repo_dir, 'remote', 'add', 'origin', 'git@github.com:x.git') },
+      'an API token' => ->(ledger) { Dineritos::ApiTokens.create(ledger.id, 'Claude', 'read') },
+      'an RFC' => ->(ledger) { Dineritos::Ledger.update(ledger.id, rfc: 'XAXX010101000') },
+      'a repo that git cannot read' => ->(ledger) { FileUtils.rm_rf(File.join(ledger.repo_dir, '.git')) },
+      'a name' => ->(ledger) { Dineritos::Ledger.update(ledger.id, name: 'Casa') }
+    }
+    untouched = uses.select do |_, use|
+      ledger = Dineritos::NewLedger.create(owner_id: @owner.id, name: Dineritos::NewLedger::STARTER)
+      use.call(ledger)
+      Dineritos::NewLedger.untouched?(Dineritos::Ledger.find(ledger.id)).tap { Dineritos::DB.execute('DELETE FROM api_tokens') }
+    end
+    assert_equal ['nothing'], untouched.keys
+  end
+
   # A ledger that exists keeps its main file, and gets the config files on top.
   def test_connect_a_ledger_keeps_its_main_file
     seed_repo('ledger.git', 'ledger.beancount' => "2020-01-01 open Assets:Banco\n")

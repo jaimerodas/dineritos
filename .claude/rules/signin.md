@@ -7,6 +7,7 @@ paths:
   - "lib/passkeys.rb"
   - "lib/api_tokens.rb"
   - "lib/postmark.rb"
+  - "lib/email.rb"
   - "public/passkeys.js"
   - "app/views/login.erb"
   - "app/views/profile.erb"
@@ -34,7 +35,10 @@ paths:
 ## Email links (`lib/signin.rb`)
 
 - There are no passwords. A link works once, for 15 minutes, and the database keeps only the SHA-256 of its token.
-- `GET /login/<token>` only shows a button, because mail scanners open links. The POST signs in. The page sends `Referrer-Policy: no-referrer`, because its URL holds the token.
+- `GET /login/<token>` only shows a button, because mail scanners open links. The POST signs in. The page greets an invited person (`Signin.peek` leaves the token unused). It sends `Referrer-Policy: strict-origin`, because its URL holds the token. Never `no-referrer`: the browser then posts `Origin: null`, and the protection of Sinatra drops the session.
+- A used or expired link goes to `/` when the person has a session, because people go back to an app through its email.
+- The first sign-in of a person with no ledger makes "Mis finanzas" (`NewLedger::STARTER`) and opens its upload. Never for the admin.
+- `Email.body` writes the text and the HTML of each mail with a link. Postmark must not track the links, because they hold the token.
 - `POST /login` answers the same page for every email, so it never says who has an account. The limit is 1 link a minute and 5 an hour.
 - A change of email happens only when the person enters with the link sent to the new address, and the old address gets a notice. The form never says that the email is taken: the click refuses it (`Signin::EmailTaken`). Over the limit, the form shows the same notice.
 - When the email fails: `kamal app exec --reuse 'bin/signin-link <email>'`.

@@ -41,7 +41,7 @@ class PostmarkTest < Minitest::Test
   def deliver(http)
     with_env(ENV_VARS) do
       Net::HTTP.stub(:new, ->(host, _port) { http.open(host) }) do
-        Dineritos::Postmark.deliver(to: 'ana@example.com', subject: 'Hola', text: 'Un enlace')
+        Dineritos::Postmark.deliver(to: 'ana@example.com', subject: 'Hola', text: 'Un enlace', html: '<p>Un enlace')
       end
     end
   end
@@ -60,7 +60,8 @@ class PostmarkTest < Minitest::Test
     assert_equal 'application/json', request['Accept']
     assert_equal 'application/json', request['Content-Type']
     assert_equal({ 'From' => 'Dineritos <dineritos@example.com>', 'To' => 'ana@example.com', 'Subject' => 'Hola',
-                   'TextBody' => 'Un enlace', 'MessageStream' => 'outbound' }, JSON.parse(request.body))
+                   'TextBody' => 'Un enlace', 'HtmlBody' => '<p>Un enlace', 'TrackOpens' => false,
+                   'TrackLinks' => 'None', 'MessageStream' => 'outbound' }, JSON.parse(request.body))
   end
 
   def test_a_rejected_email_raises_with_the_message_of_postmark
