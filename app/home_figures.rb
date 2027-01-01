@@ -30,8 +30,12 @@ module Dineritos
     def net = pesos(@worth.values)
     def grown = pesos(@after.values) - pesos(@before.values)
     def earned = -pesos(root('Income'))
-    def spent = pesos(root('Expenses'))
-    def left = earned - spent
+    def spent = pesos(root('Expenses')) + unclassified
+    def left = earned - spent + unclassified
+
+    # What waits for Revisar, more than zero when more came in than went out. It is no spending yet:
+    # a salary would take away from it.
+    def unclassified = -pesos(@flows.values_at(BeancountDetailer::FIXME).compact)
 
     # What came in, or went out, through Equity: a donation, or the opening balance of an account.
     def entered = -pesos(root('Equity'))

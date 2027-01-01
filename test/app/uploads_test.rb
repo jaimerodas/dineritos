@@ -393,6 +393,28 @@ class UploadsTest < Minitest::Test
     assert_includes words, 'que restaron 70.00.'
   end
 
+  # A salary that waits for Revisar is no negative spending. What is left of the year still counts it.
+  def test_dashboard_tells_the_unclassified_movements_apart
+    waiting = lambda do |date, amount|
+      <<~BEANCOUNT
+        #{date} * "Nómina"
+          Assets:BBVA   #{amount} MXN
+          Expenses:FIXME
+      BEANCOUNT
+    end
+    transfers_ledger("#{YEARS}2025-01-01 open Expenses:FIXME\n#{waiting.call('2026-03-10', 1000)}")
+
+    assert_includes home_words(Date.new(2026, 6, 15)),
+                    'Este año ganaste 5,000.50 y gastaste 200.25. Los movimientos sin clasificar sumaron 1,000.00. ' \
+                    'El resto son cambios de precio, el dólar y otros ajustes, que sumaron 30.00.'
+    assert_includes last_response.body, "#{LEDGER_ROOT}/journal?account=Expenses:FIXME&amp;period=2026"
+
+    transfers_ledger("2026-01-01 open Expenses:FIXME\n#{waiting.call('2026-01-05', -300)}")
+    assert_includes home_words(Date.new(2026, 1, 15)),
+                    'Este año ganaste 0.00 y gastaste 0.00. Los movimientos sin clasificar restaron 300.00. ' \
+                    'Hasta ahora gastaste 300.00 más de lo que ganaste.'
+  end
+
   # A donation goes to Equity: it is not income, and it is not a change of price.
   def test_dashboard_says_what_entered_without_being_income
     donation = <<~BEANCOUNT
