@@ -38,7 +38,7 @@ class LedgersTest < Minitest::Test
 
     assert_equal 200, last_response.status
     assert_includes last_response.body, 'action="/ledgers"'
-    assert_includes last_response.body, 'action="/ledgers/repo"'
+    assert_includes last_response.body, 'href="/ledgers/repo"'
   end
 
   def test_root_with_one_ledger_opens_it
@@ -76,12 +76,20 @@ class LedgersTest < Minitest::Test
     assert_includes last_response.body, %(href="/ledgers/#{mine.id}/connect")
   end
 
-  def test_new_ledger_page_offers_both_choices
+  def test_new_ledger_page_asks_for_a_name_and_links_to_the_own_repo
     get '/ledgers/new'
 
     assert_equal 200, last_response.status
     assert_includes last_response.body, 'action="/ledgers"'
+    assert_includes last_response.body, 'href="/ledgers/repo"'
+  end
+
+  def test_the_own_repo_page_has_only_its_form
+    get '/ledgers/repo'
+
+    assert_equal 200, last_response.status
     assert_includes last_response.body, 'action="/ledgers/repo"'
+    refute_includes last_response.body, 'action="/ledgers"'
   end
 
   def test_a_new_empty_ledger_has_a_commit_and_opens
@@ -102,6 +110,7 @@ class LedgersTest < Minitest::Test
 
       assert_equal 422, last_response.status, path
       assert_includes last_response.body, 'class="error"', path
+      assert_includes last_response.body, %(action="#{path}"), 'the same form again'
     end
     assert_equal ['test'], Dineritos::Ledger.owned_by(@owner.id).map(&:id)
   end
@@ -115,6 +124,7 @@ class LedgersTest < Minitest::Test
 
       assert_equal 422, last_response.status, path
       assert_includes last_response.body, 'class="error"', path
+      assert_includes last_response.body, %(action="#{path}"), 'the same form again'
     end
     assert_equal 5, Dineritos::Ledger.owned_by(@owner.id).size
   end

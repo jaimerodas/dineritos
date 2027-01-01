@@ -284,7 +284,7 @@ class AppTest < Minitest::Test
     assert_equal 200, last_response.status
     assert_includes last_response.body, '<h1>Hola, Eva &lt;3. Vamos a ver en qué se va tu dinero.</h1>'
     assert_includes last_response.body, 'lo manda a OpenAI.'
-    assert_includes last_response.body, '<a href="/ledgers/new#repo">Conecta tu repo</a>'
+    assert_includes last_response.body, '<a href="/ledgers/repo">Conecta tu repo</a>'
 
     post "/login/#{Dineritos::Signin.issue(guest, ttl: 60)}"
     assert_equal '/', URI(last_response.location).path

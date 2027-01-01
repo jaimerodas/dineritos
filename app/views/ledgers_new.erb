@@ -11,21 +11,13 @@
       <p class="error" role="alert"><%= h(error) %></p>
     <% end %>
 
-    <h2>Un ledger vacío</h2>
-    <p class="note">Dineritos lo guarda en un repo de git en el servidor. Después le puedes agregar un remoto tuyo.</p>
     <form method="post" action="/ledgers">
-      <label for="name">Nombre</label>
-      <input type="text" id="name" name="name" maxlength="80" required>
+      <label for="name">¿Cómo se llama?</label>
+      <input type="text" id="name" name="name" maxlength="80" required aria-describedby="name-note">
+      <p class="note" id="name-note">Por ejemplo, Casa o Negocio.</p>
       <p class="actions"><button type="submit" class="primary">Crear</button></p>
     </form>
-
-    <h2 id="repo">Mi propio repo</h2>
-    <p class="note">Un repo de git en GitHub o GitLab, vacío o con un ledger de Beancount. Dineritos hace una llave para leerlo y escribir en él.</p>
-    <form method="post" action="/ledgers/repo">
-      <label for="repo-name">Nombre</label>
-      <input type="text" id="repo-name" name="name" maxlength="80" required>
-      <p class="actions"><button type="submit">Siguiente</button></p>
-    </form>
+    <p>¿Ya llevas tus cuentas en Beancount? <a href="/ledgers/repo">Conecta tu repo</a></p>
   </main>
 </body>
 </html>

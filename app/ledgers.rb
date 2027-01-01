@@ -30,8 +30,10 @@ module Dineritos
       redirect "/l/#{ledger.id}/upload", 303
     end
 
+    get('/ledgers/repo') { new_ledger_page(:ledgers_repo) }
+
     post '/ledgers/repo' do
-      ledger = Ledger.create(owner_id: user.id, name: ledger_name)
+      ledger = Ledger.create(owner_id: user.id, name: ledger_name(:ledgers_repo))
       redirect "/ledgers/#{ledger.id}/connect", 303
     end
 
@@ -72,7 +74,8 @@ module Dineritos
         erb :ledgers, locals: { ledgers: ledgers, notice: ('Ledger borrado.' if params['notice'] == 'ledger_deleted') }
       end
 
-      def new_ledger_page(error: nil) = erb(:ledgers_new, locals: { error: error })
+      # A name for an empty ledger, or with :ledgers_repo for the person's own repo.
+      def new_ledger_page(view = :ledgers_new, error: nil) = erb(view, locals: { error: error })
 
       # The page makes the deploy key the first time that it shows it.
       def connect_page(ledger, url: nil, error: nil)
@@ -83,11 +86,11 @@ module Dineritos
 
       # The name of a new ledger, while the person has fewer than MAX_LEDGERS: each ledger
       # holds two threads from boot.
-      def ledger_name
+      def ledger_name(view = :ledgers_new)
         name = Ledger.clean_name(params[:name])
-        halt 422, new_ledger_page(error: 'Falta el nombre del ledger.') if name.empty?
+        halt 422, new_ledger_page(view, error: 'Falta el nombre del ledger.') if name.empty?
         if Ledger.owned_by(user.id).size >= MAX_LEDGERS
-          halt 422, new_ledger_page(error: "Ya tienes #{MAX_LEDGERS} ledgers, el máximo.")
+          halt 422, new_ledger_page(view, error: "Ya tienes #{MAX_LEDGERS} ledgers, el máximo.")
         end
         name
       end

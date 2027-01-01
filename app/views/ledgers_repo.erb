@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <%= head('Conectar tu repo') %>
+</head>
+<body>
+  <%= menu %>
+  <main>
+    <h1>Conectar tu repo</h1>
+    <% if error %>
+      <p class="error" role="alert"><%= h(error) %></p>
+    <% end %>
+
+    <p>Un repo de git en GitHub o GitLab, vacío o con un ledger de Beancount. Dineritos hace una llave para leerlo y escribir en él.</p>
+    <form method="post" action="/ledgers/repo">
+      <label for="name">¿Cómo se llama el ledger?</label>
+      <input type="text" id="name" name="name" maxlength="80" required aria-describedby="name-note">
+      <p class="note" id="name-note">Por ejemplo, Casa o Negocio.</p>
+      <p class="actions"><button type="submit" class="primary">Siguiente</button></p>
+    </form>
+  </main>
+</body>
+</html>
