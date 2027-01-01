@@ -10,6 +10,11 @@ abre Revisar (ver
 Solo las cuentas de los pipelines Default y Multi usan reglas. Las cuentas de
 CetesDirecto, Fintual y Alpaca no tienen archivo de reglas ni editor.
 
+Un ledger nuevo ya abre `Expenses:FIXME`, así que un movimiento sin clasificar
+no es un error. En un ledger anterior sin ese `open`, cada uno sale también en
+Errores. Para que no salga, agrega `2000-01-01 open Expenses:FIXME` junto a tus
+otros `open`.
+
 ## El archivo
 
 Cada cuenta tiene un archivo, `config/rules/<Key>.yaml`, en el ledger. La

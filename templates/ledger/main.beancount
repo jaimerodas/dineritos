@@ -10,3 +10,6 @@ option "render_commas" "TRUE"
 ; Las dos partes de una transferencia entre tus cuentas pasan por aquí, así que
 ; queda en cero cuando los dos estados de cuenta están en el ledger (docs/rules.md).
 2000-01-01 open Assets:Transfers
+
+; Un movimiento espera aquí hasta que lo clasificas en Revisar.
+2000-01-01 open Expenses:FIXME
