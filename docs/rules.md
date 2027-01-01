@@ -280,8 +280,10 @@ Si escribes una cuenta que el ledger no tiene, la fila dice "No existe la
 cuenta" y muestra el botón "Abrir la cuenta y guardar". El botón abre esa
 cuenta y guarda todo el formulario, en un solo commit.
 
-- El `open` lleva la fecha del primer día del mes del primer movimiento que
-  usa la cuenta. Si ese movimiento es del día 1, lleva el primer día del mes
+- Una categoría (`Expenses` o `Income`) se abre el `2000-01-01`, para que también
+  la uses en un estado de cuenta más viejo.
+- El `open` de otra cuenta lleva la fecha del primer día del mes del primer
+  movimiento que la usa. Si ese movimiento es del día 1, lleva el primer día del mes
   anterior.
 - El `open` va en `account_opens.beancount` si el ledger lo tiene. Si no, va
   en el archivo principal.

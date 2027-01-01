@@ -444,7 +444,7 @@ class ReportsPageTest < Minitest::Test
   end
 
   def test_journal_entry_is_payee_colon_narration_then_one_line_per_posting
-    get '/journal'
+    get '/journal', period: '2026'
     body = last_response.body
 
     assert_includes body, '<span class="line"><strong>AMAZON</strong>: compra</span>'
@@ -1068,12 +1068,14 @@ class ReportsPageTest < Minitest::Test
   end
 
   def test_chart_embeds_the_matched_postings_in_the_report_sign_and_the_period_cut_at_today
-    get '/journal', account: 'Income:Salary', period: '2026', chart: 'history'
+    Date.stub(:today, Date.new(2026, 8, 15)) do
+      get '/journal', account: 'Income:Salary', period: '2026', chart: 'history'
+    end
     body = last_response.body
 
     assert_includes body, '<script src="/d3.min.js" defer></script><script src="/charts.js" defer></script>'
     assert_includes body, '<option value="history" selected>Histograma</option>'
-    period = %({"from":"2026-01-01","to":"#{Date.today.iso8601}","resolution":"year"})
+    period = '{"from":"2026-01-01","to":"2026-08-15","resolution":"year"}'
     assert_includes body, '<script type="application/json" id="chart-data">' \
                           "{\"chart\":\"history\",\"period\":#{period}," \
                           '"postings":[{"date":"2026-07-20","currency":"MXN","amount":30000.0,' \
@@ -1335,7 +1337,7 @@ class ReportsPageTest < Minitest::Test
                     open: ['Expenses:Nueva', 'Assets:Por-cobrar:Ana']
 
       assert_equal 204, last_response.status
-      assert_equal "2026-01-01 open Liabilities:AMEX\n2026-07-01 open Expenses:Nueva\n" \
+      assert_equal "2026-01-01 open Liabilities:AMEX\n2000-01-01 open Expenses:Nueva\n" \
                    "2026-07-01 open Assets:Por-cobrar:Ana\n", File.read(main)
     end
   end

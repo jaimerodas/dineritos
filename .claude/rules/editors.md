@@ -77,6 +77,6 @@ When the `open` of an account takes one other currency (`LedgerAccounts.currenci
 - `LedgerAccounts.openable?` is the trust boundary, because the name goes into an `open` line: it must match `NewAccount::BEANCOUNT_ACCOUNT`, and no file ever opened it. The account must also be in use in the form.
 - One click approves one account. The form keeps the approved ones, so a save with two new accounts takes two clicks.
 - `opening` adds the `open` line and then runs the save, as one check and one commit. It puts the file back when the save raises.
-- The date is the first day of the month of the first posting, or of the month before when that posting is on the 1st (`NewAccount.open_date`).
+- The date of an `Expenses` or `Income` account is `Categories::OPENED_ON`, so an older statement can use it. For another account it is the first day of the month of the first posting, or of the month before when that posting is on the 1st (`NewAccount.open_date`).
 - The words of the errors are in one place, `LedgerAccounts.missing` and `.closed_on`. `Reports.check` puts them on rledger's `E1001` and `E1003`.
 - The text editors have the message and no button.

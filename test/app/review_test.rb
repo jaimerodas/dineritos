@@ -321,7 +321,24 @@ class ReviewTest < Minitest::Test
                     '<button type="submit" name="open[]" value="Expenses:Telefono" data-busy="Abriendo…">'
   end
 
-  # One save: the `open` line on the first day of the month of the first row, the rows, one commit.
+  # Through rledger: a category that a newer statement opened takes a movement of an older one.
+  def test_a_category_opened_in_revisar_takes_a_movement_of_an_older_statement
+    Dineritos::App.reports = nil
+    File.write(@path, %(2026-10-04 * "TELCEL"\n  Liabilities:Amex  -100.00 MXN\n  Expenses:FIXME\n))
+    older = Dineritos::Config.statement_path('AMEX', '2609', 'beancount')
+    File.write(older, File.read(@path).sub('2026-10', '2026-09'))
+    main_file = File.join(@dir, 'main.beancount')
+    [older, @path].each { |path| File.write(main_file, %(include "#{path.delete_prefix("#{@dir}/")}"\n), mode: 'a') }
+
+    post '/accounts/AMEX/2610/review', digest: Digest::SHA256.hexdigest(File.read(@path)), open: 'Expenses:Telefono',
+                                       choice: { '1' => { account: 'Expenses:Telefono' } }
+    assert_equal 303, last_response.status, last_response.body
+    post '/accounts/AMEX/2609/review', digest: Digest::SHA256.hexdigest(File.read(older)),
+                                       choice: { '1' => { account: 'Expenses:Telefono' } }
+    assert_equal 303, last_response.status, last_response.body[/class="status failed">[^<]*/]
+  end
+
+  # One save: the `open` line, the rows, one commit.
   def test_abrir_la_cuenta_opens_it_and_saves_the_rows_in_one_commit
     opens = main
     post '/accounts/AMEX/2610/review', digest: Digest::SHA256.hexdigest(STATEMENT), open: 'Expenses:Travel:Air',
@@ -330,7 +347,7 @@ class ReviewTest < Minitest::Test
                                                  '5' => { account: 'Expenses:Home:Supplies' } }
 
     assert_equal 303, last_response.status
-    assert_equal "#{opens}2026-10-01 open Expenses:Travel:Air\n", main
+    assert_equal "#{opens}2000-01-01 open Expenses:Travel:Air\n", main
     assert_equal 2, File.read(@path).scan("  Expenses:Travel:Air\n").size
     assert_includes File.read(@path), "  Expenses:Home:Supplies\n"
     assert_equal ['Revisión AMEX 2610'], @repo.messages
@@ -345,7 +362,7 @@ class ReviewTest < Minitest::Test
     post '/accounts/AMEX/2610/review', digest: Digest::SHA256.hexdigest(STATEMENT), open: 'Expenses:Telefono',
                                        choice: { '1' => { account: 'Expenses:Telefono' } }
 
-    assert_equal "2026-01-01 open Assets:Other\n2026-10-01 open Expenses:Telefono\n", File.read(opens)
+    assert_equal "2026-01-01 open Assets:Other\n2000-01-01 open Expenses:Telefono\n", File.read(opens)
     assert_equal before, main
   end
 
@@ -383,7 +400,7 @@ class ReviewTest < Minitest::Test
                                        open: ['Expenses:Telefono', 'Expenses:Otra'], choice: choice
 
     assert_equal 303, last_response.status
-    assert_equal "#{before}2026-10-01 open Expenses:Telefono\n2026-10-01 open Expenses:Otra\n", main
+    assert_equal "#{before}2000-01-01 open Expenses:Telefono\n2000-01-01 open Expenses:Otra\n", main
     assert_includes File.read(@path), "  Expenses:Telefono\n"
     assert_includes File.read(@path), "  Expenses:Otra\n"
     assert_equal ['Revisión AMEX 2610'], @repo.messages

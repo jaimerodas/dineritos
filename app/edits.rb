@@ -31,7 +31,7 @@ module Dineritos
 
         path = Config.account_opens_file
         before = File.read(path)
-        opens.each { |account, date| NewAccount.add_open_line(path, NewAccount.open_date(date), account) }
+        opens.each { |account, date| NewAccount.add_open_line(path, NewAccount.open_date(account, date), account) }
         begin
           yield
         rescue StandardError
