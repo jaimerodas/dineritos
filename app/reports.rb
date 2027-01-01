@@ -115,7 +115,7 @@ module Dineritos
     # query builder only after this check: the trust boundary for `?account=`.
     get '/journal' do
       account = params[:account].to_s
-      halt 404 unless account.match?(/\A[A-Za-z0-9:-]*\z/)
+      halt 404 unless account.match?(/\A[\p{L}\p{Nd}:-]*\z/)
 
       today = Date.today
       sign = Reports.money_sign(account)

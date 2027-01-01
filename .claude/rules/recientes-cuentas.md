@@ -5,15 +5,20 @@ paths:
   - "app/home_figures.rb"
   - "app/trend.rb"
   - "app/accounts.rb"
+  - "app/categories.rb"
+  - "lib/categories.rb"
   - "lib/account_config.rb"
   - "lib/account_block.rb"
   - "lib/new_account.rb"
   - "app/views/dashboard.erb"
   - "app/views/account*.erb"
+  - "app/views/categories.erb"
   - "app/views/_account.erb"
   - "app/views/_closing.erb"
   - "test/app/dashboard_test.rb"
   - "test/app/accounts_test.rb"
+  - "test/app/categories_test.rb"
+  - "test/categories_test.rb"
   - "test/account_config_test.rb"
   - "test/account_block_test.rb"
   - "test/new_account_test.rb"
@@ -34,6 +39,10 @@ First what waits, then the net worth and the year in words, and one line with th
 - In January the sentences tell the year that closed. With no end of last year in Patrimonio, they compare nothing and say what is left.
 - The queries run once for each version of the ledger (`App.kept`, see `patrimonio.md`), so the page can poll. When rledger fails, the page shows the error in place of the numbers, and still what waits.
 - "Subir PDF" must not be prominent, because the PDFs come from the iOS Shortcut.
+
+## The first categories (`app/categories.rb`, `lib/categories.rb`)
+
+`/categories` is for a ledger that opens no `Expenses` or `Income` account but `Expenses:FIXME`. Else it goes to the Dashboard, so it never edits categories in use. `Categories.account` makes an account from a name, and `LedgerAccounts.openable?` is the check before the name goes into an `open` line. Its line on the Dashboard is "pending", because the menu counts each "missing" line.
 
 ## The statuses (`app/dashboard.rb`)
 

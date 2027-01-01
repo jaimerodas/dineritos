@@ -5,18 +5,18 @@
 // and wrapping (see .code in style.css).
 //
 // TOKEN is the JS copy of App::BEANCOUNT_TOKEN in app/statements.rb: keep the two identical.
-const TOKEN = /(?<head>^\d{4}-\d{2}-\d{2} \S+)|(?<comment>(?<!\S);.*)|(?<string>&quot;.*?&quot;)|(?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\w-]+)+)|(?<amount>-?\d[\d,]*(?:\.\d+)? [A-Z][A-Z0-9._-]*)/g;
+const TOKEN = /(?<head>^\d{4}-\d{2}-\d{2} \S+)|(?<comment>(?<!\S);.*)|(?<string>&quot;.*?&quot;)|(?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\p{L}\p{Nd}_-]+)+)|(?<amount>-?\d[\d,]*(?:\.\d+)? [A-Z][A-Z0-9._-]*)/gu;
 
 // The rules YAML in the same colors, on the escaped line: a section or a pattern (the entry's
 // head, unquoted or quoted) in ink at 600 like the flag, `# comments` and the field names muted
 // like dates, an account in blue, an `amount:` by its sign. Payee and narration stay plain,
 // as the quoted payee and narration of a transaction do.
-const RULES_TOKEN = /(?<pattern>^(?:start_with|include)(?=:)|(?<=^ {2})(?:&quot;.*?&quot;|&#39;.*?&#39;|[^\s&#-].*?)(?=:(?: |$)))|(?<comment>(?<!\S)#.*)|(?<key>\b(?:payee|narration|account|when|amount)(?=:))|(?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\w-]+)+)|(?<amount>(?<=\bamount:\s*)-?\d[\d,]*(?:\.\d+)?)/g;
+const RULES_TOKEN = /(?<pattern>^(?:start_with|include)(?=:)|(?<=^ {2})(?:&quot;.*?&quot;|&#39;.*?&#39;|[^\s&#-].*?)(?=:(?: |$)))|(?<comment>(?<!\S)#.*)|(?<key>\b(?:payee|narration|account|when|amount)(?=:))|(?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\p{L}\p{Nd}_-]+)+)|(?<amount>(?<=\bamount:\s*)-?\d[\d,]*(?:\.\d+)?)/gu;
 
 // accounts.yaml the same way: an account's key (column 0, the entry's head) in ink at 600 like a
 // rules pattern, its field names and `# comments` muted, accounts in blue. A Multi's printed
 // names, one level deeper under `accounts:`, stay plain.
-const ACCOUNTS_TOKEN = /(?<pattern>^[^\s#-].*?(?=:(?: |$)))|(?<comment>(?<!\S)#.*)|(?<key>(?<=^ {2})\w+(?=:))|(?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\w-]+)+)/g;
+const ACCOUNTS_TOKEN = /(?<pattern>^[^\s#-].*?(?=:(?: |$)))|(?<comment>(?<!\S)#.*)|(?<key>(?<=^ {2})\w+(?=:))|(?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\p{L}\p{Nd}_-]+)+)/gu;
 
 // The ledger's prefix (/l/<id>), which every App route the editor calls or links to needs.
 const ROOT = document.querySelector('meta[name="ledger-root"]').content;
@@ -51,7 +51,7 @@ function highlight(line, token = TOKEN) {
 const BEANCOUNT_SPOT = /^\s+$|^\d{4}-\d{2}-\d{2} (?:open|close|balance|pad) /;
 const RULES_SPOT = /\baccount:\s*['"]?$/;
 const ACCOUNTS_SPOT = /(?:_account|^ {4}[^\s#][^#]*):\s*['"]?$/;
-const ACCOUNT_WORD = /[\w:-]/;
+const ACCOUNT_WORD = /[\p{L}\p{Nd}_:-]/u;
 
 // The word under the caret, if the caret sits right after it (not before or inside it) and
 // what comes before it on the line matches `spot`.
@@ -71,7 +71,7 @@ function wordContext(text, caret, spot) {
 // The end of the word to replace on accept: from the caret to the first character an account
 // cannot hold, so an accept over a half-typed word eats all of it and never a closing quote.
 function wordEnd(text, caret) {
-  return caret + text.slice(caret).search(/[^\w:-]|$/);
+  return caret + text.slice(caret).search(/[^\p{L}\p{Nd}_:-]|$/u);
 }
 
 // Where character `index` of the textarea sits, relative to the textarea's own box and its

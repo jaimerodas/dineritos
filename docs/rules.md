@@ -15,6 +15,12 @@ no es un error. En un ledger anterior sin ese `open`, cada uno sale también en
 Errores. Para que no salga, agrega `2000-01-01 open Expenses:FIXME` junto a tus
 otros `open`.
 
+Las cuentas de gastos y de ingresos son tus categorías. Un ledger nuevo empieza
+con una página para elegirlas: trae las más comunes, y ahí quitas, cambias o
+agregas. "Luz, agua y gas" queda como `Expenses:Luz-agua-y-gas`. Si la saltas,
+el Dashboard la ofrece mientras el ledger no tenga ninguna categoría. Después,
+Revisar abre cualquier otra (ver [Una cuenta que no existe](#una-cuenta-que-no-existe)).
+
 ## El archivo
 
 Cada cuenta tiene un archivo, `config/rules/<Key>.yaml`, en el ledger. La

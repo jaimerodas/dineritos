@@ -9,7 +9,8 @@ module Dineritos
   module NewAccount
     class Invalid < StandardError; end
 
-    BEANCOUNT_ACCOUNT = /\A(Assets|Liabilities|Equity|Income|Expenses)(:[A-Z][A-Za-z0-9-]*)+\z/
+    # With accents, which rledger takes: "Expenses:Súper".
+    BEANCOUNT_ACCOUNT = /\A(Assets|Liabilities|Equity|Income|Expenses)(:\p{Lu}[\p{L}\p{Nd}-]*)+\z/
     FIELDS = %w[key description beancount_account openai_prompt_type cutoff_day opened_on].freeze
     # After "<key>: ", here and in the accounts.yaml editor, for a key that is not a Config::ACCOUNT_KEY.
     BAD_KEY = 'clave inválida; usa letras, números, espacios, . _ o -'

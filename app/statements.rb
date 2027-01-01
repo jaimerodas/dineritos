@@ -11,7 +11,7 @@ module Dineritos
       (?<head>^\d{4}-\d{2}-\d{2}\ \S+)
       | (?<comment>(?<!\S);.*)
       | (?<string>&quot;.*?&quot;)
-      | (?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\w-]+)+)
+      | (?<account>(?:Assets|Liabilities|Equity|Income|Expenses)(?::[\p{L}\p{Nd}_-]+)+)
       | (?<amount>-?\d[\d,]*(?:\.\d+)?\ [A-Z][A-Z0-9._-]*)
     /x
 

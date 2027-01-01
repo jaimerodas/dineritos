@@ -22,7 +22,7 @@ module Dineritos
       # Each thing that waits: [glyph, words, note, path].
       def home_lines(transfers)
         uploads = dashboard.uploads.map { |upload| upload_line(upload) }
-        statement_lines + uploads + transfers_lines(transfers) + errors_lines
+        categories_lines + statement_lines + uploads + transfers_lines(transfers) + errors_lines
       end
 
       def statement_lines
@@ -51,6 +51,11 @@ module Dineritos
     end
 
     helpers do
+      # A ledger that skipped the page, or the person's own repo without any. No alert, so the menu does not count it.
+      def categories_lines
+        Categories.missing? ? [['pending', 'Faltan tus categorías', nil, '/categories']] : []
+      end
+
       # A failed balance waits for Revisar, but not when a month is missing: until it comes, the net
       # worth is wrong.
       def gap_lines

@@ -119,7 +119,7 @@ Each area has a file in `.claude/rules/`. A file loads when a file of its `paths
 | `signin.md` | `Login`, the email links, the passkeys |
 | `ledgers-admin.md` | The pages outside a ledger (`Ledgers`, `Admin`, Mi cuenta), `SettingsMenu`, `/ledger`, `/ledger/repo`, `/tokens`, `Ledger.destroy`, `NewLedger` |
 | `ui-design.md` | Design rules: the palette, the statuses, `orbit`, `poll.js`, the tables on a phone |
-| `recientes-cuentas.md` | The first page (Dashboard), the statuses, Cuentas, Archivos |
+| `recientes-cuentas.md` | The first page (Dashboard), the first categories, the statuses, Cuentas, Archivos |
 | `bandeja.md` | Upload flow, Subidas (the Bandeja), "Without a click", Jobs |
 | `statement.md` | Statement, Pipelines, Balances, Dollar rates, Converters |
 | `cetes.md`, `alpaca.md` | CetesDirecto, Alpaca |
@@ -145,7 +145,7 @@ The trust boundaries. Read the file before you change one:
 - `Config::ACCOUNT_KEY`: an account key becomes a directory (`recientes-cuentas.md`).
 - `LedgerEdit`: the `file` and the `line` of a save stay inside the ledger (`editors.md`).
 - The routes that link a tax document (`/facturas/<uuid>/ligar`, `/facturas/por-ligar` and `/facturas/por-ligar/recibos`): no value of a form becomes a link (`cfdi.md`).
-- `LedgerAccounts.openable?`: a name from a form goes into an `open` line (`editors.md`).
+- `LedgerAccounts.openable?`: a name from a form goes into an `open` line (`editors.md`, and the first categories in `recientes-cuentas.md`).
 - `LedgerFiles`: rledger reads nothing outside the ledger (`reports.md`).
 - `/journal?account=`: a value from the URL goes into a query (`reports.md`).
 - `LedgerRepo#clone` and `#add_remote`: the URL of a remote (`storage.md`).

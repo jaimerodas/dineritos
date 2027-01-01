@@ -17,7 +17,7 @@ module Dineritos
     # Transactions in one page of `movimientos`.
     PAGE = 500
     # The same accounts as /journal?account=: the value goes into a query.
-    ACCOUNT = /\A[A-Za-z0-9:-]+\z/
+    ACCOUNT = /\A[\p{L}\p{Nd}:-]+\z/
 
     module_function
 

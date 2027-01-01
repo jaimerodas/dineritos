@@ -30,7 +30,7 @@ One editor shows and edits Beancount text: Editar of a statement, `/files/<path>
 A `pre` shows the colored lines, and a transparent textarea with the same font, padding and wrapping lies on top. Three rules keep the caret on the text:
 
 - Nothing inside `.surface` can change the height of a line. Use backgrounds and shadows, never borders or inline text.
-- `BEANCOUNT_TOKEN` in `app/statements.rb` and its copy in `editor.js` must stay identical.
+- `BEANCOUNT_TOKEN` in `app/statements.rb` and its copy in `editor.js` must stay identical. An account can have accents (`\p{L}`), so never write `\w` for one.
 - Use bold mono text only in a weight that `_head.erb` loads (400, 500 and 600). A synthetic bold is wider and moves the caret.
 
 The autocomplete lists `LedgerAccounts.active`, only where an account goes (`BEANCOUNT_SPOT`, `RULES_SPOT` and `ACCOUNTS_SPOT`).
