@@ -3,12 +3,10 @@
 require 'date'
 
 module Dineritos
-  # The balance that a new account starts with, so that its first statement adds up: what the PDF
-  # says at the close, minus the movements. One marked transaction for each account, next to its
-  # `open`. An older statement moves both back. An account that had postings or statements before
-  # this existed has no mark, and nothing here touches it.
-  # shortcut: no PDF's own opening balance is read, so a movement that the model misses in the
-  # first statement hides here; extract it and compare when the prompts change.
+  # The balance that a new account starts with: the one that its oldest PDF starts from, or what
+  # that PDF says at the close minus the movements when it prints none. One marked transaction for
+  # each account, next to its `open`. An older statement moves both back. An account that had
+  # postings or statements before this existed has no mark, and nothing here touches it.
   class OpeningBalance
     EQUITY = 'Equity:Saldos-iniciales'
 
@@ -41,10 +39,12 @@ module Dineritos
 
       date = [first_day, *@rows.map(&:first)].min
       open_by(date)
-      put(date, @closing - @rows.sum(&:last)) if @closing
+      put(date, opening) if opening
     end
 
     private
+
+    def opening = @opening || (@closing && (@closing - @rows.sum(&:last)))
 
     def marked? = @files.any? { |file| File.read(file).include?(@mark) }
 
@@ -58,16 +58,17 @@ module Dineritos
     end
 
     # From the oldest statement to the first one that prints a balance. The opening depends on
-    # these and on no later one.
+    # these and on no later one. Only the oldest one's own opening is the account's.
     def read_statements
       @periods = []
       @rows = []
       Config.statement_periods(@key).each do |period|
         data = StatementBalance.json(@key, period) || {}
+        @opening = StatementBalance.openings(data, @config).to_h[@account] if @periods.empty?
         @periods << period
         @rows.concat(rows(data))
         @closing = StatementBalance.closings(data, @config).to_h[@account]
-        break if @closing
+        break if @closing || @opening
       end
     end
 

@@ -10,9 +10,9 @@ Rules:
 5. Credits and debits have their own column and any number in the same column should have the same type.
 6. The description is all of the movement's text: the concept, then every line under it, joined with a single space, never with a semicolon or other punctuation.
 7. closing_balance is the "Saldo Final" of the summary at the top of the statement, positive unless the statement shows it as negative.
+8. opening_balance is the balance that the same summary starts from ("Saldo Anterior" or "Saldo Inicial"), with the same sign rule.
 
 Interpretation hints:
 - the last two columns are always balances and should not be taken as credits or debits
 - Any transactions with "meta segura" in the description are debits
-- Any transaction with "novio" in the description is a credit
 - The statement prints some concepts glued to the next word, as in "SPEI RECIBIDOJP MORGAN" or "SPEI RECIBIDOSTP". Put the space back: "SPEI RECIBIDO JP MORGAN", "SPEI RECIBIDO STP"

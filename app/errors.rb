@@ -67,11 +67,10 @@ module Dineritos
         m = BALANCE_FAILED.match(error[:message]) if error[:code] == 'E2001'
         return unless m
 
-        expected = BigDecimal(m[:expected])
-        got = BigDecimal(m[:got])
-        missing = missing_months(error)
-        "el ledger suma #{datum(got)} #{m[:currency]}, #{datum((got - expected).abs)} " \
-          "#{got < expected ? 'menos' : 'más'} que el saldo de #{datum(expected)}#{"; #{missing}" if missing}"
+        expected, got = m.values_at(:expected, :got).map { |amount| BigDecimal(amount) }
+        gap = "el ledger suma #{datum(got)} #{m[:currency]}, #{datum((got - expected).abs)} " \
+              "#{got < expected ? 'menos' : 'más'} que el saldo de #{datum(expected)}"
+        [gap, balance_reason(error)].compact.join('; ')
       end
 
       # The gap of a failed balance alone, "200,000.00 MXN", for a cell.
@@ -103,6 +102,20 @@ module Dineritos
 
         failed = ledger_errors.to_a.select { |e| balance_account(e) }.map { |e| e[:file] }
         missing_words(Dashboard.gap(account, period, failed))
+      end
+
+      def balance_reason(error) = missing_months(error) || misread(error)
+
+      # When the movements of that statement do not go from one balance of its PDF to the other.
+      def misread(error)
+        account, period = AccountConfig.parse_filename(error[:file].to_s)
+        return unless balance_account(error) && Config.accounts.key?(account)
+
+        'sus movimientos no suman lo que dice el PDF' if unexplained(account, period)&.any?
+      end
+
+      def unexplained(account, period)
+        StatementBalance.unexplained(StatementBalance.json(account, period) || {}, Config.accounts[account])
       end
 
       def missing_words(periods)

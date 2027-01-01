@@ -60,7 +60,7 @@ The line goes on the closing day, which Beancount checks before the rows of that
 
 ### The opening balance (`lib/opening_balance.rb`)
 
-The first statement of a `Default` or `Multi` account writes a "Saldo inicial" next to the `open`: the printed closing balance minus the rows. An older statement computes it again and moves it, and the `open`, back.
+The first statement of a `Default` or `Multi` account writes a "Saldo inicial" next to the `open`: the opening balance that the PDF prints, or the closing one minus the rows when it prints none. With the printed one, a row that the model missed fails the balance, and `StatementBalance.unexplained` tells it from a missing month. An older statement computes it again and moves it, and the `open`, back.
 
 - The comment over it is the mark. Only an account with the mark, or one whose first statement this is and that nothing else posts to, gets one. An account from before keeps the opening that its owner wrote.
 - It depends on the statements up to the first one that prints a balance, and never on a later one. So a missing month fails the next balance by what moved in it, and `Dashboard.gap` names the month. Do not let the opening absorb that.

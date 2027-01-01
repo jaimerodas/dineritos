@@ -30,6 +30,11 @@ module Dineritos
     end
 
     helpers do
+      # A ledger that skipped the page, or the person's own repo without any. No alert, so the menu does not count it.
+      def categories_lines
+        Categories.missing? ? [['pending', 'Faltan tus categorías', nil, '/categories']] : []
+      end
+
       # {kind => [{'name' =>, 'on' =>}]} from the form, whatever it sends.
       def category_values
         Categories::STARTER.keys.to_h do |kind|

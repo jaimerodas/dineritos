@@ -45,6 +45,12 @@ class OpeningBalanceTest < Minitest::Test
   def row(date, amount, **extra) = { 'date' => date, 'description' => 'X', 'amount' => amount, **extra }
   def ledger = File.read(@main)
   def openings = ledger.scan(/^(\S+) \* "Saldo inicial"\n  (\S+)  (\S+) MXN/)
+
+  def unexplained(key, period)
+    balance = Dineritos::StatementBalance
+    balance.unexplained(balance.json(key, period), Dineritos::Config.accounts[key])
+  end
+
   def codes = Dineritos::Reports.check.map { |e| e[:code] }
 
   def test_the_first_statement_opens_the_account_and_gives_it_its_balance
@@ -94,6 +100,22 @@ class OpeningBalanceTest < Minitest::Test
     upload('2610')
 
     assert_empty codes
+  end
+
+  # The PDF starts at 18,450.00 and the model missed a charge of 50.00: the opening does not hide it.
+  def test_a_movement_that_the_model_missed_fails_the_first_balance
+    data = { 'transactions' => [row('2026-11-02', 100)], 'opening_balance' => 18_450, 'closing_balance' => 18_500 }
+    upload('2611', data)
+
+    assert_equal [%w[2026-11-01 Assets:Zeus 18,450.00]], openings
+    assert_equal %w[E2001], codes
+    assert_equal({ 'Assets:Zeus' => BigDecimal('-50') }, unexplained('Zeus', '2611'))
+
+    upload('2611', data.merge('transactions' => [row('2026-11-02', 100), row('2026-11-03', -50)]))
+    assert_empty codes
+    assert_empty unexplained('Zeus', '2611')
+    upload('2610')
+    assert_nil unexplained('Zeus', '2610'), 'it prints no opening balance'
   end
 
   def test_a_charge_from_before_the_period_opens_the_account_on_its_day
@@ -148,10 +170,11 @@ class OpeningBalanceTest < Minitest::Test
     YAML
     File.write(@main, "2026-12-31 open Assets:Plata:Cuenta\n2026-12-31 open Assets:Plata:Ahorro MXN\n", mode: 'a')
     upload('2611', { 'transactions' => [row('2026-11-10', -40, 'account' => 'Cuenta')],
-                     'closing_balances' => [{ 'account' => 'Cuenta', 'amount' => 60 },
+                     'closing_balances' => [{ 'account' => 'Cuenta', 'opening_amount' => 100, 'amount' => 60 },
                                             { 'account' => 'Ahorro', 'amount' => 500 }] }, account: 'Plata')
 
     assert_equal [%w[2026-11-01 Assets:Plata:Cuenta 100.00], %w[2026-11-01 Assets:Plata:Ahorro 500.00]], openings
     assert_empty codes
+    assert_empty unexplained('Plata', '2611')
   end
 end

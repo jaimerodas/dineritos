@@ -82,6 +82,10 @@
       <% if review_rows.empty? %>
         <p>Nada que revisar: cada movimiento tiene su cuenta. <a href="<%= base %>">Ver los movimientos</a></p>
       <% else %>
+        <% if (off = unexplained(account, period)) %>
+          <% if off.empty? %><p><span class="status received">Cuadra con el saldo del PDF</span></p>
+          <% else %><p class="error" role="alert">Estos movimientos no suman lo que dice el PDF: la diferencia es de <%= off.values.map { |amount| datum(amount.abs) }.join(' y de ') %> MXN. Compáralos con el PDF.</p><% end %>
+        <% end %>
         <form method="post" action="<%= base %>/review" class="review" data-currencies="<%= h(JSON.generate(currencies)) %>">
           <%# The first submit button is the one Enter presses. Disabled, it makes Enter in a field do nothing: ⌘↩ saves. %>
           <button type="submit" disabled hidden></button>

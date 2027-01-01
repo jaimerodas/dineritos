@@ -28,12 +28,16 @@
           "additionalProperties": false
         }
       },
+      "opening_balance": {
+        "type": ["number", "null"],
+        "description": "The balance at the previous closing date, with the sign of closing_balance. null when the statement prints none."
+      },
       "closing_balance": {
         "type": ["number", "null"],
         "description": "The balance at the closing date that the movements lead to, with their sign: what is owed is negative. null when the statement prints none."
       }
     },
-    "required": ["transactions", "closing_balance"],
+    "required": ["transactions", "opening_balance", "closing_balance"],
     "additionalProperties": false
   }
 }

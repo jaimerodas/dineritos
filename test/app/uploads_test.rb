@@ -266,6 +266,34 @@ class UploadsTest < Minitest::Test
     assert_equal [nil, "/accounts/AMEX/#{period}"], home_line('el saldo no cuadra por 377.00 MXN').drop(1)
   end
 
+  # 100.00 and then a charge of 50.00 do not make the 20.00 of the PDF. Also while movements wait for Revisar.
+  def test_dashboard_says_when_the_movements_do_not_add_up_to_the_pdf
+    period = Dineritos::Dashboard.new.periods.first
+    statement('AMEX', period)
+    path = Dineritos::Config.statement_path('AMEX', period, 'beancount')
+    data = { 'transactions' => [{ 'date' => '2026-01-03', 'description' => 'OXXO', 'amount' => -50 }],
+             'opening_balance' => 100, 'closing_balance' => 20 }
+    File.write(path.sub('.beancount', '.json'), JSON.generate(data))
+    File.write(path, <<~BEANCOUNT)
+      2026-02-01 balance Assets:BBVA  -30.00 MXN
+      2026-01-03 * "OXXO"
+        Assets:BBVA  0.00 MXN
+        Expenses:FIXME
+    BEANCOUNT
+    transfers_ledger(%(include "accounts/AMEX/AMEX #{period}.beancount"\n))
+
+    get '/'
+    assert_equal "/accounts/AMEX/#{period}", home_line('porque sus movimientos no suman lo que dice el PDF').last
+    get "/accounts/AMEX/#{period}/review"
+    assert_includes last_response.body, 'la diferencia es de 30.00 MXN'
+    get '/errors'
+    assert_includes last_response.body, '; sus movimientos no suman lo que dice el PDF'
+
+    File.write(path.sub('.beancount', '.json'), JSON.generate(data.merge('closing_balance' => 50)))
+    get "/accounts/AMEX/#{period}/review"
+    assert_includes last_response.body, 'Cuadra con el saldo del PDF'
+  end
+
   # With a month missing before it, the line names the month and goes to the upload.
   def test_dashboard_names_the_month_that_is_missing_before_a_failed_balance
     first, last = Dineritos::Dashboard.new.periods

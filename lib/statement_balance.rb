@@ -37,11 +37,35 @@ module Dineritos
       end
 
       # {account => the printed closing balance}. Multi prints one per section.
-      def closings(data, config)
+      def closings(data, config) = printed(data, config, 'closing_balance', 'amount')
+
+      # The same for the balance that the period starts from. None in a JSON from before the app read it.
+      def openings(data, config) = printed(data, config, 'opening_balance', 'opening_amount')
+
+      # Of a statement's JSON, {account => what its movements lack to go from one printed balance to
+      # the other}: {} is a statement that adds up, and nil is one that does not print both.
+      def unexplained(data, config)
+        starts = openings(data, config).to_h
+        ends = closings(data, config).select { |account, _| starts.key?(account) }
+        return if ends.empty?
+
+        moved = moved(data, config)
+        ends.to_h { |account, last| [account, last - starts[account] - moved[account]] }.reject { |_, off| off.zero? }
+      end
+
+      # {account => the sum of its rows}.
+      def moved(data, config)
+        Array(data['transactions']).each_with_object(Hash.new(0)) do |row, sums|
+          effects(row, config).each { |account, amount| sums[account] += amount }
+        end
+      end
+
+      # [[account, the amount in `field`, or in `section_field` of each section of a Multi]].
+      def printed(data, config, field, section_field)
         pairs = if data.key?('closing_balances')
-                  data['closing_balances'].map { |b| [config.dig('accounts', b['account']), b['amount']] }
+                  data['closing_balances'].map { |b| [config.dig('accounts', b['account']), b[section_field]] }
                 else
-                  [[config['beancount_account'], data['closing_balance']]]
+                  [[config['beancount_account'], data[field]]]
                 end
         pairs.reject { |account, amount| account.nil? || amount.nil? }.map { |account, amount| [account, to_d(amount)] }
       end

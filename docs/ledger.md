@@ -197,12 +197,18 @@ duplicado. La corrida no falla.
 - Si antes de ese estado de cuenta falta un mes, la app lo dice: "el saldo no
   cuadra por 3,450.00 MXN porque falta octubre 2026". Sube ese PDF. Después de
   un mes que falta, tampoco cuadran los saldos siguientes.
+- Si el saldo anterior del PDF más los movimientos no da el saldo al corte, a la
+  app le faltó un movimiento o leyó mal uno: "el saldo no cuadra porque sus
+  movimientos no suman lo que dice el PDF". Revisar también lo dice, arriba de
+  los movimientos. Solo pasa con los estados de cuenta que la app lee desde que
+  lee el saldo anterior.
 - CetesDirecto y Alpaca escriben sus propios saldos. Fintual no escribe saldos.
 
 ### El saldo inicial
 
 El primer estado de cuenta de una cuenta nueva también escribe con cuánto
-empezó: el saldo al corte menos los movimientos. Va junto a los `open`:
+empezó: el saldo anterior que imprime el PDF o, si no lo imprime, el saldo al
+corte menos los movimientos. Va junto a los `open`:
 
 ```beancount
 ; Saldo inicial de Assets:Zeus, según el estado de cuenta más viejo de Zeus (docs/ledger.md)
@@ -218,8 +224,8 @@ empezó: el saldo al corte menos los movimientos. Va junto a los `open`:
 - Solo pasa en una cuenta de Default o de Multi que no tenía estados de cuenta
   ni movimientos en el ledger. En las demás, el saldo inicial es tuyo. Para
   que la app deje de tocar uno que escribió, borra el comentario.
-- La app no compara este monto con el saldo anterior que imprime el PDF. Si al
-  primer estado de cuenta le falta un movimiento, la diferencia queda aquí.
+- Si el PDF no imprime su saldo anterior y a ese estado de cuenta le falta un
+  movimiento, la diferencia queda aquí.
 
 ## El tipo de cambio
 

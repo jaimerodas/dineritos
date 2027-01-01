@@ -32,7 +32,7 @@ module Dineritos
 
       def statement_line(row, period, status)
         name = home_name(row.account, period)
-        base = "/accounts/#{Rack::Utils.escape_path(row.account)}/#{period}"
+        base = statement_url(row, period)
         case status
         when :missing then ['missing', "Falta #{name}", closed_note(row, period), '/upload']
         when :review then review_line(row, name, row.unclassified[period], base)
@@ -51,18 +51,14 @@ module Dineritos
     end
 
     helpers do
-      # A ledger that skipped the page, or the person's own repo without any. No alert, so the menu does not count it.
-      def categories_lines
-        Categories.missing? ? [['pending', 'Faltan tus categorías', nil, '/categories']] : []
-      end
-
-      # A failed balance waits for Revisar, but not when a month is missing: until it comes, the net
-      # worth is wrong.
+      # A failed balance waits for Revisar, but not when a month is missing or the PDF was misread:
+      # until that is fixed, the net worth is wrong.
       def gap_lines
         dashboard.rows.flat_map do |row|
-          waiting = row.balance_errors.select { |period, _| row.statuses[period] == :review }
-          waiting.select { |_, error| missing_months(error) }
-                 .map { |period, error| unbalanced_line(home_name(row.account, period), error, nil) }
+          waiting = row.balance_errors.select { |period, e| row.statuses[period] == :review && balance_reason(e) }
+          waiting.map do |period, error|
+            unbalanced_line(home_name(row.account, period), error, statement_url(row, period))
+          end
         end
       end
     end
@@ -86,7 +82,9 @@ module Dineritos
       def unbalanced_line(name, error, base)
         words = "#{name}: el saldo no cuadra por #{balance_difference(error)}"
         missing = missing_months(error)
-        missing ? ['missing', "#{words} porque #{missing}", nil, '/upload'] : ['missing', words, nil, base]
+        return ['missing', "#{words} porque #{missing}", nil, '/upload'] if missing
+
+        ['missing', [words, misread(error)].compact.join(' porque '), nil, base]
       end
 
       def job_line(name, job)
@@ -125,6 +123,8 @@ module Dineritos
       def amount_link(path, amount, after = nil)
         %(<a href="#{h(ledger_path(path))}">#{[datum(amount), after].compact.join(' ')}</a>)
       end
+
+      def statement_url(row, period) = "/accounts/#{Rack::Utils.escape_path(row.account)}/#{period}"
 
       # '3 oct'.
       def short_day(date) = "#{date.day} #{Period::MONTHS[date.month - 1][0, 3]}"

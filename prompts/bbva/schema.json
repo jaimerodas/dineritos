@@ -28,12 +28,16 @@
           "additionalProperties": false
         }
       },
+      "opening_balance": {
+        "type": ["number", "null"],
+        "description": "The balance at the start of the period. null when the statement prints none."
+      },
       "closing_balance": {
         "type": ["number", "null"],
         "description": "The \"Saldo Final\" of the period. null when the statement prints none."
       }
     },
-    "required": ["transactions", "closing_balance"],
+    "required": ["transactions", "opening_balance", "closing_balance"],
     "additionalProperties": false
   }
 }
