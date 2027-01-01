@@ -42,7 +42,7 @@ First what waits, then the net worth and the year in words, and one line with th
 
 ## The first categories (`app/categories.rb`, `lib/categories.rb`)
 
-`/categories` is for a ledger that opens no `Expenses` or `Income` account but `Expenses:FIXME`. Else it goes to the Dashboard, so it never edits categories in use. `Categories.account` makes an account from a name, and `LedgerAccounts.openable?` is the check before the name goes into an `open` line. Its line on the Dashboard is "pending", because the menu counts each "missing" line.
+`/categories` comes after the first account (see "An account that is not in the ledger" in `bandeja.md`). It is for a ledger that opens no `Expenses` or `Income` account but `Expenses:FIXME`. Else it goes to the Dashboard, so it never edits categories in use. `Categories.account` makes an account from a name, and `LedgerAccounts.openable?` is the check before the name goes into an `open` line. Its line on the Dashboard is "pending", because the menu counts each "missing" line.
 
 ## The statuses (`app/dashboard.rb`)
 

@@ -67,6 +67,25 @@ class ClassifierTest < Minitest::Test
     end
   end
 
+  # A second card of the bank, which the model takes for the first.
+  def test_an_account_that_says_other_digits_is_not_the_one
+    with_ledger_dir do |dir|
+      File.write(File.join(dir, 'config', 'accounts.yaml'), <<~YAML)
+        BBVA tarjeta:
+          beancount_account: "Liabilities:BBVA-tarjeta"
+          description: Tarjeta de crédito, BBVA, termina en 1111
+      YAML
+      answer = { 'account' => 'BBVA tarjeta', 'issuer' => 'BBVA', 'kind' => 'credit_card',
+                 'period_start' => '2026-08-01', 'period_end' => '2026-08-31' }
+      { '2222' => 'unknown', '1111' => 'BBVA tarjeta', nil => 'BBVA tarjeta' }.each do |digits, account|
+        client = FakeClient.new(answer.merge('last_digits' => digits))
+        result = Dineritos::Classifier.new(client: client, today: TODAY).classify('Foo.pdf')
+
+        assert_equal [account, '2608'], [result.account, result.period]
+      end
+    end
+  end
+
   def test_period_is_the_month_that_holds_most_of_the_days
     { %w[2026-08-04 2026-09-03] => '2608', # AMEX closes on the 3rd
       %w[2026-08-02 2026-09-01] => '2608', # BBVA TDC closes on the 1st

@@ -13,12 +13,27 @@ module Dineritos
       halt 404, 'No existe ese estado de cuenta' unless File.exist?(Config.statement_path(account, period, 'beancount'))
       extraction_allowed!
 
-      client = self.class.client
-      ledger = Ledger.current
-      job = self.class.jobs.push(label: "#{SUGGEST_LABEL}#{account} #{period}") do
-        Ledger.with(ledger) { self.class.write_suggestions(client, account, period) }
+      redirect "/jobs/#{self.class.enqueue_suggestions(account, period).id}", 303
+    end
+
+    class << self
+      def enqueue_suggestions(account, period)
+        client = self.client
+        ledger = Ledger.current
+        jobs.push(label: "#{SUGGEST_LABEL}#{account} #{period}") do
+          Ledger.with(ledger) { write_suggestions(client, account, period) }
+        end
       end
-      redirect "/jobs/#{job.id}", 303
+
+      # The first categories can come after the statements, whose corridas had nothing to guess from.
+      def suggest_after_categories
+        return unless client
+
+        Config.accounts.keys.select { |key| rules?(key) }.each do |key|
+          periods = Config.statement_periods(key).reject { |period| File.exist?(Suggestions.path(key, period)) }
+          periods.each { |period| enqueue_suggestions(key, period) }
+        end
+      end
     end
 
     # Job bodies, which run on the job thread, with no request.

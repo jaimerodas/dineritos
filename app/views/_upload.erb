@@ -29,6 +29,10 @@
   # [text, loud]: the file and the printed dates, then what went wrong or why it waits.
   details = []
   details << [[(item.filename if label), printed].compact.join(', ')] if item && (label || printed)
+  if waiting && row.status == :found
+    found = Dineritos::FoundAccount.of(answer)
+    details << [found.description]
+  end
   details << [answer['error'], true] if waiting && answer['error']
   details << ["No se procesó solo: #{answer['waits']}."] if answer['waits'] && %i[ready repeated].include?(row.status)
   details << ["Ya hay una corrida de #{label_name(label)}."] if waiting && row.status == :busy
@@ -44,6 +48,7 @@
   <%= status %>
   <% if waiting %>
   <form class="do" method="post" action="<%= ledger_path('/inbox/process') %>">
+    <% if client && %i[found unknown].include?(row.status) %><a class="button" href="<%= ledger_path("/inbox/#{token}/account") %>"><%= row.status == :found ? 'Confirmar' : 'Cuenta nueva' %></a><% end %>
     <% if client %>
       <% if row.status == :error %>
         <button type="submit" name="token" value="<%= token %>" formaction="<%= ledger_path('/inbox/classify') %>">Clasificar otra vez</button>

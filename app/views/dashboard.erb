@@ -8,8 +8,8 @@
   <%= menu %>
   <main aria-label="Dashboard">
     <% if dashboard.rows.empty? %>
-    <p>No hay cuentas.</p>
-    <p class="actions"><a class="button primary" href="<%= ledger_path('/accounts/new') %>">Dar de alta la primera</a></p>
+    <p>Sube el PDF de tu banco o de tu tarjeta. La app reconoce de qué cuenta es, y tú lo confirmas.</p>
+    <p class="actions"><a class="button primary" href="<%= ledger_path('/upload') %>">Subir un estado de cuenta</a></p>
     <% end %>
     <% if lines.any? %>
     <h2>Pendiente</h2>

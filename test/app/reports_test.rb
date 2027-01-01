@@ -176,7 +176,7 @@ class ReportsPageTest < Minitest::Test
   end
 
   # /data/ledger has no accounts.yaml in these tests, so the ledger has no accounts.
-  def test_an_empty_ledger_says_to_add_the_first_account_on_every_report_page
+  def test_an_empty_ledger_says_to_upload_a_statement_on_every_report_page
     @reports.empty = true
 
     %w[/reports/income /reports/balance /journal].each do |path|
@@ -184,7 +184,7 @@ class ReportsPageTest < Minitest::Test
 
       assert_equal 200, last_response.status, path
       assert_includes last_response.body,
-                      'El ledger está vacío. <a href="/accounts/new">Da de alta la primera cuenta.</a>', path
+                      'El ledger no tiene movimientos. <a href="/upload">Sube un estado de cuenta.</a>', path
       refute_includes last_response.body, 'Sin movimientos.', path
     end
   end
@@ -1659,7 +1659,7 @@ class ReportsPageTest < Minitest::Test
     %w[/reports/income /reports/balance /journal].each do |path|
       get path, {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-      assert_includes last_response.body, %(<a href="#{LEDGER_ROOT}/accounts/new">), path
+      assert_includes last_response.body, %(<a href="#{LEDGER_ROOT}/upload">), path
       assert_ledger_links last_response.body
     end
     with_ledger_dir do |dir|

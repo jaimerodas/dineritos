@@ -61,10 +61,13 @@ module Dineritos
         File.join(ledger_dir, 'accounts', account_key, "#{account_key} #{period}.#{ext}")
       end
 
-      # The periods that have a `.beancount` for this account, oldest first.
+      # The periods that have a `.beancount` for this account, oldest first. A new account has no directory.
       def statement_periods(account_key)
+        dir = File.join(ledger_dir, 'accounts', account_key)
+        return [] unless Dir.exist?(dir)
+
         name = /\A#{Regexp.escape(account_key)} (\d{4})\.beancount\z/
-        Dir.children(File.join(ledger_dir, 'accounts', account_key)).filter_map { |file| name.match(file)&.[](1) }.sort
+        Dir.children(dir).filter_map { |file| name.match(file)&.[](1) }.sort
       end
 
       # The S3 bucket mirrors the ledger's own layout, so one key formula serves both

@@ -8,7 +8,9 @@ module Dineritos
     UNKNOWN = 'unknown'
     # The file name did not answer and there is no client to ask.
     class NoClient < StandardError; end
-    Result = Struct.new(:account, :period, :period_start, :period_end, keyword_init: true) do
+    # The last three say what account it is when the ledger has none for it (FoundAccount).
+    Result = Struct.new(:account, :period, :period_start, :period_end, :issuer, :kind, :last_digits,
+                        keyword_init: true) do
       def unknown? = account == UNKNOWN
     end
 
@@ -36,8 +38,8 @@ module Dineritos
 
       data = @client.extract(pdf_path, request_spec)
       account, period = validate(data)
-      Result.new(account: account, period: period, period_start: data['period_start'],
-                 period_end: data['period_end'])
+      Result.new(account: account, period: period,
+                 **data.slice('period_start', 'period_end', 'issuer', 'kind', 'last_digits').transform_keys(&:to_sym))
     end
 
     # The template, read fresh on each call, with the account enum and the
@@ -52,7 +54,8 @@ module Dineritos
 
     def validate(data)
       account = data['account']
-      account = UNKNOWN unless AccountConfig.descriptions.key?(account)
+      description = AccountConfig.descriptions[account]
+      account = UNKNOWN if description.nil? || FoundAccount.of(data).other_than?(description)
       start, finish = dates(data)
       return [UNKNOWN, nil] unless plausible?(start, finish)
 

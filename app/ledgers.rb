@@ -29,7 +29,7 @@ module Dineritos
       ledger = Ledger.create(owner_id: user.id, name: ledger_name)
       # A new directory: always main.beancount.
       Ledger.lock(ledger.id) { NewLedger.prepare(ledger.repo_dir, title: ledger.name) }
-      redirect "/l/#{ledger.id}/categories", 303
+      redirect "/l/#{ledger.id}/upload", 303
     end
 
     post '/ledgers/repo' do

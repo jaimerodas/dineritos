@@ -100,8 +100,6 @@ module Dineritos
     def data_until(key, config)
       period = Config.statement_periods(key).last
       period && AccountConfig.closing(period, config['cutoff_day'])
-    rescue Errno::ENOENT # no statement yet, so no directory
-      nil
     end
 
     def in_order(transactions) = transactions.sort_by { |transaction| [transaction[:date], transaction[:id]] }

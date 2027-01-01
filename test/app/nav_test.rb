@@ -65,13 +65,13 @@ class NavTest < Minitest::Test
     refute_includes last_response.body, 'Del archivo'
   end
 
-  def test_dashboard_without_accounts_points_at_the_new_account_form
+  def test_dashboard_without_accounts_asks_for_the_first_statement
     File.write(File.join(@dir, 'config', 'accounts.yaml'), '')
 
     get '/'
 
-    assert_includes last_response.body, 'No hay cuentas.'
-    assert_includes last_response.body, 'href="/accounts/new"'
+    assert_includes last_response.body, '<a class="button primary" href="/upload">Subir un estado de cuenta</a>'
+    refute_includes last_response.body, 'Faltan tus categorías', 'the first PDF comes before them'
     refute_includes last_response.body, '<table'
   end
 
@@ -80,7 +80,7 @@ class NavTest < Minitest::Test
 
     get '/', {}, 'SCRIPT_NAME' => LEDGER_ROOT
 
-    assert_includes last_response.body, %(href="#{LEDGER_ROOT}/accounts/new")
+    assert_includes last_response.body, %(href="#{LEDGER_ROOT}/upload")
     assert_ledger_links(last_response.body)
   end
 
@@ -229,15 +229,6 @@ class NavTest < Minitest::Test
     get '/inbox'
 
     assert_includes last_response.body, '<a class="button" href="/upload">Subir PDF</a>'
-  end
-
-  def test_without_accounts_the_dashboard_offers_the_first_one
-    File.delete(File.join(@dir, 'config', 'accounts.yaml'))
-
-    get '/'
-
-    assert_includes last_response.body, '<a class="button primary" href="/accounts/new">Dar de alta la primera</a>'
-    refute_includes last_response.body, 'href="/upload"'
   end
 
   def test_a_page_one_level_down_leads_back_to_its_entry

@@ -74,6 +74,7 @@ class CategoriesPageTest < Minitest::Test
   end
 
   def test_the_page_is_only_for_a_ledger_without_any
+    File.write(Dineritos::Config.accounts_file, "Zeus:\n  beancount_account: Assets:Zeus\n")
     get '/'
     assert_includes last_response.body, 'Faltan tus categorías'
     2.times { save([row('Súper')]) } # a double click

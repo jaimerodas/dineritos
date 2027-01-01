@@ -1,12 +1,24 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["account", "period_start", "period_end"],
+  "required": ["account", "issuer", "kind", "last_digits", "period_start", "period_end"],
   "properties": {
     "account": {
       "type": "string",
       "enum": ["unknown"],
       "description": "The account key this statement belongs to, or unknown."
+    },
+    "issuer": {
+      "type": ["string", "null"],
+      "description": "The short name of the bank or broker."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["debit", "credit_card", "investment", "other"]
+    },
+    "last_digits": {
+      "type": ["string", "null"],
+      "description": "The last four digits of the card number or of the account number. null when not printed."
     },
     "period_start": {
       "type": "string",

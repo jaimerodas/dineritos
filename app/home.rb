@@ -12,6 +12,7 @@ module Dineritos
     SAME_STATEMENT = 'hay otro PDF del mismo estado de cuenta'
     HOME_UPLOADS = { classifying: 'clasificando', ready: 'por confirmar', error: 'no se pudo leer',
                      failed: HOME_JOBS['failed'], unknown: 'falta decir de qué cuenta y mes es',
+                     found: 'es de una cuenta nueva',
                      exists: 'ya está en el ledger', repeated: SAME_STATEMENT, busy: SAME_STATEMENT }.freeze
 
     class << self

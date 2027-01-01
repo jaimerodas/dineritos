@@ -120,7 +120,7 @@ Each area has a file in `.claude/rules/`. A file loads when a file of its `paths
 | `ledgers-admin.md` | The pages outside a ledger (`Ledgers`, `Admin`, Mi cuenta), `SettingsMenu`, `/ledger`, `/ledger/repo`, `/tokens`, `Ledger.destroy`, `NewLedger` |
 | `ui-design.md` | Design rules: the palette, the statuses, `orbit`, `poll.js`, the tables on a phone |
 | `recientes-cuentas.md` | The first page (Dashboard), the first categories, the statuses, Cuentas, Archivos |
-| `bandeja.md` | Upload flow, Subidas (the Bandeja), "Without a click", Jobs |
+| `bandeja.md` | Upload flow, Subidas (the Bandeja), "Without a click", "An account that is not in the ledger", Jobs |
 | `statement.md` | Statement, Pipelines, Balances, Dollar rates, Converters |
 | `cetes.md`, `alpaca.md` | CetesDirecto, Alpaca |
 | `revisar.md` | Statement page, Revisar, Guesses |

@@ -3,7 +3,16 @@ You receive one bank, card or brokerage statement PDF. Return JSON only.
 Pick the one account from the list that will follow. Each entry is
 `KEY: description`. Choose by issuer name, product type (credit card vs
 checking vs investment), currency and the account number when visible.
-If no entry matches with confidence, answer `unknown`.
+If no entry matches with confidence, answer `unknown`. The list can be
+empty.
+
+Always answer issuer, kind and last_digits from the statement, also when
+account is unknown. issuer is the short name people use for the bank: "BBVA",
+not "BBVA México, S.A.". kind is `debit` for a checking, savings or payroll
+account, `credit_card` for a credit card, and `investment` for funds, stocks
+or government bonds. last_digits are the last four of the card number on a
+credit card, and of the account number ("No. de cuenta") on any other
+statement, never of the CLABE or of the customer number.
 
 For the period, copy the two dates printed as the statement period.
 Spanish statements say "Periodo", "Del ... al ...", "Fecha de corte".

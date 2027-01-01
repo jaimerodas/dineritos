@@ -32,14 +32,7 @@ module Dineritos
 
     post '/accounts/new' do
       values = NewAccount::FIELDS.to_h { |f| [f, params[f].to_s.strip] }
-      key, entry, opened_on = NewAccount.parse!(values)
-
-      Ledger.lock do
-        yaml = NewAccount.append_block(File.read(Config.accounts_file), key, entry)
-        File.write(Config.accounts_file, yaml)
-        NewAccount.add_open_line(Config.account_opens_file, opened_on, entry['beancount_account'])
-        commit("cuenta #{key}")
-      end
+      Ledger.lock { open_account(*NewAccount.parse!(values)) }
       redirect '/upload', 303
     rescue NewAccount::Invalid => e
       status 422

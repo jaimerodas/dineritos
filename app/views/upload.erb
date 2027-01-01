@@ -16,7 +16,11 @@
     <form method="post" action="<%= ledger_path('/upload') %>" enctype="multipart/form-data">
       <label for="pdf">Uno o más PDF</label>
       <input type="file" id="pdf" name="pdf[]" accept="application/pdf" multiple required>
+      <% if Dineritos::Config.accounts.empty? %>
+      <p class="note">Los de tu banco y los de tus tarjetas. Puedes empezar con uno: la app reconoce de qué cuenta es, y tú lo confirmas.</p>
+      <% else %>
       <p class="note">Cada PDF se clasifica al llegar. El siguiente estado de cuenta de cada cuenta se procesa solo, y los demás esperan en Subidas a que confirmes su cuenta y su periodo.</p>
+      <% end %>
 
       <p class="actions"><button type="submit" class="primary" data-busy="Subiendo…">Subir</button></p>
     </form>

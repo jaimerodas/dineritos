@@ -60,6 +60,11 @@ procesando. Anteriores son los estados de cuenta que ya pasaron por aquí, con l
 que sigue en cada uno. La hora en que terminó una corrida lleva a su salida, y
 una corrida fallida puede tener el botón "Reintentar".
 
+Si el ledger no tiene la cuenta de un PDF, la app dice qué banco, qué tipo de
+cuenta y qué periodo encontró. Al confirmarla, la da de alta y procesa todos sus
+PDF. Así empieza un ledger nuevo, y de ahí sigue la página de tus categorías
+(ver [setup.md](docs/setup.md#una-cuenta-nueva)).
+
 Los PDF que subes esperan en Pendientes, el más nuevo arriba. Cada uno dice la
 cuenta y el periodo que encontró la app, y Procesar lo procesa. "Corregir" abre
 el PDF junto a la cuenta y el periodo, para cambiarlos. Si ese estado de cuenta

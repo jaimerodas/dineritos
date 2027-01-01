@@ -32,7 +32,8 @@ app lo aborta y la corrida falla. El commit se queda en el servidor.
 4. En la laptop, pon la ruta en `LEDGER_REPO` de `.env`.
 5. En el servidor, clona el repo en `/data/ledger`. El primer arranque de la
    app lo mueve a `/data/ledgers/<id>/repo`.
-6. Abre `/accounts/new` y da de alta la primera cuenta.
+6. Sube un estado de cuenta. La app reconoce la cuenta y la da de alta cuando
+   la confirmas.
 
 `bin/new-ledger` crea los archivos iniciales y hace el primer commit. Con eso ya puedes correr la app en la laptop. Sobre un ledger
 que ya existe, el mismo script agrega solo lo que falta (ver

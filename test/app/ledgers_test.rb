@@ -89,7 +89,7 @@ class LedgersTest < Minitest::Test
 
     ledger = new_ledger
     assert_equal 303, last_response.status
-    assert_equal "/l/#{ledger.id}/categories", URI(last_response.location).path
+    assert_equal "/l/#{ledger.id}/upload", URI(last_response.location).path
     assert_equal 'Casa', ledger.name
     assert_equal 'main.beancount', ledger.main_file
     assert_includes File.read(File.join(ledger.repo_dir, 'main.beancount')), %(option "title" "Casa"\n)

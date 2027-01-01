@@ -1,0 +1,59 @@
+<% accounts = Dineritos::Config.accounts.keys %>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <%# The classifier answers in the background, and the page follows it. %>
+  <%= head('Cuenta nueva', refresh: reading.positive? && !error ? 3 : nil) %>
+  <script src="/reports.js" defer></script>
+</head>
+<body>
+  <%= menu %>
+  <main>
+    <div class="account-nav"><a href="<%= ledger_path('/inbox') %>">‹ Subidas</a></div>
+    <% if reading.positive? && !error %>
+    <h1><%= reading == 1 ? 'Leyendo tu PDF' : "Leyendo #{reading} PDF" %></h1>
+    <p class="status running"><%= orbit('running') %>buscando de qué cuenta es</p>
+    <% else %>
+    <h1><%= found.known? ? 'Esto encontramos' : '¿De qué cuenta es?' %></h1>
+    <p class="note"><%= h(item.filename) %> · <a href="<%= ledger_path("/inbox/#{item.token}/pdf") %>" target="_blank">Ver el PDF ↗</a></p>
+    <% if error %><p class="error" role="alert"><%= h(error) %></p><% end %>
+    <% if found.known? %>
+    <dl class="found">
+      <div><dt>Banco</dt><dd><%= h(found.issuer) %></dd></div>
+      <div><dt>Tipo</dt><dd><%= found.label %></dd></div>
+      <% if found.digits %><div><dt>Termina en</dt><dd><%= found.digits %></dd></div><% end %>
+      <% if (printed = printed_period(item.answer)) %><div><dt>Periodo</dt><dd><%= printed %></dd></div><% end %>
+    </dl>
+    <% else %>
+    <p>No reconocimos la cuenta de este PDF. Dinos cuál es. Si es una inversión, <a href="<%= ledger_path('/accounts/new') %>">dala de alta a mano</a>.</p>
+    <% end %>
+    <form method="post" action="<%= ledger_path("/inbox/#{item.token}/account") %>">
+      <label for="name">¿Cómo le dices a esta cuenta?</label>
+      <input type="text" id="name" name="name" value="<%= h(values['name']) %>" maxlength="60" autocomplete="off" placeholder="BBVA débito">
+      <input type="hidden" name="suggested" value="<%= h(found.known? ? found.name : '') %>">
+      <details<% if error || !found.known? || !values['period'] %> open<% end %>>
+        <summary>Algo no está bien</summary>
+        <label for="issuer">Banco</label>
+        <input type="text" id="issuer" name="issuer" value="<%= h(values['issuer']) %>" maxlength="40" autocomplete="off">
+        <label for="kind">Tipo</label>
+        <select id="kind" name="kind">
+          <option value=""></option>
+          <% Dineritos::FoundAccount::KINDS.each do |kind, type| %><option value="<%= kind %>"<%= ' selected' if kind == values['kind'] %>><%= type.label %></option><% end %>
+        </select>
+        <label for="period">Periodo</label>
+        <input type="text" id="period" name="period" value="<%= h(values['period']) %>" required pattern="\d{4}" title="AAMM: 2607 es julio de 2026" inputmode="numeric" maxlength="4" placeholder="AAMM">
+        <p class="note">El mes con más días del estado de cuenta: 2607 es julio de 2026.</p>
+        <% if accounts.any? %>
+        <label for="existing">O es una cuenta que ya tengo</label>
+        <select id="existing" name="existing">
+          <option value=""></option>
+          <% accounts.each do |key| %><option value="<%= h(key) %>"<%= ' selected' if key == values['existing'] %>><%= h(key) %></option><% end %>
+        </select>
+        <% end %>
+      </details>
+      <p class="actions"><button type="submit" class="primary" data-busy="Guardando…"><%= found.known? ? 'Sí, es mi cuenta' : 'Guardar' %></button></p>
+    </form>
+    <% end %>
+  </main>
+</body>
+</html>

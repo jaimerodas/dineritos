@@ -31,6 +31,7 @@ module Dineritos
 
     # status is what the upload needs: :classifying, :error (the classifier failed),
     # :busy (a queued or running job has its label), :failed (its job failed), :unknown,
+    # :found (an account that the ledger does not have),
     # :exists, :repeated (another upload has the same label) or :ready. job is the
     # newest job of the upload, or nil.
     Row = Struct.new(:item, :status, :job) do
@@ -130,7 +131,7 @@ module Dineritos
     end
 
     def answer_status(item, labels)
-      return :unknown unless item.label
+      return FoundAccount.of(item.answer).known? && item.period ? :found : :unknown unless item.label
       return :exists if item.exists?
 
       labels[item.label] > 1 ? :repeated : :ready

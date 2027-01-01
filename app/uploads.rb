@@ -11,7 +11,8 @@ module Dineritos
     # still waits for a click: "listo" means done on Cuentas.
     INBOX_STATUS = { classifying: %w[running clasificando], ready: ['missing', 'por confirmar'],
                      error: ['failed', 'no se clasificó'], failed: %w[failed falló],
-                     unknown: ['missing', 'sin identificar'], exists: ['missing', 'ya existe'],
+                     unknown: ['missing', 'sin identificar'], found: ['missing', 'cuenta nueva'],
+                     exists: ['missing', 'ya existe'],
                      repeated: %w[missing repetido], busy: %w[missing repetido] }.freeze
 
     # The days after the cutoff day that a statement can still close on its own. Measured
@@ -21,12 +22,6 @@ module Dineritos
 
     # Each finished row reads its statement, so the page shows these many, and the rest on demand.
     PREVIOUS = 25
-
-    # No account, no upload: the classifier would spend a model call and the
-    # Bandeja could not name an account.
-    before '/upload*' do
-      redirect '/accounts/new', 303 if Config.accounts.empty?
-    end
 
     get '/upload' do
       erb :upload, locals: { error: nil }
@@ -38,8 +33,9 @@ module Dineritos
       pdfs = uploaded_pdfs
       halt 422, erb(:upload, locals: { error: upload_refusal }) unless pdfs
 
-      add_to_inbox(pdfs)
-      redirect '/inbox', 303
+      first = Config.accounts.empty?
+      tokens = add_to_inbox(pdfs)
+      redirect first ? "/inbox/#{tokens.first}/account" : '/inbox', 303
     end
 
     # The share sheet's way in (an iOS Shortcut); Login checks the token. Every answer is
@@ -47,7 +43,6 @@ module Dineritos
     post '/api/upload' do
       api_scope 'upload'
       content_type :json
-      halt 422, JSON.generate(error: 'Primero da de alta una cuenta') if Config.accounts.empty?
       pdfs = uploaded_pdfs
       halt 422, JSON.generate(error: 'Sube un PDF') unless pdfs
 
@@ -149,12 +144,14 @@ module Dineritos
     # Each PDF in a directory of its own, under its original name, which is what lets
     # Classifier's filename shortcut fire. A named file needs no model, so it is answered (and
     # maybe processed) now; the classifier thread takes any other, behind the model calls.
+    # The tokens.
     def add_to_inbox(pdfs)
       worker = self.class.inbox_worker
-      pdfs.each do |source, name|
+      pdfs.map do |source, name|
         token = self.class.inbox.add(source, name).token
         key, = AccountConfig.parse_filename(name)
         Config.accounts.key?(key) ? worker.work(token) : worker.push(token)
+        token
       end
     end
 

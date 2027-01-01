@@ -128,22 +128,6 @@ class UploadsTest < Minitest::Test
     Dineritos::App
   end
 
-  def test_without_accounts_every_upload_route_goes_to_the_new_account_form_and_never_calls_openai
-    File.delete(File.join(@dir, 'config', 'accounts.yaml'))
-
-    get '/upload'
-
-    assert_equal 303, last_response.status
-    assert_equal '/accounts/new', URI(last_response.location).path
-
-    post '/upload', pdf: [pdf_upload('AMEX 2508.pdf')]
-
-    assert_equal 303, last_response.status
-    assert_equal '/accounts/new', URI(last_response.location).path
-    assert_empty @client.extractions
-    assert_empty Dir.glob(File.join(@incoming, '*'))
-  end
-
   def test_accounts_shows_the_accounts_their_cutoff_and_the_periods
     get '/accounts'
 
@@ -757,16 +741,6 @@ class UploadsTest < Minitest::Test
 
     assert_equal 422, last_response.status
     assert_equal({ 'error' => 'Sube un PDF' }, JSON.parse(last_response.body))
-    assert_empty Dineritos::App.inbox.items
-  end
-
-  def test_api_upload_without_accounts_saves_nothing
-    File.delete(File.join(@dir, 'config', 'accounts.yaml'))
-
-    api_post pdf: pdf_upload('estado.pdf')
-
-    assert_equal 422, last_response.status
-    assert_includes JSON.parse(last_response.body)['error'], 'cuenta'
     assert_empty Dineritos::App.inbox.items
   end
 

@@ -23,16 +23,18 @@ module Dineritos
         picked_accounts(values).each { |name| NewAccount.add_open_line(Config.account_opens_file, Categories::OPENED_ON, name) }
         commit('Categorías')
       end
-      redirect '/upload', 303
+      self.class.suggest_after_categories unless Usage.capped?(Ledger.current.owner_id)
+      redirect Config.accounts.empty? ? '/upload' : '/inbox', 303
     rescue EditorError => e
       status 422
       erb :categories, locals: { values: values, error: e.message }
     end
 
     helpers do
-      # A ledger that skipped the page, or the person's own repo without any. No alert, so the menu does not count it.
+      # A ledger that skipped the page, or the person's own repo without any. The first PDF comes before
+      # them. No alert, so the menu does not count it.
       def categories_lines
-        Categories.missing? ? [['pending', 'Faltan tus categorías', nil, '/categories']] : []
+        Config.accounts.any? && Categories.missing? ? [['pending', 'Faltan tus categorías', nil, '/categories']] : []
       end
 
       # {kind => [{'name' =>, 'on' =>}]} from the form, whatever it sends.

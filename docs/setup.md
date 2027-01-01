@@ -214,7 +214,7 @@ La respuesta siempre es JSON, porque al atajo le cuesta leer el status:
 - `202` y `{"inbox": "https://…/inbox"}`: el PDF está en Subidas.
 - `401` y `{"error": "Token inválido"}`: falta el token, no es correcto,
   está revocado o es un token para leer.
-- `422` y `{"error": "…"}`: el archivo no es un PDF, o no hay cuentas.
+- `422` y `{"error": "…"}`: el archivo no es un PDF.
 
 Para ver los errores en el teléfono, toma el valor `error` del diccionario.
 Si tiene valor, muestra una alerta con él.
@@ -226,6 +226,20 @@ con el PDF junto a la cuenta y el periodo, para cambiarlos. Con dos o más PDF
 en "▲ por confirmar", "Procesar los listos" los procesa todos. Un PDF con otro
 ▲ o con ■ necesita tu revisión: no se identificó, ya existe, está repetido, no se clasificó o su corrida falló. Descartar, en la hoja, pregunta
 una vez más y borra el PDF.
+
+#### Una cuenta nueva
+
+Un PDF de una cuenta que el ledger no tiene dice "▲ cuenta nueva". "Confirmar"
+muestra lo que la app encontró: el banco, el tipo, los últimos cuatro dígitos y
+el periodo. Ahí le pones nombre a la cuenta. "Algo no está bien" cambia esos
+datos, o elige una cuenta que ya tienes, por ejemplo si el banco te repuso la
+tarjeta. Al confirmar, la app da de alta la cuenta y procesa el PDF, junto con
+los otros PDF pendientes que terminan en los mismos dígitos.
+
+Solo funciona con cuentas de débito y tarjetas de crédito. Una inversión se da
+de alta a mano (ver [ledger.md](ledger.md#editar-las-cuentas)).
+
+#### Un estado de cuenta que ya existe
 
 Si el estado de cuenta ya existe, el botón dice "Sobrescribir". En la hoja,
 marca "Sobrescribir si ya existe" antes de Procesar o de "Guardar solo el PDF".

@@ -229,6 +229,7 @@ end
 require_relative 'menu'
 require_relative 'home'
 require_relative 'uploads'
+require_relative 'found_account'
 require_relative 'statements'
 require_relative 'review'
 require_relative 'suggest'
