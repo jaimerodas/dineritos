@@ -86,11 +86,14 @@ module Dineritos
 
       private
 
-      # The closing balance that the PDF prints, as a `balance` line. `output` is the
-      # statement's path, "<Key> YYMM.beancount".
+      # The closing balance that the PDF prints, as a `balance` line, and the opening balance of
+      # a new account. `output` is the statement's path, "<Key> YYMM.beancount".
       def write_balance(output)
         key, period = AccountConfig.parse_filename(output)
-        StatementBalance.write(key, period, @account_config) if period
+        return unless period
+
+        StatementBalance.write(key, period, @account_config)
+        OpeningBalance.write(key, period, @account_config)
       end
     end
 

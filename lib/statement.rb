@@ -15,12 +15,13 @@ module Dineritos
     # Why process did not end OK, for the person: the job fails with it.
     attr_reader :failure
 
-    def initialize(pdf_path, client:, s3:, account:, period:, overwrite: false)
+    def initialize(pdf_path, client:, s3:, account:, period:, period_end: nil, overwrite: false)
       @pdf_path = pdf_path
       @client = client
       @s3 = s3
       @account_name = account
       @date_str = period
+      @period_end = period_end
       @overwrite = overwrite
     end
 
@@ -52,14 +53,12 @@ module Dineritos
 
     # There is no terminal to ask, so the caller decides with overwrite:.
     def blocked?
-      return false if @overwrite
-
-      json, beancount = output_paths.values_at(:json, :beancount)
-      return false unless File.exist?(json) || File.exist?(beancount)
+      existing = output_paths.values.select { |path| File.exist?(path) }
+      return false if @overwrite || existing.empty?
 
       Log.puts '! Existing files, not overwriting:'
-      { 'JSON' => json, 'Beancount' => beancount }.select { |_, path| File.exist?(path) }.each do |label, path|
-        Log.puts "  #{label}: #{Log.short_path(path)} (modified #{File.mtime(path).strftime('%Y-%m-%d %H:%M')})"
+      existing.each do |path|
+        Log.puts "  #{Log.short_path(path)} (modified #{File.mtime(path).strftime('%Y-%m-%d %H:%M')})"
       end
       true
     end
@@ -83,6 +82,8 @@ module Dineritos
       stop(ERROR, e.message)
     else
       Ledger.lock do
+        # The cutoff day comes first, because the balance needs it.
+        pipeline = Pipeline.for(AccountConfig.with_cutoff(@account_name, @period_end) || @account_config)
         save_json(transactions)
         run_detailer if pipeline.runs_detailer?
         convert_to_beancount(pipeline)
@@ -128,7 +129,6 @@ module Dineritos
     end
 
     def convert_to_beancount(pipeline)
-      FileUtils.mkdir_p(File.dirname(output_paths[:beancount]))
       pipeline.convert(json_path: output_paths[:json], output: output_paths[:beancount])
       Log.puts "Saved Beancount: #{Log.short_path(output_paths[:beancount])}"
     end

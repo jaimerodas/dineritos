@@ -266,6 +266,35 @@ class UploadsTest < Minitest::Test
     assert_equal [nil, "/accounts/AMEX/#{period}"], home_line('el saldo no cuadra por 377.00 MXN').drop(1)
   end
 
+  # With a month missing before it, the line names the month and goes to the upload.
+  def test_dashboard_names_the_month_that_is_missing_before_a_failed_balance
+    first, last = Dineritos::Dashboard.new.periods
+    gap = Date.strptime(first, '%y%m')
+    statement('AMEX', (gap << 2).strftime('%y%m'))
+    [first, last].each do |period|
+      statement('AMEX', period)
+      File.write(Dineritos::Config.statement_path('AMEX', period, 'beancount'),
+                 "2026-02-01 balance Assets:BBVA  -377.00 MXN\n")
+    end
+    transfers_ledger([first, last].map { |period| %(include "accounts/AMEX/AMEX #{period}.beancount"\n) }.join)
+    month = "#{Dineritos::Period::MONTHS[(gap << 1).month - 1]} #{(gap << 1).year}"
+
+    get '/'
+
+    links = last_response.body.scan(/el saldo no cuadra por 377.00 MXN porque falta #{month}/)
+    assert_equal 2, links.size, 'the later statement fails for the same missing month'
+    assert_equal '/upload', home_line("porque falta #{month}").last
+    File.write(Dineritos::Config.statement_path('AMEX', last, 'beancount'),
+               %(2026-01-03 * "OXXO"\n  Assets:BBVA  0.00 MXN\n  Expenses:FIXME\n), mode: 'a')
+    get '/'
+    assert_equal '/upload', home_line("AMEX #{Dineritos::Period::MONTHS[last[2, 2].to_i - 1]}: el saldo no").last,
+                 'also while movements wait for Revisar'
+    get '/errors'
+    assert_includes last_response.body, "; falta #{month}."
+    get '/accounts'
+    assert_includes last_response.body, ">falta #{month}: 377.00 MXN</a>"
+  end
+
   # The errors of the ledger are one line, without the failed balance that its statement says.
   def test_dashboard_counts_the_errors_that_no_statement_says
     period = Dineritos::Dashboard.new.periods.first
@@ -1701,6 +1730,18 @@ class UploadsTest < Minitest::Test
     assert_equal ['AMEX 2508', token, 'ok'], [retry_job.label, retry_job.token, retry_job.status]
   end
 
+  # A first statement needs its cutoff day, also when its first try failed.
+  def test_a_retry_records_the_cutoff_day_too
+    @client.classification = { 'account' => 'AMEX', 'period_start' => '2026-07-04', 'period_end' => '2026-08-03' }
+    job_id = failed_job(classified('estado.pdf'), '2607')
+    @client.extract_error = nil
+
+    post "/jobs/#{job_id}/retry"
+    Dineritos::App.jobs.work_one
+
+    assert_equal 3, Dineritos::Config.accounts['AMEX']['cutoff_day']
+  end
+
   def test_no_retry_once_that_statement_exists
     job_id = failed_job(classified('AMEX 2508.pdf'))
     statement('AMEX', '2508')
@@ -1848,9 +1889,9 @@ class UploadsTest < Minitest::Test
   def waits(token) = Dineritos::App.inbox.find(token).answer['waits']
 
   # The id of a job that failed at extraction with a rate limit.
-  def failed_job(token)
+  def failed_job(token, period = '2508')
     @client.extract_error = Dineritos::LLM::RateLimitError.new('rate limited', status: 429)
-    process(token, 'AMEX', '2508')
+    process(token, 'AMEX', period)
     Dineritos::App.jobs.work_one.id
   end
 

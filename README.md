@@ -49,7 +49,7 @@ Balance general.
 **Cuentas** muestra el estado de los dos últimos periodos de cada cuenta: listo,
 "N por revisar", "saldo no cuadra", falta, falló, o el día en que cierra. "saldo
 no cuadra" da la diferencia contra el saldo del PDF (ver
-[Los saldos](docs/ledger.md#los-saldos)). Ahí también están la configuración y
+[Los saldos](docs/ledger.md#los-saldos)), y si antes falta un mes, dice cuál. Ahí también están la configuración y
 las reglas de cada cuenta, y "Nueva cuenta". El nombre de una cuenta lleva a sus
 PDF y a los periodos que faltan; en una cuenta cerrada, solo los anteriores a su
 último PDF. **Archivos** tiene los archivos del ledger que

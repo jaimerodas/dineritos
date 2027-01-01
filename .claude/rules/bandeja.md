@@ -58,6 +58,6 @@ The gate is the dates, not a confidence score of the model. A row that fails a c
 
 Each ledger has one queue, one worker thread and its `jobs.jsonl`. A boot marks the jobs left `queued` or `running` as failed. `Log.sink` is per thread. The log is in UTC, and the pages show local time.
 
-The body of a job, in order: `App.pull`, `Statement#process` (whose block sets the cutoff day, the rates, and commits and pushes), the removal of the upload directory, and Revisar's guesses. The pull and the writes hold the ledger's lock. The model calls do not.
+The body of a job, in order: `App.pull`, `Statement#process` (whose block sets the rates, and commits and pushes), the removal of the upload directory, and Revisar's guesses. The pull and the writes hold the ledger's lock. The model calls do not.
 
-"Reintentar" needs `retryable_upload`: the PDF is still there, which means that the job failed at the extraction or before, the statement does not exist, and no job has its label. A retry runs with overwrite off and does not record the cutoff day.
+"Reintentar" needs `retryable_upload`: the PDF is still there, which means that the job failed at the extraction or before, the statement does not exist, and no job has its label. A retry runs with overwrite off.

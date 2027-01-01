@@ -426,8 +426,10 @@ class MultiPipelineTest < Minitest::Test
   end
 
   def with_multi_json(rows)
-    with_temp_dir do |dir|
-      json_path = File.join(dir, 'Plata Banco 2608.json')
+    with_ledger_dir do |dir|
+      File.write(File.join(dir, 'main.beancount'), '')
+      json_path = Dineritos::Config.statement_path('Plata Banco', '2608', 'json')
+      FileUtils.mkdir_p(File.dirname(json_path))
       File.write(json_path, JSON.generate('transactions' => rows))
       yield json_path
     end

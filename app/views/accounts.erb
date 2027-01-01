@@ -45,7 +45,8 @@
                   <% elsif status == :unbalanced %>
                     <%# The gap is the amount to look for in the PDF: a missing row, a duplicate, a late charge. %>
                     <% error = row.balance_errors[period] %>
-                    <a class="status missing" href="<%= base %>/<%= period %>" title="<%= h(balance_gap(error)) %>">saldo no cuadra: <%= h(balance_difference(error)) %></a>
+                    <% missing = missing_months(error) %>
+                    <a class="status missing" href="<%= missing ? ledger_path('/upload') : "#{base}/#{period}" %>" title="<%= h(balance_gap(error)) %>"><%= missing || 'saldo no cuadra' %>: <%= h(balance_difference(error)) %></a>
                   <% elsif status == :missing %>
                     <a class="status missing" href="<%= ledger_path('/upload') %>">falta</a>
                   <% elsif %i[running failed].include?(status) %>

@@ -192,9 +192,34 @@ duplicado. La corrida no falla.
   corte. Por ejemplo, Amex cobra un cargo de Amazon un mes tarde. Cuando llega
   ese estado, la app escribe otra vez la línea del estado anterior, con ese
   cargo. Si editaste esa línea a mano, la app reemplaza tu edición.
-- Sin `cutoff_day`, no hay línea. El primer estado de cuenta de una cuenta
-  no tiene línea. La corrida guarda el `cutoff_day` para los siguientes.
+- Sin `cutoff_day`, no hay línea. La corrida lo guarda la primera vez que el
+  PDF imprime el periodo.
+- Si antes de ese estado de cuenta falta un mes, la app lo dice: "el saldo no
+  cuadra por 3,450.00 MXN porque falta octubre 2026". Sube ese PDF. Después de
+  un mes que falta, tampoco cuadran los saldos siguientes.
 - CetesDirecto y Alpaca escriben sus propios saldos. Fintual no escribe saldos.
+
+### El saldo inicial
+
+El primer estado de cuenta de una cuenta nueva también escribe con cuánto
+empezó: el saldo al corte menos los movimientos. Va junto a los `open`:
+
+```beancount
+; Saldo inicial de Assets:Zeus, según el estado de cuenta más viejo de Zeus (docs/ledger.md)
+2026-11-01 * "Saldo inicial"
+  Assets:Zeus  18,450.00 MXN
+  Equity:Saldos-iniciales
+```
+
+- La fecha es el primer día del periodo, o la de un movimiento anterior. Si el
+  `open` de la cuenta es posterior, la app lo mueve a ese día.
+- Cuando subes un estado de cuenta más viejo, la app calcula otra vez el monto
+  y mueve las dos fechas. Si editaste esas líneas a mano, reemplaza tu edición.
+- Solo pasa en una cuenta de Default o de Multi que no tenía estados de cuenta
+  ni movimientos en el ledger. En las demás, el saldo inicial es tuyo. Para
+  que la app deje de tocar uno que escribió, borra el comentario.
+- La app no compara este monto con el saldo anterior que imprime el PDF. Si al
+  primer estado de cuenta le falta un movimiento, la diferencia queda aquí.
 
 ## El tipo de cambio
 

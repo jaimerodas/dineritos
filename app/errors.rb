@@ -69,8 +69,9 @@ module Dineritos
 
         expected = BigDecimal(m[:expected])
         got = BigDecimal(m[:got])
+        missing = missing_months(error)
         "el ledger suma #{datum(got)} #{m[:currency]}, #{datum((got - expected).abs)} " \
-          "#{got < expected ? 'menos' : 'más'} que el saldo de #{datum(expected)}"
+          "#{got < expected ? 'menos' : 'más'} que el saldo de #{datum(expected)}#{"; #{missing}" if missing}"
       end
 
       # The gap of a failed balance alone, "200,000.00 MXN", for a cell.
@@ -91,6 +92,22 @@ module Dineritos
         "/journal?account=#{Rack::Utils.escape(account)}&period=#{(Date.iso8601(line[0, 10]) - 1).year}"
       rescue LedgerEdit::NotFound, Date::Error
         nil
+      end
+    end
+
+    helpers do
+      # 'falta octubre 2026', when a failed balance is of a statement with a month missing before it.
+      def missing_months(error)
+        account, period = AccountConfig.parse_filename(error[:file].to_s)
+        return unless balance_account(error) && Config.accounts.key?(account)
+
+        failed = ledger_errors.to_a.select { |e| balance_account(e) }.map { |e| e[:file] }
+        missing_words(Dashboard.gap(account, period, failed))
+      end
+
+      def missing_words(periods)
+        first, last = periods.minmax.uniq.compact.map { |period| period_name(period) }
+        last ? "faltan de #{first} a #{last}" : first && "falta #{first}"
       end
     end
 

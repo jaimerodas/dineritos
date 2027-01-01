@@ -252,6 +252,22 @@ class DashboardTest < Minitest::Test
     end
   end
 
+  # Back to the nearest gap while the balances fail. A balance that holds clears what came before it.
+  def test_gap_goes_back_while_the_balances_fail
+    with_ledger_dir do
+      %w[2510 2601 2602 2604 2605].each { |period| write_statement('AMEX', period) }
+      gap = lambda do |period, *failed|
+        Dineritos::Dashboard.gap('AMEX', period, failed.map { |p| "accounts/AMEX/AMEX #{p}.beancount" })
+      end
+
+      assert_equal %w[2603], gap.call('2604', '2604')
+      assert_equal %w[2603], gap.call('2605', '2604', '2605')
+      assert_empty gap.call('2605', '2605')
+      assert_equal %w[2511 2512], gap.call('2602', '2601', '2602')
+      assert_empty gap.call('2510', '2510')
+    end
+  end
+
   # Revisar for an account with rules. An investment has no Revisar: its rows are fixed from the statement.
   def test_view_links_a_statement_to_review_to_revisar_or_to_the_statement
     with_ledger_dir do |dir|

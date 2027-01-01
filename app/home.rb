@@ -27,7 +27,7 @@ module Dineritos
 
       def statement_lines
         found = dashboard.unfinished.group_by(&:last).values_at(*HOME_ORDER).compact.flatten(1)
-        found.map { |statement| statement_line(*statement) }
+        found.map { |statement| statement_line(*statement) } + gap_lines
       end
 
       def statement_line(row, period, status)
@@ -51,6 +51,18 @@ module Dineritos
     end
 
     helpers do
+      # A failed balance waits for Revisar, but not when a month is missing: until it comes, the net
+      # worth is wrong.
+      def gap_lines
+        dashboard.rows.flat_map do |row|
+          waiting = row.balance_errors.select { |period, _| row.statuses[period] == :review }
+          waiting.select { |_, error| missing_months(error) }
+                 .map { |period, error| unbalanced_line(home_name(row.account, period), error, nil) }
+        end
+      end
+    end
+
+    helpers do
       # One line for the errors that no statement of the list answers for.
       def errors_lines
         count = ((ledger_errors || []) - dashboard.rows.flat_map { |row| row.balance_errors.values }).size
@@ -65,9 +77,11 @@ module Dineritos
         ['missing', words, nil, rules?(row.account) ? "#{base}/review" : base]
       end
 
-      # The gap is the amount to look for in the PDF.
+      # The gap is the amount to look for in the PDF, or in the statement that is missing before it.
       def unbalanced_line(name, error, base)
-        ['missing', "#{name}: el saldo no cuadra por #{balance_difference(error)}", nil, base]
+        words = "#{name}: el saldo no cuadra por #{balance_difference(error)}"
+        missing = missing_months(error)
+        missing ? ['missing', "#{words} porque #{missing}", nil, '/upload'] : ['missing', words, nil, base]
       end
 
       def job_line(name, job)

@@ -82,6 +82,25 @@ module Dineritos
       StatementReview.unclassified(Beancount::Parser.parse(path)).size if File.exist?(path)
     end
 
+    # The months with no statement that explain why the balance of `period` fails. After a gap every
+    # later balance fails too, so this goes back while the statements are in `failed`, the files
+    # with a failed balance.
+    def self.gap(account, period, failed)
+      older = Config.statement_periods(account).select { |other| other < period }.last
+      return [] unless older
+
+      months = months_between(older, period)
+      months.any? || !failed.include?(statement_file(account, older)) ? months : gap(account, older, failed)
+    end
+
+    def self.months_between(older, newer)
+      first, last = [older, newer].map { |period| Date.strptime(period, '%y%m') }
+      (first...last).map { |day| day.strftime('%y%m') }.uniq.drop(1)
+    end
+
+    # As `rledger check` names it.
+    def self.statement_file(account, period) = "accounts/#{account}/#{account} #{period}.beancount"
+
     private
 
     def last_closed(day)
@@ -93,7 +112,7 @@ module Dineritos
       return {} unless Pipeline.for(config).is_a?(Pipeline::Default)
 
       periods.to_h do |period|
-        file = "accounts/#{account}/#{account} #{period}.beancount"
+        file = Dashboard.statement_file(account, period)
         [period, @errors.find { |e| e[:code] == 'E2001' && e[:file] == file }]
       end.compact
     end

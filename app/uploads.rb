@@ -234,22 +234,20 @@ module Dineritos
     # From a request (Procesar, Reintentar) and from the Bandeja's thread (auto_process).
     class << self
       # The choice becomes the answer, so a row whose job fails comes back as the person
-      # left it. The printed period end, when there is one, fills in the cutoff day.
+      # left it.
       def enqueue_inbox(item, account, period, overwrite)
         answer = (item.answer || {}).except('error', 'waits').merge('account' => account, 'period' => period)
         inbox.record(item.token, answer)
-        period_end = iso_date(answer['period_end'])
-        enqueue_statement(account: account, period: period, pdf_path: item.pdf, overwrite: overwrite) do
-          AccountConfig.record_cutoff(account, period_end) if period_end
-        end
+        enqueue_statement(account: account, period: period, pdf_path: item.pdf, overwrite: overwrite)
       end
 
       # The collaborators are read here rather than inside the block: the block runs on
       # the worker thread, which has no ledger of its own.
-      def enqueue_statement(account:, period:, pdf_path:, overwrite:, &after)
+      def enqueue_statement(account:, period:, pdf_path:, overwrite:)
+        answer = inbox.find(File.basename(File.dirname(pdf_path)))&.answer || {}
         statement = Statement.new(pdf_path, client: client, s3: s3, account: account, period: period,
-                                            overwrite: overwrite)
-        run_job(account, period, statement, pdf_path, &after)
+                                            period_end: iso_date(answer['period_end']), overwrite: overwrite)
+        run_job(account, period, statement, pdf_path)
       end
 
       # Procesar without the click, once the classifier's answer is saved. A ready upload
@@ -303,18 +301,17 @@ module Dineritos
 
       # Pull before the work and push after it, so the statement is written on top of
       # the latest ledger; a job that fails leaves the upload where it is, for a retry.
-      # The block runs after a good statement and rides on the same commit. The worker
-      # thread has no ledger of its own, so the body takes the caller's. The pull holds
-      # the ledger's lock, and so do the writes with the block and the commit; the model
-      # calls between them and after them (Revisar's guesses) do not.
-      def run_job(account, period, statement, pdf_path, &after)
+      # The dollar rates ride on the same commit. The worker thread has no ledger of its own,
+      # so the body takes the caller's. The pull holds the ledger's lock, and so do the writes
+      # and the commit; the model calls between them and after them (Revisar's guesses) do not.
+      def run_job(account, period, statement, pdf_path)
         repo = self.repo
         client = self.client
         ledger = Ledger.current
         label = "#{account} #{period}"
         jobs.push(label: label, **upload_of(pdf_path)) do
           Ledger.with(ledger) do
-            process_statement(repo, statement, label, File.dirname(pdf_path), after)
+            process_statement(repo, statement, label, File.dirname(pdf_path))
             suggest_after_job(client, account, period)
           end
         end
@@ -325,10 +322,9 @@ module Dineritos
         { token: File.basename(File.dirname(pdf_path)), uploaded_at: File.mtime(pdf_path).utc.iso8601 }
       end
 
-      def process_statement(repo, statement, label, upload_dir, after)
+      def process_statement(repo, statement, label, upload_dir)
         pull(repo)
         status = statement.process do
-          after&.call
           DollarRates.update
           repo.commit_and_push(label)
         end

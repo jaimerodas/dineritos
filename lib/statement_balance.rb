@@ -19,8 +19,7 @@ module Dineritos
 
     class << self
       # Appends the balance of `period` to its file. When this statement holds rows dated
-      # before the close of the one before it, that statement's line is written again. The
-      # first statement of an account has no cutoff_day yet: the job records it after this.
+      # before the close of the one before it, that statement's line is written again.
       def write(key, period, config)
         return Log.puts('No balance line: the account has no cutoff_day yet') unless config['cutoff_day']
 
@@ -29,6 +28,33 @@ module Dineritos
         lines.each { |line| Log.puts "Balance: #{line}" }
         previous = shift(period, -1)
         rewrite(key, previous, config) if early_rows?(key, period, previous, config)
+      end
+
+      # For OpeningBalance too.
+      def json(key, period)
+        file = Config.statement_path(key, period, 'json')
+        JSON.parse(File.read(file)) if File.exist?(file)
+      end
+
+      # {account => the printed closing balance}. Multi prints one per section.
+      def closings(data, config)
+        pairs = if data.key?('closing_balances')
+                  data['closing_balances'].map { |b| [config.dig('accounts', b['account']), b['amount']] }
+                else
+                  [[config['beancount_account'], data['closing_balance']]]
+                end
+        pairs.reject { |account, amount| account.nil? || amount.nil? }.map { |account, amount| [account, to_d(amount)] }
+      end
+
+      # {account => amount} for one row: its section's account, and in a Multi the other
+      # account of an internal move that a rule named.
+      def effects(row, config)
+        amount = to_d(row['amount'])
+        source = config.dig('accounts', row['account']) || config['beancount_account']
+        effects = { source => amount }
+        other = row['expense_account']
+        effects[other] = effects.fetch(other, 0) - amount if config.fetch('accounts', {}).value?(other)
+        effects
       end
 
       private
@@ -62,37 +88,11 @@ module Dineritos
 
       def path(key, period) = Config.statement_path(key, period, 'beancount')
 
-      def json(key, period)
-        file = Config.statement_path(key, period, 'json')
-        JSON.parse(File.read(file)) if File.exist?(file)
-      end
-
       def closing(period, config) = AccountConfig.closing(period, config['cutoff_day'])
-
-      # {account => the printed closing balance}. Multi prints one per section.
-      def closings(data, config)
-        pairs = if data.key?('closing_balances')
-                  data['closing_balances'].map { |b| [config.dig('accounts', b['account']), b['amount']] }
-                else
-                  [[config['beancount_account'], data['closing_balance']]]
-                end
-        pairs.reject { |account, amount| account.nil? || amount.nil? }.map { |account, amount| [account, to_d(amount)] }
-      end
 
       # The effects of the rows whose date the block takes.
       def effects_where(data, config)
         Array(data['transactions']).filter_map { |row| effects(row, config) if yield(Date.parse(row['date'])) }
-      end
-
-      # {account => amount} for one row: its section's account, and in a Multi the other
-      # account of an internal move that a rule named.
-      def effects(row, config)
-        amount = to_d(row['amount'])
-        source = config.dig('accounts', row['account']) || config['beancount_account']
-        effects = { source => amount }
-        other = row['expense_account']
-        effects[other] = effects.fetch(other, 0) - amount if config.fetch('accounts', {}).value?(other)
-        effects
       end
 
       def early_rows?(key, period, previous, config)

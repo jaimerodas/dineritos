@@ -49,7 +49,7 @@ module Dineritos
     # Guesses the rows to guess and writes them: the number of rows guessed.
     def write(account, period)
       rows = open_rows(account, period)
-      options = LedgerAccounts.active.select { |name| name.start_with?(*KINDS) } - [FIXME]
+      options = LedgerAccounts.active.select { |name| name.start_with?(*KINDS) } - [FIXME, OpeningBalance::EQUITY]
       return 0 if rows.empty? || options.empty?
 
       past = past(options)

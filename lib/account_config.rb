@@ -43,6 +43,12 @@ module Dineritos
         Date.new(month.year, month.month, [day, Date.new(month.year, month.month, -1).day].min)
       end
 
+      # The config of an account, after the printed period end of a statement, if any, fills in its cutoff day.
+      def with_cutoff(account_key, period_end)
+        record_cutoff(account_key, period_end) if period_end
+        Config.accounts[account_key]
+      end
+
       # Remembers the day of the month on which an account's statements close, the
       # first time the app sees a printed period end for it. 31 stands for the last
       # day of the month. A value already in the file is never replaced, so a hand

@@ -41,7 +41,7 @@ First what waits, then the net worth and the year in words, and one line with th
 
 An account closes on its `cutoff_day` (31, or none, means the last day of the month). The statement belongs to the month 15 days before the closing date, the same rule as the classifier.
 
-The status of a cell, in order: a queued or running job of the statement wins over everything, also over the file that an overwrite replaces. Then "N por revisar". Then "saldo no cuadra" (an `E2001` in the file, only for `Default` and `Multi`). Then "listo". Without a file: "falló", "falta", or the closing date while the period has not closed. The cells read the newest job of each label, so a retry hides the failure before it.
+The status of a cell, in order: a queued or running job of the statement wins over everything, also over the file that an overwrite replaces. Then "N por revisar". Then "saldo no cuadra" (an `E2001` in the file, only for `Default` and `Multi`), or "falta octubre 2026" when a month is missing before it (`Dashboard.gap`). Then "listo". Without a file: "falló", "falta", or the closing date while the period has not closed. The cells read the newest job of each label, so a retry hides the failure before it.
 
 The first confirmed upload with a printed period end fills in `cutoff_day`. The job never overwrites it, so a hand edit wins.
 
